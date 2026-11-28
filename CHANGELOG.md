@@ -5,6 +5,10 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+
+- The app's memory no longer grows for days. DuckDB kept every part of the store it read, up to 80% of RAM, so a long-running app could pass 4 GB. The app now caps DuckDB at 512 MB.
+
 ## [0.9.0] - 2026-11-23
 
 Run `ai-ledger rebuild` once after upgrading, with the app stopped. It gives the sessions stored before the upgrade their agents in Live's Tree, and their subagent lanes in the Stream their cost and model, which they lack until then.

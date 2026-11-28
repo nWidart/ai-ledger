@@ -317,6 +317,7 @@ class AppTest(unittest.TestCase):
             port = held.getsockname()[1]
             with self.assertRaises(SystemExit) as cm:
                 app.serve(self.con, {}, port)
+        self.assertEqual(self.con.execute("SELECT current_setting('memory_limit')").fetchone()[0], "488.2 MiB")  # 512MB, as DuckDB shows it
         self.assertIn(f"127.0.0.1:{port}", str(cm.exception.code))
         self.assertIn("--port", str(cm.exception.code))
 
