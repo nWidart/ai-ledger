@@ -5,6 +5,8 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.9.1] - 2026-11-28
+
 ### Fixed
 
 - The app's memory no longer grows for days. DuckDB kept every part of the store it read, up to 80% of RAM, so a long-running app could pass 4 GB. The app now caps DuckDB at 512 MB.
@@ -415,6 +417,7 @@ First release on PyPI.
   `$XDG_DATA_HOME/ai-ledger/` (or `~/.local/share/ai-ledger/`) elsewhere. A source checkout's `data/ai-ledger.duckdb`
   moves there on the first start.
 
+[0.9.1]: https://github.com/nWidart/ai-ledger/releases/tag/v0.9.1
 [0.9.0]: https://github.com/nWidart/ai-ledger/releases/tag/v0.9.0
 [0.8.0]: https://github.com/nWidart/ai-ledger/releases/tag/v0.8.0
 [0.7.0]: https://github.com/nWidart/ai-ledger/releases/tag/v0.7.0
