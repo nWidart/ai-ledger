@@ -32,6 +32,9 @@ WEB = os.path.join(store.HERE, "web")  # the frontend build (npm run build in we
 # One app; it picks the page from the path. /insights is no page any more: the app redirects it to Activity's Judgments view.
 PAGES = ("/usage", "/cost", "/context", "/errors", "/limits", "/insights", "/live", "/project")
 WAITING_TTL = 15  # seconds the nav's waiting count is kept: every open page polls /api/status
+# DuckDB's memory cap while serving. Its default, 80% of RAM, lets the cache of read pages grow toward the whole store over
+# days, as pages and ingests touch new sessions; past this cap DuckDB evicts them, and a larger query spills to its temp files.
+MEMORY_LIMIT = "512MB"
 ASSET_TYPES = {".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".svg": "image/svg+xml",
                ".png": "image/png", ".woff2": "font/woff2", ".json": "application/json; charset=utf-8"}
 MAX_BODY = 4096  # a POST body is one small JSON object
@@ -627,6 +630,7 @@ def can_open():
 
 
 def serve(con, roots, port=PORT, open_page=False, metrics_hosts=(), proxy_hosts=()):
+    con.execute(f"SET memory_limit = '{MEMORY_LIMIT}'")
     app = App(con, roots)
     try:
         httpd = ThreadingHTTPServer((HOST, port), handler(app, port, metrics_hosts, proxy_hosts))
