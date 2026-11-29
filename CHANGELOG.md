@@ -5,6 +5,8 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.10.0] - 2026-11-29
+
 ### Added
 
 - `GET /api/agents?sessions=<id>,…` returns the Live entry of each named session, whatever its age, with `parent_session`: the session whose T3 Code delegation started it, or `null`. It is for local tools such as agent-top, and sends no transcript text.
@@ -425,6 +427,7 @@ First release on PyPI.
   `$XDG_DATA_HOME/ai-ledger/` (or `~/.local/share/ai-ledger/`) elsewhere. A source checkout's `data/ai-ledger.duckdb`
   moves there on the first start.
 
+[0.10.0]: https://github.com/nWidart/ai-ledger/releases/tag/v0.10.0
 [0.9.1]: https://github.com/nWidart/ai-ledger/releases/tag/v0.9.1
 [0.9.0]: https://github.com/nWidart/ai-ledger/releases/tag/v0.9.0
 [0.8.0]: https://github.com/nWidart/ai-ledger/releases/tag/v0.8.0
