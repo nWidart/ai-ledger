@@ -273,6 +273,7 @@ class AppTest(unittest.TestCase):
         self.assertEqual((status, [s["session_id"] for s in json.loads(body)["sessions"]]), (200, ["s1"]))
         self.assertEqual(json.loads(self.get("/api/agents")[2])["sessions"], [])
         self.assertEqual(self.get("/api/agents?sessions=s1,a%22b")[0], 400)
+        self.assertEqual([self.get(f"/api/agents?sessions={q}")[0] for q in ("s1,,nope", "s1,", ",")], [400, 400, 400])
         self.assertEqual(self.get("/api/agents?sessions=s1", host="evil:8765")[0], 403)
 
     def test_ingest_command_reads_usage_data(self):

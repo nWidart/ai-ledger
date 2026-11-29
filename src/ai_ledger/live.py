@@ -11,6 +11,8 @@ import threading
 from collections import OrderedDict
 from datetime import datetime, timedelta, timezone
 
+import duckdb
+
 from . import metrics, store, titles
 from .categorize import SHELL_TOOLS
 
@@ -189,10 +191,22 @@ class Lines:
     def fetch(self, cur, keys, expr="json"):
         """{key: the value of SQL expression expr over the stored line} for the lines keys: their text by default. One query
         per FETCH_KEYS keys: list_contains costs each stored line the list's length, and a long list runs the store past its
-        memory limit."""
+        memory limit. A batch whose text still runs it past the limit (large lines) is read again in two halves, down to
+        one key."""
         keys = list(keys)
-        return {k: v for i in range(0, len(keys), FETCH_KEYS) for k, v in cur.execute(
-            f"SELECT key, {expr} FROM raw_lines WHERE list_contains(?, key)", [keys[i:i + FETCH_KEYS]]).fetchall()}
+        out = {}
+        for i in range(0, len(keys), FETCH_KEYS):
+            out |= self.fetch_batch(cur, keys[i:i + FETCH_KEYS], expr)
+        return out
+
+    def fetch_batch(self, cur, keys, expr):
+        try:
+            return dict(cur.execute(f"SELECT key, {expr} FROM raw_lines WHERE list_contains(?, key)", [keys]).fetchall())
+        except duckdb.OutOfMemoryException:
+            if len(keys) == 1:
+                raise
+            half = len(keys) // 2
+            return self.fetch_batch(cur, keys[:half], expr) | self.fetch_batch(cur, keys[half:], expr)
 
     def get(self, keys, name):
         """{key: its kept value of name} for those of keys that hold one."""
@@ -605,8 +619,9 @@ def by_id(cur, sids, now=None, prices=None, lines=None):
     sids = list(dict.fromkeys(sids))
     if len(sids) > AGENT_IDS:
         raise ValueError(f"at most {AGENT_IDS} sessions")
-    if bad := next((sid for sid in sids if not SESSION_ID.fullmatch(sid)), None):
-        raise ValueError(f"malformed session id: {bad[:40]}")
+    bad = next((sid for sid in sids if not SESSION_ID.fullmatch(sid)), None)
+    if bad is not None:  # an empty id is malformed too
+        raise ValueError(f"malformed session id: {bad[:40]!r}")
     now = now or now_utc()
     prices = metrics.load_prices() if prices is None else prices
     info = metrics.rows(cur, f"SELECT {INFO_COLS} FROM sessions s WHERE list_contains(?, s.session_id) ORDER BY s.last_ts DESC",
@@ -620,14 +635,15 @@ def parents(cur, sids):
     """{session_id: the session whose delegation call started it} for the sessions of sids whose start is tied to one call.
     T3 Code names the session a delegation starts with the call's title (its custom title) and names no session id
     anywhere the store reads, so a call and a session are tied when the session's custom title is the call's description,
-    it started within DELEGATE_START after the call, and neither the call nor the session has another such match."""
+    it started within DELEGATE_START after the call, and neither the call nor the session has another such match. Only a
+    call T3 Code answered with a task status counts: a call declined before dispatch started no session."""
     if not sids:
         return {}
     return dict(cur.execute("""WITH c AS (
             SELECT d.call_id, d.session_id AS parent, s.session_id AS child FROM spawns d
             JOIN session_titles t ON left(t.custom, ?) = d.description
             JOIN sessions s ON s.session_id = t.session_id AND s.first_ts BETWEEN d.start_ts AND d.start_ts + ?
-            WHERE d.kind = 'delegation' AND s.session_id <> d.session_id
+            WHERE d.kind = 'delegation' AND d.status IS NOT NULL AND s.session_id <> d.session_id
               AND d.description IN (SELECT left(custom, ?) FROM session_titles WHERE list_contains(?, session_id)))
         SELECT child, any_value(parent) FROM c WHERE list_contains(?, child) GROUP BY child
         HAVING count(*) = 1 AND any_value(call_id) IN (SELECT call_id FROM c GROUP BY 1 HAVING count(*) = 1)""",

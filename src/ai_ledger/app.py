@@ -515,7 +515,8 @@ def handler(app, port=PORT, metrics_hosts=(), proxy_hosts=()):
                                                  text=q.get("text") == "1", lines=app.lines, with_agents=q.get("agents") == "1"),
                                    automated_file=metrics.automated_file()))
                 elif url.path == "/api/agents":  # agent-top's poll: the sessions of its running processes, whatever their age
-                    self.json(live.by_id(app.con.cursor(), [s for s in q.get("sessions", "").split(",") if s], lines=app.lines))
+                    sids = q.get("sessions")  # absent or blank: none; an empty item between commas is malformed
+                    self.json(live.by_id(app.con.cursor(), sids.split(",") if sids else [], lines=app.lines))
                 elif url.path == "/api/live/session":
                     detail = live.session(app.con.cursor(), q.get("id", ""), q.get("after", ""), text=q.get("text") == "1", lines=app.lines)
                     self.send(404, json.dumps(dict(error="session not found"))) if detail is None else self.json(detail)

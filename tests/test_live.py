@@ -5,6 +5,8 @@ import unittest
 from datetime import datetime, timedelta, timezone
 from unittest import mock
 
+import duckdb
+
 from ai_ledger import live, store
 from test_codex import CodexCase, LIVE, NAME, THREAD, meta, meta_at
 from test_derive import S, assistant, prompt, result, tool_use
@@ -247,6 +249,18 @@ class SessionsTest(LiveCase):
         self.assertEqual((again, fetched, parsed, again["sessions"][0]["state"]["kind"]), (listed(), ["a2", "r1", "u2"], 3, "thinking"))
         with mock.patch.object(live, "FETCH_KEYS", 2):  # lines read by key in batches answer as one read
             self.assertEqual(listed(live.Lines()), again)
+        # A batch past the store's memory limit is read again in halves, down to one key.
+        real = live.Lines.fetch_batch
+        def tight(lines, cur, keys, expr):
+            run = cur.execute
+            def execute(sql, params=()):
+                if "list_contains(?, key)" in sql and len(params[0]) > 1:
+                    raise duckdb.OutOfMemoryException("Out of Memory Error")
+                return run(sql, params)
+            return real(lines, mock.Mock(execute=execute), keys, expr)
+        with mock.patch.object(live.Lines, "fetch_batch", autospec=True, side_effect=tight) as batch:
+            self.assertEqual(listed(live.Lines()), again)
+        self.assertGreater(batch.call_count, 1)
         # Past either bound, kept lines are dropped: a read that needs them reads them again, and answers the same.
         for bound in ("KEPT_BYTES", "KEPT_LINES"):
             with self.subTest(bound=bound), mock.patch.object(live, bound, 1):
@@ -323,7 +337,7 @@ class SessionsTest(LiveCase):
                          [listed["s1"] | dict(parent_session=None), listed["s2"] | dict(parent_session=None)])
         self.assertEqual((got["sessions"][2]["state"]["kind"], got["sessions"][2]["title"]), ("idle", None))
         self.assertEqual(live.by_id(self.cur(), [], now=NOW), dict(now="2026-11-10T10:01:00.000Z", sessions=[]))
-        for sids in ([f"s{i}" for i in range(live.AGENT_IDS + 1)], ["s1", "s2'; --"], ["x" * 129]):
+        for sids in ([f"s{i}" for i in range(live.AGENT_IDS + 1)], ["s1", "s2'; --"], ["x" * 129], ["s1", ""]):
             with self.subTest(sids=sids[-1][:10]), self.assertRaises(ValueError):
                 live.by_id(self.cur(), sids, now=NOW)
 
@@ -566,15 +580,20 @@ class SessionTest(LiveCase):
 
     def test_delegated_session_names_its_parent(self):
         ask = lambda i, title: assistant(f"a{i}", f"m{i}", at(i), [tool_use(f"d{i}", store.DELEGATE, title=title, task="do it")])
-        self.write("s1.jsonl", ask(1, "build it") + ask(2, "review") + ask(3, "review"))
+        answer = lambda i, meta=True: line(
+            type="user", uuid=f"r{i}", timestamp=at(i), promptId="p1", **dict(mcpMeta=dict(structuredContent=dict(status="running"))) if meta else {},
+            message=dict(role="user", content=[dict(type="tool_result", tool_use_id=f"d{i}", content="ok", is_error=not meta)]), **S)
+        self.write("s1.jsonl", "".join(ask(i, t) + answer(i) for i, t in ((1, "build it"), (2, "review"), (3, "review")))
+                   + ask(4, "deploy") + answer(4, meta=False))
         child = lambda sid, title, seconds: self.write(f"{sid}.jsonl", line(type="custom-title", customTitle=title, sessionId=sid)
                                                          + prompt(f"u{sid}", at(seconds), f"p{sid}", "do it").replace('"s1"', f'"{sid}"'))
         child("c1", "build it", 5)  # the one session that call d1 can have started
         child("c2", "review", 6)  # d2 and d3 share a title and c2 started after both: no tie
         child("c3", "build it", 90)  # started past DELEGATE_START
+        child("c4", "deploy", 7)  # d4 was declined before dispatch: T3 Code answered with no task
         self.ingest()
-        got = live.by_id(self.cur(), ["c1", "c2", "c3", "s1"], now=NOW, prices=PRICES)
-        self.assertEqual({s["session_id"]: s["parent_session"] for s in got["sessions"]}, dict(c1="s1", c2=None, c3=None, s1=None))
+        got = live.by_id(self.cur(), ["c1", "c2", "c3", "c4", "s1"], now=NOW, prices=PRICES)
+        self.assertEqual({s["session_id"]: s["parent_session"] for s in got["sessions"]}, dict(c1="s1", c2=None, c3=None, c4=None, s1=None))
 
     def test_long_call_marked_on_its_event(self):
         self.write("s1.jsonl", assistant("a1", "m1", at(1), [tool_use("t1", "Bash", command="npm run dev", run_in_background=True),

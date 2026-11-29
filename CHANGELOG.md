@@ -11,7 +11,7 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
-- Live no longer fails with a DuckDB out-of-memory error when it reads many stored lines at once, as on a first load with many sessions. It reads them by key in batches of 500.
+- Live no longer fails with a DuckDB out-of-memory error when it reads many stored lines at once, as on a first load with many sessions. It reads them by key in batches of 500, and splits a batch of large lines that still runs out of memory.
 
 ## [0.9.1] - 2026-11-28
 
