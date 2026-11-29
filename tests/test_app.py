@@ -269,6 +269,11 @@ class AppTest(unittest.TestCase):
         self.assertEqual((status, json.loads(body)["session_id"]), (200, "s1"))
         self.assertEqual(self.get("/api/live/session?id=s1&after=yesterday")[0], 400)
         self.assertEqual(self.get("/api/live/session?id=nope")[0], 404)
+        status, _, body = self.get("/api/agents?sessions=s1,nope")
+        self.assertEqual((status, [s["session_id"] for s in json.loads(body)["sessions"]]), (200, ["s1"]))
+        self.assertEqual(json.loads(self.get("/api/agents")[2])["sessions"], [])
+        self.assertEqual(self.get("/api/agents?sessions=s1,a%22b")[0], 400)
+        self.assertEqual(self.get("/api/agents?sessions=s1", host="evil:8765")[0], 403)
 
     def test_ingest_command_reads_usage_data(self):
         tmp = tempfile.mkdtemp()

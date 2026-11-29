@@ -55,6 +55,7 @@ A transcript root that does not exist, such as a missing Codex or Grok home, is 
 - A second instance on another store and port runs beside the first: `ai-ledger --db <copy> --port 8766`.
 - A request with a `Host` of `localhost:<port>` is redirected to `127.0.0.1:<port>`. A request with any other host gets 403, except `GET /metrics` with a host that `--metrics-host` names, and any request with a host that `--proxy-host` names. A request for a `--proxy-host` host still gets `403 forbidden cross-site request` when another site sends it from your browser.
 - `GET /metrics` serves the figures in the Prometheus text format. See [Prometheus metrics](/ai-ledger/reference/metrics/).
+- `GET /api/agents?sessions=<id>,<id>,…` gives the Live list's entry for each named session the store knows, whatever its age, plus `parent_session`: the session whose T3 Code delegation started it, or `null`. Unknown ids are left out. It takes at most 200 ids; more, or an id that is not letters, digits, `-` and `_`, gets 400. It sends no prompt, reply or tool output. Tools such as agent-top poll it for the sessions of running agent processes.
 
 ## Exit status
 

@@ -5,6 +5,14 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- `GET /api/agents?sessions=<id>,…` returns the Live entry of each named session, whatever its age, with `parent_session`: the session whose T3 Code delegation started it, or `null`. It is for local tools such as agent-top, and sends no transcript text.
+
+### Fixed
+
+- Live no longer fails with a DuckDB out-of-memory error when it reads many stored lines at once, as on a first load with many sessions. It reads them by key in batches of 500.
+
 ## [0.9.1] - 2026-11-28
 
 ### Fixed
