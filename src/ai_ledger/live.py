@@ -11,6 +11,8 @@ import threading
 from collections import OrderedDict
 from datetime import datetime, timedelta, timezone
 
+import duckdb
+
 from . import metrics, store, titles
 from .categorize import SHELL_TOOLS
 
@@ -23,6 +25,7 @@ FIRST_LOAD = 500  # events on a first load
 FIRST_LINES = FIRST_LOAD * 6  # lines read for a first load: most lines show no event
 OVERLAP = timedelta(seconds=60)  # a catch-up reads again this far before its cursor: some lines are written late
 STATE_LINES = 200  # newest lines read per session for the active list
+FETCH_KEYS = 500  # the stored lines one query reads by key, at most
 KEPT_BYTES = 64 * 1024 * 1024  # the stored text of the lines Lines keeps, at most
 KEPT_LINES = 200_000  # the lines Lines keeps, at most: an entry that holds only values weighs nothing
 TEXT_CAP = 4096  # characters of one tool result sent with text
@@ -186,8 +189,24 @@ class Lines:
         self.lock, self.kept, self.weight = threading.Lock(), OrderedDict(), 0  # kept: key -> {name: value, "weight": n}
 
     def fetch(self, cur, keys, expr="json"):
-        """{key: the value of SQL expression expr over the stored line} for the lines keys: their text by default."""
-        return dict(cur.execute(f"SELECT key, {expr} FROM raw_lines WHERE list_contains(?, key)", [keys]).fetchall())
+        """{key: the value of SQL expression expr over the stored line} for the lines keys: their text by default. One query
+        per FETCH_KEYS keys: list_contains costs each stored line the list's length, and a long list runs the store past its
+        memory limit. A batch whose text still runs it past the limit (large lines) is read again in two halves, down to
+        one key."""
+        keys = list(keys)
+        out = {}
+        for i in range(0, len(keys), FETCH_KEYS):
+            out |= self.fetch_batch(cur, keys[i:i + FETCH_KEYS], expr)
+        return out
+
+    def fetch_batch(self, cur, keys, expr):
+        try:
+            return dict(cur.execute(f"SELECT key, {expr} FROM raw_lines WHERE list_contains(?, key)", [keys]).fetchall())
+        except duckdb.OutOfMemoryException:
+            if len(keys) == 1:
+                raise
+            half = len(keys) // 2
+            return self.fetch_batch(cur, keys[:half], expr) | self.fetch_batch(cur, keys[half:], expr)
 
     def get(self, keys, name):
         """{key: its kept value of name} for those of keys that hold one."""
@@ -556,8 +575,17 @@ def sessions(cur, project="", source="", automated=False, now=None, prices=None,
     lines = Lines() if lines is None else lines
     where, params = metrics.scope(project, automated, source)
     since = (now - ACTIVE).astimezone(timezone.utc).replace(tzinfo=None)
-    info = metrics.rows(cur, f"""SELECT s.session_id, s.project, s.source, s.git_branch, s.first_ts, s.last_ts FROM sessions s
+    info = metrics.rows(cur, f"""SELECT {INFO_COLS} FROM sessions s
         WHERE s.last_ts >= ? AND {where} ORDER BY s.last_ts DESC""", [since] + params)
+    out = entries(cur, info, now, prices, text, lines, with_agents)
+    return dict(now=iso(now), sessions=out, newest=None if out else newest_session(cur, where, params))
+
+
+INFO_COLS = "s.session_id, s.project, s.source, s.git_branch, s.first_ts, s.last_ts"  # the sessions columns entries takes
+
+
+def entries(cur, info, now, prices, text, lines, with_agents=False):
+    """The /api/live entry of each session row of info (INFO_COLS), in its order: title, state and figures."""
     sids = [s["session_id"] for s in info]
     rows = recent(cur, sids, lines)
     figs = figures(cur, sids, prices)
@@ -576,7 +604,50 @@ def sessions(cur, project="", source="", automated=False, now=None, prices=None,
                         window=window_of(f["model"], events[sid], prices), **f))
         if with_agents:
             out[-1]["agents"], out[-1]["agents_more"] = told[sid]
-    return dict(now=iso(now), sessions=out, newest=None if out else newest_session(cur, where, params))
+    return out
+
+
+AGENT_IDS = 200  # the session ids one /api/agents request may name, at most
+SESSION_ID = re.compile(r"[0-9A-Za-z_-]{1,128}")  # a session id as every source writes one (a UUID)
+DELEGATE_START = timedelta(seconds=60)  # a delegated session starts this soon after its delegation call, at most
+
+
+def by_id(cur, sids, now=None, prices=None, lines=None):
+    """/api/agents: the /api/live entry of each session of sids the store knows, whatever its age or project, newest line
+    first, each with parent_session (parents). Never with text. Raises ValueError for more than AGENT_IDS ids or one
+    that is not a SESSION_ID."""
+    sids = list(dict.fromkeys(sids))
+    if len(sids) > AGENT_IDS:
+        raise ValueError(f"at most {AGENT_IDS} sessions")
+    bad = next((sid for sid in sids if not SESSION_ID.fullmatch(sid)), None)
+    if bad is not None:  # an empty id is malformed too
+        raise ValueError(f"malformed session id: {bad[:40]!r}")
+    now = now or now_utc()
+    prices = metrics.load_prices() if prices is None else prices
+    info = metrics.rows(cur, f"SELECT {INFO_COLS} FROM sessions s WHERE list_contains(?, s.session_id) ORDER BY s.last_ts DESC",
+                        [sids]) if sids else []
+    out = entries(cur, info, now, prices, False, Lines() if lines is None else lines)
+    found = parents(cur, [s["session_id"] for s in out])
+    return dict(now=iso(now), sessions=[s | dict(parent_session=found.get(s["session_id"])) for s in out])
+
+
+def parents(cur, sids):
+    """{session_id: the session whose delegation call started it} for the sessions of sids whose start is tied to one call.
+    T3 Code names the session a delegation starts with the call's title (its custom title) and names no session id
+    anywhere the store reads, so a call and a session are tied when the session's custom title is the call's description,
+    it started within DELEGATE_START after the call, and neither the call nor the session has another such match. Only a
+    call T3 Code answered with a task status counts: a call declined before dispatch started no session."""
+    if not sids:
+        return {}
+    return dict(cur.execute("""WITH c AS (
+            SELECT d.call_id, d.session_id AS parent, s.session_id AS child FROM spawns d
+            JOIN session_titles t ON left(t.custom, ?) = d.description
+            JOIN sessions s ON s.session_id = t.session_id AND s.first_ts BETWEEN d.start_ts AND d.start_ts + ?
+            WHERE d.kind = 'delegation' AND d.status IS NOT NULL AND s.session_id <> d.session_id
+              AND d.description IN (SELECT left(custom, ?) FROM session_titles WHERE list_contains(?, session_id)))
+        SELECT child, any_value(parent) FROM c WHERE list_contains(?, child) GROUP BY child
+        HAVING count(*) = 1 AND any_value(call_id) IN (SELECT call_id FROM c GROUP BY 1 HAVING count(*) = 1)""",
+                            [store.SPAWN_TEXT, DELEGATE_START, store.SPAWN_TEXT, list(sids), list(sids)]).fetchall())
 
 
 WAITING = ("wait", "you")  # the states that wait on the user: a likely approval wait, and your turn
