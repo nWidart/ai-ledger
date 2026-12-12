@@ -5,7 +5,7 @@ import { infiniteQueryOptions, queryOptions } from "@tanstack/react-query";
 import {
   calendarUrl, contextUrl, dayUrl, errorMarksUrl, errorUrl, errorsUrl, getJson, insightsUrl, limitsUrl, limitWindowUrl, liveSessionUrl, liveUrl, paletteUrl,
   promptUrl, sessionUrl, sessionsUrl, statusUrl, toolUrl, usageUrl,
-  type CalendarPayload, type ContextPayload, type Day, type DayView, type ErrorDetail, type ErrorsPayload, type InsightsPayload, type LimitHistoryRow,
+  type BriefingPayload, type CalendarPayload, type ContextPayload, type Day, type DayView, type ErrorDetail, type ErrorsPayload, type InsightsPayload, type LimitHistoryRow,
   type LimitsPayload, type LimitWindowCurve, type LivePayload, type LiveSession, type PalettePayload, type SessionDetail, type SessionsPage,
   type Span, type Status, type ToolKind, type ToolPayload, type UsagePayload, type View,
 } from "./api";
@@ -16,6 +16,10 @@ const view = (v: View): View => ({ project: v.project, range: v.range, automated
 const get = <T,>(url: string, init?: RequestInit) => ({ signal }: { signal: AbortSignal }) => getJson<T>(url, { ...init, signal });
 
 export const queries = {
+  briefing: queryOptions({
+    queryKey: ["briefing"], queryFn: get<BriefingPayload>("/api/briefing", { priority: "low" }),
+    staleTime: 0, gcTime: 0, refetchOnWindowFocus: false,
+  }),
   status: queryOptions({
     queryKey: ["status"],
     queryFn: get<Status>(statusUrl, { priority: "low" }), // a background poll never delays the page's own requests

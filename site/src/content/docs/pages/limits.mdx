@@ -33,6 +33,8 @@ Limits has no project filter and no Include automated sessions control. Limits a
 - "**Claude Code weekly**, at 90% now, runs out Sat, Nov 7, 2:00 PM." No window is at its limit and at least one is forecast to reach 100% before its reset. It names the one that does so first.
 - "No limit runs out at the current pace. Fullest: **Claude Code weekly**, about 66% at reset." Every forecast ends below 100%. It names the window with the highest forecast at reset. A window without a forecast reads "at 41% now" instead.
 
+Look just below the forecast for **Account-wide** and the age of the last reading for that window. **Measured** means the current percentage comes from a provider reading. **Estimated** means AI Ledger uses local activity to estimate current usage. Work elsewhere may be missing until the next reading. The age and the forecast use the same refresh time. A provider can have a newer poll for another window.
+
 With no window, the heading reads "No plan limits seen yet." Times read as "Sat, Nov 7, 2:00 PM", in your time zone.
 
 **Figures** Under the heading:
@@ -44,15 +46,15 @@ With no window, the heading reads "No plan limits seen yet." Times read as "Sat,
 
 <ThemedImage dark={windows} light={windowsLight} alt="Limits' open windows: Claude Code and Codex, weekly and 5-hour, each a card with a pace cone chart and a footer of headroom, pace and top project." />
 
-**Shows** one card per open window, whole account, regardless of the range. The hint above the cards is one line. The forecast method sits behind **How measured**. The charts need no key.
+**Shows** one card per open window, whole account, regardless of the range. Open **How measured** for the forecast method and keyboard controls. The charts need no key.
 
 **Figures** A card shows, top to bottom:
 
 | Part | What it says |
 | --- | --- |
-| Header | The window name and the plan with its tier (for example "Claude Code weekly · max 20x"), the percent used now ("–" with no reading), an **estimated** chip when that percent is estimated, and one status: **runs out Sat, Nov 7, 2:00 PM** or **at its limit until …** (critical tone with a ▲), "about 66% at reset", or "no forecast". |
+| Header | The window name and the plan with its tier (for example "Claude Code weekly · max 20x"), the percent used now ("–" with no reading), the reading type and age for this window (or **No reading yet**), and one status: **runs out Sat, Nov 7, 2:00 PM** or **at its limit until …** (critical tone with a ▲), "about 66% at reset", or "no forecast". |
 | Chart | Four things. The **line** is the percent used so far: solid between two measured readings, dashed where an estimate sits. While a slow range change loads, the page dims its figures but not these lines. The shaded **cone** is the forecast to the reset, from its low to its high bound, around its middle, drawn dotted. It turns amber when its high bound reaches 100% before the reset. The **now** tick marks the present. The thin, long-dashed straight **safe-pace line** runs from now at the percent used now to 100% at the reset: the pace that would use the window exactly. A cone steeper than that line runs hot. A 100% grid line and the reset time frame the plot. A plan change is a short tick at the top labelled "plan: max". |
-| Footer | Three columns. **Headroom**: "12% left · 1d 17h", the percent left and the time to reset. **Pace**: "18%/d vs 7%/d safe", the forecast's pace against the safe pace, in the critical tone with a ▲ when it is above it. Windows shorter than a day read per hour ("%/h"). A window at its limit or without a forecast shows "–"; without a forecast, at its limit or not, a **?** beside it says why. **Top**: the project that used most of the window and its share ("ai-ledger 54%"), or "–". |
+| Footer | **Headroom** pairs the remaining allowance with the reset time, for example "12% left · resets in 1d 17h". **Pace**: "18%/d vs 7%/d safe", the forecast's pace against the safe pace, in the critical tone with a ▲ when it is above it. Windows shorter than a day read per hour ("%/h"). A window at its limit or without a forecast shows "–"; without a forecast, at its limit or not, a **?** beside it says why. **Top**: the project that used most of the window and its share ("ai-ledger 54%"), or "–". |
 | Details | A button in the footer that opens the rest of the card. See below. |
 
 **Details** holds, top to bottom:

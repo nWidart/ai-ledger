@@ -17,7 +17,7 @@ const ink = { text: "ink-text", secondary: "ink-secondary", muted: "ink-muted", 
 const env = (over: Partial<ChartEnv> = {}): ChartEnv => ({ color: s => s, ink, forced: false, textScale: 1, motion: false, width: 800, height: 216, ...over });
 
 const METRICS: WorkMetric[] = ["commits", "prompts", "sessions"];
-const model = (d: UsagePayload, metric: WorkMetric = "commits", selected: WorkPick | null = null) => workModel(d, metric, selected);
+const model = (d: UsagePayload, metric: WorkMetric = "commits", selected: WorkPick | null = null) => workModel(d, metric, selected, true);
 const series = (m: WorkModel, e = env()) => workOption(m, e).series as SeriesOption[];
 const byId = (m: WorkModel, id: string, e?: ChartEnv) => series(m, e).find(s => s.id === id);
 const rateOf = (m: WorkModel) => byId(m, "rate") as LineSeriesOption | undefined;
@@ -102,12 +102,12 @@ describe("workModel", () => {
     }
   });
 
-  it("draws plain bars of the measure in the first series color for one project", () => {
+  it("draws plain bars of the measure in the same ink as the rate for one project", () => {
     const m = model({ ...many, project: "a" }, "prompts");
     expect(m.stacked).toBe(false);
-    expect(m.kinds).toEqual([{ k: "prompts", label: "Prompts", c: "var(--series-1)" }]);
+    expect(m.kinds).toEqual([{ k: "prompts", label: "Prompts", c: "var(--text-secondary)" }]);
     expect(m.values).toEqual(m.totals.map(t => [t]));
-    expect(segs(m, 0).map(c => c.style.fill)).toEqual(["var(--series-1)"]);
+    expect(segs(m, 0).map(c => c.style.fill)).toEqual(["var(--text-secondary)"]);
   });
 
   it("keeps a thin segment at least 1px tall, inside the bar's height", () => {
@@ -131,7 +131,7 @@ describe("workModel", () => {
     expect(m.rate.top).toBe(5);
     expect(m.drawn).toEqual([5, null, 3]);
     expect((rateOf(m)!.data as unknown[]).map(v => (v && typeof v === "object" ? (v as { value: number }).value : v))).toEqual([5, null, 3]);
-    expect(rateOf(m)).toMatchObject({ xAxisIndex: 2, yAxisIndex: 2, connectNulls: false, lineStyle: { color: "var(--critical)" } });
+    expect(rateOf(m)).toMatchObject({ xAxisIndex: 2, yAxisIndex: 2, connectNulls: false, lineStyle: { color: "var(--text-secondary)" } });
   });
 
   it("puts the rate line's dots on its track, hollow on a bucket with few calls", () => {
@@ -340,7 +340,7 @@ describe("the work chart's colors", () => {
       }
     }
     for (let i = 1; i <= TOP; i++) seen.add(`var(--proj-${i})`); // colors.ts builds these from the slot
-    expect(seen.has("var(--critical)") && seen.has("var(--series-1)") && seen.has("var(--proj-other)")).toBe(true);
+    expect(seen.has("var(--text-secondary)") && seen.has("var(--proj-other)")).toBe(true);
     for (const css of seen) {
       const m = /^var\((--[\w-]+)\)$/.exec(css);
       expect(m, `${css} is not a var(--…) token`).not.toBeNull();

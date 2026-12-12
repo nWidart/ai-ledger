@@ -82,10 +82,16 @@ for (const [width, height] of [[1440, 900], [1280, 800], [760, 900], [390, 844]]
       // The width the stream had beside the agent panel, which this layout must beat (live-dashboard spec: Stream width).
       expect.soft(m.stream).toBeGreaterThan(798);
     }
+    const status = page.locator(".pg-live .status-toggle");
+    const strip = page.locator(".pg-live .strip");
     if (phone) {
       expect.soft(m.hscroll).toBe(false);
       expect.soft(m.firstEvent.top).toBeGreaterThanOrEqual(0);
       expect.soft(m.firstEvent.bottom).toBeLessThanOrEqual(height);
+      await expect(page.locator(".pg-live .latest")).toBeInViewport({ ratio: 1 });
+      await expect(strip).toBeHidden();
+      await status.press("Enter");
+      await expect(strip).toBeVisible();
     }
 
     // The rail: a state tag cut only once its project is gone, never reaching the context or past its card; every entry
@@ -117,6 +123,10 @@ for (const [width, height] of [[1440, 900], [1280, 800], [760, 900], [390, 844]]
     }
     const pulse = await page.evaluate(() => Math.round(document.querySelector(".pg-live .strip .pulse")?.getBoundingClientRect().width ?? 0));
     if (!phone) expect.soft(pulse).toBeGreaterThanOrEqual(200);
+    if (phone) {
+      await status.press("Space");
+      await expect(strip).toBeHidden();
+    }
 
     // Follow: a wheel up turns it off; wheeling back to the foot turns it on.
     const box = page.locator(".pg-live .main .stream");
@@ -152,6 +162,7 @@ for (const [width, height] of [[1440, 900], [1280, 800], [760, 900], [390, 844]]
     await expect(warning).toHaveCount(0);
 
     {  // the pulse's readout, opened by keyboard on its last minute, stays on the screen
+      if (phone) await status.press("Enter");
       await page.locator(".pg-live .strip .pulse .chart").focus();
       await page.keyboard.press("End");
       await page.locator(".pg-live .pulse .readout").waitFor();
@@ -189,6 +200,8 @@ for (const [width, height] of [[1440, 900], [1280, 800], [760, 900], [390, 844]]
   if (phone) {
     test("Long MCP tool on a phone", async ({ page: long }) => {
       await open(long, width, height, "/live?session=s6");
+      await long.locator(".pg-live .status-toggle").click();
+      await expect(long.locator(".pg-live .strip .now")).toBeVisible();
       const lm = await measure(long);
       expect.soft(lm.hscroll).toBe(false);
       const pill = await long.evaluate(() => Math.round(document.querySelector(".pg-live .strip .now").getBoundingClientRect().height));

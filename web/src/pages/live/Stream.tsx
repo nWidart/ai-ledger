@@ -1,8 +1,8 @@
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from "react";
-import type { LiveEvent, LiveSession, LiveToolEvent, Ts } from "../../api";
+import type { LiveEvent, LiveSession, LiveToolEvent } from "../../api";
 import { big, plural, usd } from "../../format";
 import { sessionLink } from "../../components/sheets/session";
-import { elapsed, isRow, isTool, labelOf, likelyWaiting, passes, shortName, since, streamRows, type LaneChoices, type LiveLane, type Reveal, type StreamFilters } from "./live";
+import { elapsed, isRow, isTool, labelOf, likelyWaiting, passes, shortName, since, streamRows, type LaneChoices, type LiveLane, type Reveal, type StreamFilters, type StreamRow } from "./live";
 import { Markdown } from "./Markdown";
 
 const CLOCK = { hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false } as const;
@@ -115,16 +115,49 @@ const Lane = memo(function Lane({ lane, fig, v, now, today, text, open, toggle, 
   </div>;
 });
 
+/** The latest visible event can be inside an earlier lane. If the last row has no
+ *  timestamp, follow it as the end of the stream. */
+function followTarget(rows: StreamRow[], views: Map<string, LaneView>, f: StreamFilters) {
+  let latest: LiveEvent | LiveLane | undefined, last: typeof latest, at = -Infinity, timed = true;
+  const see = (row: LiveEvent | LiveLane) => {
+    const ts = "k" in row ? row.ts : row.end, t = ts ? Date.parse(ts) : NaN;
+    last = row;
+    timed = !Number.isNaN(t);
+    if (t >= at) { at = t; latest = row; }
+  };
+  for (const r of rows) {
+    if (r.kind === "event") { if (isRow(r.e) && passes(r.e, f)) see(r.e); continue; }
+    const v = views.get(r.lane.id)!;
+    if (v.hidden) continue;
+    if (!v.shown.length) see(r.lane);
+    for (const e of v.shown) see(e);
+  }
+  if (!timed) latest = last;
+  const target = !latest ? "" : "k" in latest ? latest.key : "lane:" + latest.id;
+  return { target, latest, foot: latest === last };
+}
+
+/** A quiet phone summary of the same visible row Follow tracks. Keep message bodies in the log. */
+function Latest({ row, today }: { row: LiveEvent | LiveLane; today: string }) {
+  const ts = "k" in row ? row.ts : row.end;
+  const summary = !("k" in row) ? <>{row.name} · {plural(row.tools, "tool")}{row.done && " · done"}</>
+    : row.k === "tool" ? <><b>{shortName(row.tool)}</b> {row.failed ? <strong className="bad">failed</strong> : row.end ? "passed" : "running"} · {labelOf(row) || row.summary}</>
+    : row.k === "prompt" || row.k === "reply" ? <>{row.k === "prompt" ? "Prompt" : "Reply"} · {plural(row.words, "word")}</>
+    : row.k === "compaction" ? "Context compacted" : "Interrupted by you";
+  return <p className="latest"><span>Latest {time(ts, today)}</span><span>{summary}</span></p>;
+}
+
 /** The selected session's events, newest at the bottom, under the filters' bar. Follow keeps the newest event in view,
  *  wherever it stands; scrolling or opening a row turns it off, and Jump to latest, or the user scrolling down to the
  *  stream's foot, turns it back on. A finished lane is folded and a running one shows its last LAST rows, until the user
  *  chooses otherwise. The filters leave rows out of what is drawn: a lane with no row left is hidden, and Failed calls
  *  only opens the lanes it finds rows in. */
-export function Stream({ s, now, text, follow, setFollow, filters: f, setFilters, choices: c, setChoices, sheet, reveal, revealed }: {
+export function Stream({ s, now, text, follow, setFollow, filters: f, setFilters, choices: c, setChoices, sheet, preview, reveal, revealed }: {
   s: LiveSession; now: number; text: boolean; follow: boolean; setFollow: (on: boolean) => void;
   filters: StreamFilters; setFilters: (f: StreamFilters) => void; choices: LaneChoices; setChoices: (c: LaneChoices) => void;
   /** The href of a link that opens this session's sheet over Live. */
   sheet: string;
+  preview?: boolean;
   /** What a Tree node asked to show, taken once: the lane's header or the call's row is scrolled into view and focused, and
    *  revealed(true) told; with none among the rows drawn (no lane or call, or one older than the events held), revealed(false). */
   reveal?: Reveal | null; revealed?: (found: boolean) => void;
@@ -146,7 +179,7 @@ export function Stream({ s, now, text, follow, setFollow, filters: f, setFilters
   const rows = useMemo(() => streamRows(s.events), [s.events]);
   // Everything the rows draw that no tick changes: it is worked out again only when the events, the filters or the
   // user's choices change, not on each second of the clock.
-  const { views, target, foot, held, hidden } = useMemo(() => {
+  const { views, target, latest, foot, held, hidden } = useMemo(() => {
     const filtered = f.errors || f.main || f.quiet;
     const view = (lane: LiveLane, events: LiveEvent[]): LaneView => {
       const tools = events.filter(isTool).filter(e => passes(e, f));
@@ -156,20 +189,8 @@ export function Stream({ s, now, text, follow, setFollow, filters: f, setFilters
       return { hidden: filtered && !tools.length, folded, tools, cut, shown, ticks: !(lane.done && lane.end) || shown.some(e => e.end == null) };
     };
     const views = new Map(rows.flatMap(r => (r.kind === "lane" ? [[r.lane.id, view(r.lane, r.events)] as const] : [])));
-    // The row Follow keeps in view: the newest event drawn, or the header of its lane when the lane shows no row. last is
-    // the row the stream ends with: it is the newest when it carries no time to compare.
-    let target = "", last = "", at = -Infinity, timed = true;
-    const see = (key: string, ts: Ts | null) => { const t = ts ? Date.parse(ts) : NaN; last = key; timed = !Number.isNaN(t); if (t >= at) { at = t; target = key; } };
-    for (const r of rows) {
-      if (r.kind === "event") { if (isRow(r.e) && passes(r.e, f)) see(r.e.key, r.e.ts); continue; }
-      const v = views.get(r.lane.id)!;
-      if (v.hidden) continue;
-      if (!v.shown.length) see("lane:" + r.lane.id, r.lane.end);
-      for (const e of v.shown) see(e.key, e.ts);
-    }
-    if (!timed) target = last;
     const held = s.events.filter(isRow);
-    return { views, target, foot: target === last, held, hidden: held.filter(e => !passes(e, f)).length };
+    return { views, ...followTarget(rows, views, f), held, hidden: held.filter(e => !passes(e, f)).length };
   }, [rows, s.events, f, c]);
   const mark = (key: string) => (key === target ? newest : undefined);
   const toggle = useCallback((k: string) => {
@@ -250,6 +271,7 @@ export function Stream({ s, now, text, follow, setFollow, filters: f, setFilters
   }, [fresh]);
   const said = fresh && told ? plural(told, "new event") : "";
   return <>
+    {preview && latest && <Latest row={latest} today={today} />}
     <div className="stream-filters" role="group" aria-label="Stream filters">
       <label className="chk"><input type="checkbox" checked={f.errors} onChange={e => setFilters({ ...f, errors: e.target.checked })} /> Failed calls only{s.errors > 0 ? ` (${s.errors})` : ""}</label>
       <label className="chk"><input type="checkbox" checked={f.main} onChange={e => setFilters({ ...f, main: e.target.checked })} /> Main thread only</label>

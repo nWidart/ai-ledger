@@ -23,7 +23,6 @@ import { peakInsight, perCommitInsight, type CostActs } from "./insights";
 import { CostFlow } from "./flow/CostFlow";
 import { Lede } from "./Lede";
 import { MATRIX_SORT, type MatrixKey } from "./matrix";
-import { PlanGauge } from "./PlanGauge";
 import { ProjectTable, type CostSpot } from "./ProjectTable";
 import "./cost.css";
 
@@ -58,7 +57,7 @@ export function CostPage() {
   }, [viewKey]);
   const [metric, setMetricState] = useState<CostMetric>(() => stored(METRIC_KEY, isMetric, "cost"));
   const [hidden, setHiddenState] = useState<string[]>(() => stored(HIDDEN_KEY, isList, []));
-  const [stack, setStackState] = useState<Stack>(() => stored(STACK_KEY, isStack, "project"));
+  const [stack, setStackState] = useState<Stack>(() => stored(STACK_KEY, isStack, "total"));
   const [scale, setScaleState] = useState<TokenScale>(() => stored(SCALE_KEY, isScale, "volume"));
   const setScale = (s: TokenScale) => { setScaleState(s); store(SCALE_KEY, s); };
   const setStack = (s: Stack) => { setStackState(s); store(STACK_KEY, s); };
@@ -86,15 +85,14 @@ export function CostPage() {
 
   return (
     <main id="content" className={cls} ref={wrap} aria-busy={loading || undefined}>
-      {first ? <PageSkeleton title="Loading cost…" /> : <header className="top sect" id="overview">
-        <div>{d ? <Lede d={d} before={before} /> : <h1 className="lede" id="lede" tabIndex={-1}>Cost could not be loaded.</h1>}</div>
-        {d && <div className="top-side"><PlanGauge d={d} /></div>}
-      </header>}
+      {first ? <PageSkeleton title="Loading cost…" /> : d
+        ? <Lede key={usageUrl(d)} d={d} before={before} />
+        : <header className="top sect" id="overview"><h1 className="lede" id="lede" tabIndex={-1}>Cost could not be loaded.</h1></header>}
       {error && <div className="banner" role="alert"><b>Could not load {viewName(want)} ({error.message}).{d ? ` Still showing ${viewName(d)}.` : ""}</b>{" "}
         <button type="button" className="linkish" ref={retryBtn} onClick={retry}>Retry</button>{" "}<DocsLink docs="reference/troubleshooting">Troubleshooting</DocsLink></div>}
       {d && d.unpriced.length > 0 && <div className="banner"><b>Unpriced models:</b> {d.unpriced.map((u, k) => <span key={k}>{k ? ", " : ""}<code>{u.model}</code> ({big(u.tokens)} tokens)</span>)}.
-        Their tokens are counted; their cost is unknown and left out of totals. To price them, add them to <code>{d.prices_file.path}</code>,
-        in the shape of the packaged <code>prices.json</code>; the next page load uses them, with no rebuild.</div>}
+        Their costs are unknown and excluded. Their tokens still count.
+        <details><summary>How to add prices</summary>To price them, add them to <code>{d.prices_file.path}</code> using the shape of the packaged <code>prices.json</code>. Reload to apply.</details></div>}
       {d?.prices_file.error && <div className="banner" role="alert"><b>Prices file ignored:</b> <code>{d.prices_file.path}</code> could not be used
         ({d.prices_file.error}). Packaged prices apply until it is fixed.</div>}
       <p className="pending">{loading && d ? `Loading ${viewName(want)}…` : ""}</p>

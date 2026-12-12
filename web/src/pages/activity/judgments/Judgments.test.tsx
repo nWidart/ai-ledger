@@ -52,23 +52,36 @@ const isOpen = (id: string) => document.getElementById(id)!.hasAttribute("data-o
 describe("Judgments view", () => {
   it("leads with the analysed counts, the unanalysed count and the newest facet", async () => {
     const f = show(fixture);
-    expect((await lede()).textContent).toBe("1 of 3 analysed sessions fully achieved their goal; buggy code caused the most friction.");
+    expect((await lede()).textContent).toBe("1 of 3 judged sessions fully achieved their goal. buggy code caused the most friction.");
     expect(f.mock.calls[0]![0]).toBe("/api/insights?range=0");
-    const sub = screen.getByText(/Model-judged: a model's reading/);
-    expect(sub.textContent).toMatch(/^all projects, all time, Claude Code sessions\. Model-judged: a model's reading of each session, not a measurement\./);
+    expect(screen.getByText(/Claude Code only/)).toBeTruthy();
+    const sub = screen.getByText(/Outcomes from/);
+    expect(sub.textContent).toContain("all projects, all time. Includes 2 judgments without a stored transcript.");
     await userEvent.click(within(sub).getByRole("button", { name: "How measured: the judgments" }));
     const how = sub.querySelector(".tt-pop")!.textContent!;
     expect(how).toContain("The figures come from /insights facets, except Session figures and Coverage, which are counted, and each session's cost, peak context and tool errors, which are measured from its transcript.");
     expect(how).toContain("/insights judges Claude Code sessions only: Codex and Grok write no facets, so this view has no source filter.");
-    expect(how).toContain("A session counts here by its start time; Overview counts a session with a request in the range, so the two totals can differ slightly.");
+    expect(how).toContain("Judgments counts sessions by start time. Overview counts any session with a request in the range.");
     const cov = document.getElementById("coverage")!;
     expect(cov.getAttribute("role")).toBe("status");
-    expect(cov.textContent).toBe(`1 of 3 Claude Code sessions in this view analysed (33%); 2 more have facets but no transcript. Each /insights run in Claude Code analyses more. The newest analysis was written ${when(fixture.coverage.newest_facet)}. Coverage by project and run.`);
+    expect(cov.textContent).toContain(`1 of 3 stored transcripts analysed (33%). Run /insights again to analyse more. Latest analysis saved ${when(fixture.coverage.newest_facet)}.`);
     // No line disclaims Codex sessions: the view offers no Codex to pick.
     expect(document.querySelector("main")!.textContent).not.toMatch(/Codex session/);
     const vitals = screen.getByRole("region", { name: "Outcomes at a glance" });
     expect(within(vitals).queryByText("Sessions analysed")).toBeNull(); // the lede states it
     expect(within(vitals).getByText("Fully or mostly achieved").parentElement!.textContent).toBe("1 33%Fully or mostly achieved0 mostly; 1 with no clear outcome"); // abandoned: not a tile of its own
+  });
+
+  it.each([
+    [2, 1, "2 of 2 stored transcripts analysed (100%).", "1 judgment without a stored transcript"],
+    [0, 3, "No stored transcripts in this view.", "3 judgments without a stored transcript"],
+  ] as const)("separates all judgments from coverage with %i stored transcripts", async (stored, orphans, coverage, extra) => {
+    show({ ...fixture, coverage: { ...fixture.coverage, claude_sessions: stored, analysed: stored, not_analysed: 0, orphans } });
+    expect((await lede()).textContent).toContain("1 of 3 judged sessions");
+    expect(screen.getByText(/Outcomes from/).textContent).toContain(extra);
+    const note = document.getElementById("coverage")!.textContent;
+    expect(note).toContain(coverage);
+    expect(note).not.toMatch(/Run \/insights|NaN|Infinity/);
   });
 
   it("claims no full coverage for a view without analysed sessions", async () => {
@@ -125,7 +138,7 @@ describe("Judgments view", () => {
     expect(location.search).toBe("?project=demo-app&range=30&source=claude&auto=1&view=judgments"); // the hidden filter's value is kept
     expect(document.activeElement).toBe(within(filters).getByRole("button", { name: "30d" }));
     // The view in words names no source of the URL's: it is always Claude Code sessions.
-    await waitFor(() => expect(screen.getByText(/Model-judged/).textContent).toMatch(/^demo-app, last 30 days, Claude Code sessions\./));
+    await waitFor(() => expect(screen.getByText(/Outcomes from/).textContent).toContain("demo-app, last 30 days."));
   });
 
   it("tags the view as model-judged once, beside the view switch, and no section heading", async () => {
@@ -563,7 +576,7 @@ describe("Judgments view", () => {
 
   it("says no friction was reported for a view without friction", async () => {
     show({ ...fixture, friction: [], friction_families: [], sessions: fixture.sessions.map(s => ({ ...s, friction: [] })) });
-    expect((await lede()).textContent).toBe("1 of 3 analysed sessions fully achieved their goal; no friction reported.");
+    expect((await lede()).textContent).toBe("1 of 3 judged sessions fully achieved their goal. No friction reported.");
     expect(within(section(/^Friction/)).getByText("No friction reported in this view.")).toBeTruthy();
   });
 
@@ -1308,7 +1321,7 @@ describe("Activity's view switch", () => {
   const btn = (name: string) => sw().getByRole("button", { name });
   const pressed = () => sw().getAllByRole("button").map(b => [b.textContent, b.getAttribute("aria-pressed")]);
   const overview = () => screen.findByRole("heading", { level: 1, name: /commit/ });
-  const judgments = () => screen.findByRole("heading", { level: 1, name: /analysed sessions/ });
+  const judgments = () => screen.findByRole("heading", { level: 1, name: /judged sessions/ });
   const main = () => document.querySelector("main")!.className;
 
   it("shows Overview by default, with both views offered over the heading", async () => {

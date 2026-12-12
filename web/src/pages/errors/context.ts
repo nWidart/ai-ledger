@@ -3,12 +3,13 @@
 import { createContext, useContext, useMemo, useSyncExternalStore } from "react";
 import type { Day } from "../../api";
 import type { SortBy } from "../../components/Sort";
-import type { Err, Filtered, Fixes, Model, TypeKey, View, ViewTypes } from "./model";
+import type { Err, Filtered, Fixes, Model, TypeKey, View, ViewTypes, whereToStart } from "./model";
 import type { FixError } from "./marks";
 import type { Mode } from "./view";
 
 export interface ErrorsCtx {
   m: Model; v: View; f: Filtered; vt: ViewTypes; fixes: Fixes;
+  advice: ReturnType<typeof whereToStart>;
   /** The failed writes not yet dismissed or saved, one per type and kind. */
   markErrors: FixError[];
   /** The types with a fix write on its way: they show "Saving…". */

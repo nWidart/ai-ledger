@@ -37,6 +37,6 @@ export function ViewSwitch({ view, unjudged }: { view: ActivityView; unjudged?: 
     </div>
     {unjudged && <span className="views-why" id={why}>{unjudged}</span>}
     {/* Beside the switch, outside the heading: the lede is a live region, and the tag's toggletip would read into it. */}
-    {view === "judgments" && <Judged />}
+    {view === "judgments" && <span className="views-why">Claude Code only · <Judged /></span>}
   </div>;
 }

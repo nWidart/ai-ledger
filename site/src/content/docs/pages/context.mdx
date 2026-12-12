@@ -39,7 +39,7 @@ A session is in the view when it has a request in the range. Its own figures (st
 
 ## Tabs
 
-Under the heading and the tips, three tabs hold the panels and drawers:
+On phones, the tabs read **Start**, **Growth** and **Cache**. Select one to see its full name and panels.
 
 | Tab | Panels and drawers |
 | --- | --- |
@@ -55,7 +55,7 @@ The URL keeps the tab as `tab=growth` or `tab=cache`; the first tab writes nothi
 
 ### Heading
 
-**Shows** the view's answer: "A typical session starts with N tokens of context, X% of its window." The sessions that compacted are in the [Growth](#growth) tiles. The line under it says every figure comes from the transcripts; its How measured toggletip says the figures are the prompt tokens of each session's first turn, and that no configuration file is read.
+The heading gives the median number of tokens at the start of a session. Below it, check how many sessions had a measured start and the median share of the window. **How measured** explains where the figures come from.
 
 Every section's hint is one line. Method text sits behind a How measured toggletip at the end of the hint; see [Data tables](/ai-ledger/everywhere/data-tables/#how-measured).
 
@@ -72,9 +72,9 @@ With no measured session, the heading reads "No \{agent} session\{ in project} w
 
 ### Tips
 
-<ThemedImage dark={tips} light={tipsLight} alt="Context's Tips strip: each tip that fired as a short item above the tabs." />
+<ThemedImage dark={tips} light={tipsLight} alt="Context recommends starting the next task in a new session and links to the 47 sessions that reached the window limit." />
 
-**Shows** tips from six fixed rules, as one strip of short items under the heading. The app sets the thresholds; nothing is learned or generated. A tip shows only when its rule fires on the view. When none fires, the strip reads "Nothing stands out in this view." Each item carries its severity mark: **●** critical or **▲** warning. Tips run most severe first, and within a severity in the order below.
+Start with the recommendation under the heading. **Review sessions** opens the sessions that triggered it. For the figures behind it or advice on another issue, select a topic in the strip. The app sets the thresholds; nothing is learned or generated. A tip shows only when its rule fires on the view. When none fires, the strip reads "Nothing stands out in this view." Each item carries its severity mark: **●** critical or **▲** warning. Tips run most severe first, and within a severity in the order below.
 
 **Figures** The strip shows at most four items, so the tabs and the first bar of [Starting context](#starting-context) stay on the first screen of a 1440 × 900 window, with the strip expanded too; **Show N more** reveals the rest. Selecting an item opens it under the strip: a label naming the kind of finding (Starting context, Compactions, Window limit, Tool results, Prompt cache or Long prompts) and the severity, the evidence, the advice and a count of the matching sessions. One item is open at a time; selecting it again closes it. When a new view moves the open item behind **Show N more**, it closes.
 

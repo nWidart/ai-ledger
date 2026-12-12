@@ -170,6 +170,8 @@ export async function quadrant(h) {
       ready: async p => {
         await p.waitForFunction(() => document.querySelector("#quadrant .echart-plot svg text") || document.querySelector("#quadrant .quad-box .empty"));
         await until(() => p.evaluate(() => window.quad.dots().length), n => n === want);
+        // On a phone the other blocks load above the plot. A late response can push a measured tap off screen.
+        await p.waitForFunction(() => !document.querySelector(".pg-project .panel[aria-busy=true]"));
         await p.locator(ROOT).scrollIntoViewIfNeeded();
       } }, `quadrant ${name}`, options, init);
   };

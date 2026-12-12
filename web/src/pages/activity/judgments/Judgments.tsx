@@ -38,14 +38,17 @@ const SESSIONS_TOP = 25;
 
 function Coverage({ d, drawer }: { d: InsightsPayload; drawer: boolean }) {
   const c = d.coverage;
-  const newest = <>{c.newest_facet && <> The newest analysis was written <b className="when">{when(c.newest_facet)}</b>.</>}
-    {drawer && <> Coverage <button type="button" className="linkish" onClick={() => jumpTo("d-coverage")}>by project and run</button>.</>}</>;
-  return <>
-    {c.not_analysed > 0 && <p className="cov" role="status" id="coverage">
-      <b>{num(c.analysed)} of {plural(c.claude_sessions, "Claude Code session")}</b> in this view analysed ({pct(c.analysed / c.claude_sessions)}){c.orphans > 0 && `; ${num(c.orphans)} more ${c.orphans === 1 ? "has a facet" : "have facets"} but no transcript`}.
-      Each <code>/insights</code> run in Claude Code analyses more.{newest}</p>}
-    {c.not_analysed === 0 && c.analysed > 0 && <p className="cov" id="coverage">Every Claude Code session in this view with a transcript is analysed.{newest}</p>}
-  </>;
+  if (!c.claude_sessions && !c.facets) return null;
+  return <div className="cov" role="status" id="coverage">
+    <strong>Transcript coverage</strong>{" "}
+    <div>{c.claude_sessions
+      ? <><b>{num(c.analysed)} of {plural(c.claude_sessions, "stored transcript")}</b> analysed ({pct(c.analysed / c.claude_sessions)}).</>
+      : <>No stored transcripts in this view.</>}
+      {c.not_analysed > 0 && <> Run <code>/insights</code> again to analyse more.</>}
+      {c.newest_facet && <> Latest analysis saved <b className="when">{when(c.newest_facet)}</b>.</>}
+      {drawer && <> Coverage <button type="button" className="linkish" onClick={() => jumpTo("d-coverage")}>by project and run</button>.</>}
+    </div>
+  </div>;
 }
 
 function Lede({ d }: { d: InsightsPayload }) {
@@ -54,8 +57,8 @@ function Lede({ d }: { d: InsightsPayload }) {
     : <>No <code>/insights</code> data found.</>}</h1>;
   if (!c.facets) return <h1 className="lede" id="lede" tabIndex={-1}>No analysed sessions in this view.</h1>;
   const h = headline(d);
-  return <h1 className="lede" id="lede" tabIndex={-1} aria-live="polite"><b>{num(h.full)} of {num(h.n)}</b> analysed sessions fully achieved their
-    goal; {h.top ? <><b><Cat name={h.top} /></b> caused the most friction.</> : <>no friction reported.</>}</h1>;
+  return <h1 className="lede" id="lede" tabIndex={-1} aria-live="polite"><b>{num(h.full)} of {num(h.n)}</b> judged {h.n === 1 ? "session" : "sessions"} fully achieved their goal.{" "}
+    <span className="friction-note">{h.top ? <><Cat name={h.top} /> caused the most friction.</> : <>No friction reported.</>}</span></h1>;
 }
 
 /** The view in words. Judgments has no source filter: every figure is of Claude Code sessions, whatever the URL's source. */
@@ -65,11 +68,12 @@ function Sub({ d, view }: { d: InsightsPayload; view: View }) {
   const c = d.coverage;
   if (!c.stored_facets) return <p className="sub">The app reads <code>{c.dir ?? "~/.claude/usage-data"}</code>. Run <code>/insights</code> in Claude Code,
     then Refresh.{d.meta.sessions > 0 && " The session figures below are counted from transcripts."}</p>;
-  return <p className="sub">{judgedName(view)}. Model-judged: a model's reading of each session, not a measurement.
+  return <p className="sub">Outcomes from <code>/insights</code> · {viewName({ ...view, source: "" })}.
+    {c.orphans > 0 && <> Includes {plural(c.orphans, "judgment")} without a stored transcript.</>}
     <HowMeasured what="the judgments" docs="reference/glossary#judgments">The figures come from <code>/insights</code> facets, except Session figures and Coverage, which are counted, and each
       session's cost, peak context and tool errors, which are measured from its transcript. <code>/insights</code> judges Claude Code sessions only: Codex
-      and Grok write no facets, so this view has no source filter. A session counts here by its start time; Overview counts a session with a request in the range,
-      so the two totals can differ slightly.</HowMeasured></p>;
+      and Grok write no facets, so this view has no source filter. Coverage excludes automated sessions unless you select their project.
+      Judgments counts sessions by start time. Overview counts any session with a request in the range.</HowMeasured></p>;
 }
 
 function Vitals({ d }: { d: InsightsPayload }) {

@@ -1,38 +1,67 @@
 /* Cost (/cost): every rule sits under .pg-cost, since every page's CSS is loaded at once. */
 
-/* Briefing: the period's answer as the page heading, its comparison and trend, then filters */
-.pg-cost .top { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 16px 32px; align-items: end; margin-bottom: 20px; }
-.pg-cost .top-side { display: flex; flex-direction: column; align-items: flex-end; gap: 12px; min-width: 0; max-width: 600px; }
-.pg-cost .lede { margin: 0; max-width: 24ch; font-size: clamp(1.625rem, 4.2vw, 2.625rem); line-height: 1.12;
-  font-weight: 400; letter-spacing: -.025em; text-wrap: balance; color: var(--text-secondary); }
+/* Keep the estimate and comparison together and the calendar-month value alongside. */
+.pg-cost .top { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 16px 32px; align-items: center; margin-bottom: 20px; }
+.pg-cost .top-side { min-width: 0; max-width: 27rem; }
+.pg-cost .lede { margin: 0; font-size: 1.125rem; line-height: 1.2; font-weight: 400; color: var(--text-secondary); overflow-wrap: anywhere; }
 .pg-cost .lede:focus { outline: none; }
-/* The figure and the project carry the sentence; the rest recedes. */
-.pg-cost .lede .amt { font-weight: 600; letter-spacing: -.04em; color: var(--text-primary); font-variant-numeric: tabular-nums; }
-.pg-cost .lede .proj { color: var(--text-primary); font-weight: 500; white-space: nowrap; }
-.pg-cost .lede .pdot { width: .32em; height: .32em; vertical-align: .2em; margin: 0 .18em 0 .05em; }
-.pg-cost .lede .unit { white-space: nowrap; }
-/* The comparison takes its own line under the amount. */
-.pg-cost .lede .delta { display: block; color: var(--text-primary); font-weight: 500; }
-/* The two windows the headline compares. */
-.pg-cost .windows { margin: 10px 0 0; font-size: .8125rem; color: var(--text-secondary); }
-.pg-cost .windows b { color: var(--text-primary); font-weight: 600; }
+.pg-cost .lede .amt { margin-right: var(--space-2); font-size: clamp(1.625rem, 4.2vw, 2.625rem); font-weight: 600; letter-spacing: -.04em; color: var(--text-primary); }
+.pg-cost .lede .proj { color: var(--text-primary); font-weight: 500; }
+.pg-cost .lede .pdot { width: .5em; height: .5em; margin-right: var(--space-2); }
+.pg-cost .cost-scope, .pg-cost .windows { margin: 4px 0 0; font-size: .8125rem; color: var(--text-secondary); }
+.pg-cost .delta { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 12px; margin: 4px 0 0; padding: 5px 0;
+  background: transparent; border: 0; text-align: left; }
+.pg-cost .delta b { font-size: 1rem; font-weight: 600; }
+.pg-cost .delta span:last-child, .pg-cost :is(.banner, .chart-help) summary { color: var(--accent-ink); cursor: pointer; font-size: .8125rem; font-weight: 500; }
+.pg-cost .delta:hover > span:last-child, .pg-cost summary:hover { text-decoration: underline; text-underline-offset: 3px; }
+
 /* Stack before the filters squeeze the heading into a narrow column. */
 @media (max-width: 65em) {
   .pg-cost .top { grid-template-columns: minmax(0, 1fr); align-items: start; }
-  .pg-cost .top-side { max-width: none; align-items: stretch; }
+  .pg-cost .top-side { max-width: none; }
 }
 .pg-cost h2 { font-size: 1rem; font-weight: 600; margin: 0; letter-spacing: -.005em; }
 .pg-cost .pending { margin: -12px 0 12px; min-height: 1.5em; color: var(--text-secondary); font-size: .8125rem; }
-.pg-cost .pending:empty { visibility: hidden; }
+.pg-cost .pending:empty { display: none; }
 .pg-cost.loading > :not(.top) { opacity: .55; }
 @media (prefers-reduced-motion: no-preference) { .pg-cost > :not(.top) { transition: opacity .2s; } }
 .pg-cost .banner code { overflow-wrap: anywhere; }
 
+/* Project changes share a zero line and a single dollar scale across both directions. */
+.pg-cost .changes { margin-bottom: 16px; overflow-wrap: anywhere; }
+.pg-cost .changes h2 span { display: inline-block; font-size: .875rem; font-weight: 500; margin-left: var(--space-4); }
+.pg-cost .changes p { margin: 6px 0; }
+.pg-cost .changes p:empty { display: none; }
+.pg-cost .movement-group h3 { display: flex; justify-content: space-between; margin: 16px 0 4px; font-size: .875rem; font-weight: 600; }
+.pg-cost .movement-group details { border-top: 1px solid var(--border); }
+.pg-cost .movement-group summary { display: grid; align-items: center; gap: 8px; grid-template-columns: auto minmax(0, 1fr) minmax(0, 2fr) 7rem;
+  padding: 8px 0; cursor: pointer; }
+.pg-cost .movement-group summary::before { content: "+"; color: var(--accent-ink); width: 1em; }
+.pg-cost .movement-group details[open] summary::before { content: "−"; }
+.pg-cost .movement-group summary::-webkit-details-marker { display: none; }
+.pg-cost .movement-group small { color: var(--text-secondary); }
+.pg-cost .movement-group strong { text-align: right; font-weight: 500; }
+.pg-cost .movement-bar { position: relative; height: 8px; }
+.pg-cost .movement-bar::before { content: ""; position: absolute; inset: -4px 50% -4px auto; width: 1px; background: var(--border); }
+.pg-cost .movement-bar i { position: absolute; height: 100%; min-width: 1px; border-radius: 2px; background: var(--text-secondary); }
+.pg-cost .evidence { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: 12px 32px;
+  padding: 12px; background: var(--surface-2); color: var(--text-secondary); font-size: .8125rem; }
+.pg-cost .evidence a span:last-child { white-space: nowrap; }
+.pg-cost .evidence a { display: flex; gap: 8px; justify-content: space-between; padding: 5px 0; }
+@media (max-width: 40em) {
+  .pg-cost .changes h2 span { display: block; margin: 4px 0; }
+  .pg-cost .movement-group summary { grid-template-columns: auto minmax(0, 1fr) 6rem; }
+  .pg-cost .movement-bar { grid-column: 2 / -1; grid-row: 2; }
+}
+@media (forced-colors: active) {
+  .pg-cost .movement-bar i { background: CanvasText; forced-color-adjust: none; }
+}
+
 /* Plan gauge: the month so far (solid) and its pace (light) on one track, a tick at the plan's monthly price, the multiple as a badge. */
 .pg-cost .gauge { margin: 0; width: min(100%, 27rem); padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface-1); }
-.pg-cost .g-head { display: flex; align-items: baseline; justify-content: space-between; gap: 4px 12px; font-size: .71875rem; }
-.pg-cost .g-title { font-weight: 600; text-transform: uppercase; letter-spacing: .05em; color: var(--text-secondary); }
-.pg-cost .g-plan { font-weight: 400; text-transform: none; letter-spacing: 0; color: var(--text-muted); }
+.pg-cost .g-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; font-size: .875rem; }
+.pg-cost .g-title { font-weight: 600; overflow-wrap: anywhere; }
+.pg-cost .g-plan { display: block; font-size: .8125rem; font-weight: 400; color: var(--text-secondary); }
 .pg-cost .g-badge { font-size: 1.25rem; font-weight: 700; letter-spacing: -.02em; line-height: 1; color: var(--text-primary); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .pg-cost .g-bar { position: relative; height: 14px; margin: 10px 0 8px; border-radius: 3px; background: var(--track); }
 .pg-cost .g-bar i { position: absolute; top: 0; bottom: 0; left: 0; border-radius: 3px; }
@@ -205,4 +234,10 @@
 /* Other's projects under its row in the cost tooltip: indented, muted, a step smaller */
 .pg-cost .tip .sub { color: var(--text-muted); font-size: .75rem; padding-left: 14px; }
 
-.pg-cost .chart-ctl { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; font-size: .8125rem; }
+.pg-cost .chart-help { margin-top: 4px; max-width: 38rem; font-size: .8125rem; color: var(--text-secondary); }
+.pg-cost .chart-ctl .seg button { padding: 5px 9px; }
+.pg-cost .chart-ctl { max-width: 100%; display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; font-size: .8125rem; }
+@media (max-width: 44em) {
+  .pg-cost .chart-ctl #stackBy, .pg-cost .chart-ctl #scaleBy { position: absolute; clip-path: inset(50%); }
+  .pg-cost .chart-ctl .seg button { padding: 6px 7px; }
+}

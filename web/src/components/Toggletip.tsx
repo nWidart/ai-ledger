@@ -19,7 +19,8 @@ const HOVER_DELAY_MS = 150;
  *  Tab reaches from the open button. ARIA allows no interactive content in a tooltip, so a popup with a link has no role:
  *  it is plain content next to its button (Base UI's default, an unnamed non-modal dialog, would only add a nameless
  *  boundary). Hover into it keeps it open (Base UI's safe polygon on the trigger and hover handling on the popup). */
-export function Toggletip({ term, label, name, className, docs, children }: { term?: string; label?: ReactNode; name?: string; className?: string; docs?: DocsKey; children: ReactNode }) {
+export function Toggletip({ term, label, name, className, docs, interactive, children }: { term?: string; label?: ReactNode; name?: string; className?: string; docs?: DocsKey; interactive?: boolean; children: ReactNode }) {
+  const controls = interactive || !!docs;
   const [open, setOpen] = useState(false), [host, setHost] = useState<HTMLElement | null>(null), btn = useRef<HTMLButtonElement>(null);
   // Escape dismisses the popup only: a sheet's own Escape (the dialog's cancel) must not close it too. From inside the popup
   // (its link, or the popup itself as a scroll stop) focus goes back to the button, also when hover opened it and Base UI's
@@ -27,8 +28,8 @@ export function Toggletip({ term, label, name, className, docs, children }: { te
   // Tab from the open button goes into a popup with a link. Base UI routes it there through its focus guards only when its
   // focus manager runs, which it does not for a popup hover opened: Tab would land on an invisible guard first.
   const key = (e: KeyboardEvent) => {
-    if (e.key === "Tab" && !e.shiftKey && open && docs && e.currentTarget === btn.current) {
-      const pop = host?.querySelector<HTMLElement>(".tt-pop"), first = scrolls ? pop : pop?.querySelector<HTMLElement>("a[href]");
+    if (e.key === "Tab" && !e.shiftKey && open && controls && e.currentTarget === btn.current) {
+      const pop = host?.querySelector<HTMLElement>(".tt-pop"), first = scrolls ? pop : pop?.querySelector<HTMLElement>("input:enabled, a[href]");
       if (first) { e.preventDefault(); first.focus(); }
       return;
     }
@@ -53,7 +54,7 @@ export function Toggletip({ term, label, name, className, docs, children }: { te
       {/* The host span holds the popup next to the button. Base UI waits while the container is null, so it mounts once the span does. */}
       {host && <Popover.Portal container={host}>
         <Popover.Positioner className="tt-pos" side="bottom" align="start" sideOffset={6} collisionPadding={8} positionMethod="fixed">
-          <Popover.Popup ref={fit} className="tt-pop" role={docs ? undefined : "tooltip"} initialFocus={false} tabIndex={scrolls ? 0 : undefined} onKeyDown={key}>
+          <Popover.Popup ref={fit} className="tt-pop" role={controls ? undefined : "tooltip"} initialFocus={false} tabIndex={scrolls ? 0 : undefined} onKeyDown={key}>
             {children}{docs && <>{" "}<DocsLink docs={docs}>Learn more</DocsLink></>}</Popover.Popup>
         </Popover.Positioner>
       </Popover.Portal>}

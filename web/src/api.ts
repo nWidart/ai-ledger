@@ -85,13 +85,17 @@ export interface Previous {
   tokens: number; cost: number | null; requests: number; sessions: number; active_days: number; start: Day; end: Day;
   /** As the same totals of the view. */
   prompts: number; commits: number; calls: number; errors: number; test_runs: number; tests_passed: number; interrupted: number;
+  commit_projects: { project: string | null; commits: number }[];
   sub_tokens: number; median_session_seconds: number | null;
   output_per_s: number | null;
   daily: { day: Day; cost: number | null; tokens: number }[];
   by_project: { project: string | null; cost: number | null; tokens: number; requests: number }[];
 }
+/** The costliest sessions in one comparison window, with their costs in that window. */
+export interface CostEvidence { unpriced: number; sessions: Pick<TitledSessionRow, "session_id" | "cost" | "title">[] }
 /** cost or prev_cost is null when that period's requests were all on unpriced models; delta is then null too. */
-export interface Change { project: string | null; cost: number | null; prev_cost: number | null; delta: number | null; new: boolean }
+export interface Change { project: string | null; cost: number | null; prev_cost: number | null; delta: number | null; new: boolean;
+  current: CostEvidence | null; prior: CostEvidence | null }
 
 /** The coding agent a session came from; "" in a filter is every source. */
 export type Source = "claude" | "codex" | "grok";
@@ -193,7 +197,10 @@ export interface PromptPayload { text: string }
 
 export interface Category { id: string; label: string; why: string; fix: string; snippet: string }
 /** One failed call. p project, s session, t tool, c category, i input, e error, r followup, d day, n incident index, src source. */
-export interface ErrorRow { id: string; ts: Ts; p: string; s: string; t: string; c: string | null; i: string; e: string; r: string; sub: 0 | 1; src: Source; d: Day; n: number | null }
+export interface ErrorRow { id: string; ts: Ts; p: string; s: string; t: string; c: string | null; i: string; e: string; r: string; sub: 0 | 1; src: Source; d: Day; n: number | null;
+  /** Omitted for calls ending on their start day. Null means no recorded start. */
+  start_day?: Day | null;
+}
 export type Outcome = "recovered" | "failed_again" | "gave_up";
 export interface Incident {
   s: string; t: string; c: string | null; p: string; sub: 0 | 1; first: Ts | null; last: Ts | null; ok: number; outcome: Outcome;
@@ -500,6 +507,12 @@ export interface LimitsAlert {
 }
 /** The fullest open window (limits.peak_of). measured: as LimitsAlert's. */
 export interface LimitsPeak { provider: string; provider_label: string; label: string; current: number; measured: boolean }
+/** No transcript content. Two failures since the previous snapshot iff second_last is later than that snapshot. */
+export interface BriefingPayload {
+  at: Ts;
+  cost_24h: number | null;
+  repeated: { id: string; label: string; second_last: Ts }[];
+}
 export interface Status {
   ingesting: boolean; last_ingest: string | null; last_stats: IngestStats | null; error: string | null;
   /** The last ingest that stored new lines or usage data; null until one does. */

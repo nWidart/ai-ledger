@@ -1,6 +1,12 @@
 /* Project (/project): every rule sits under .pg-project, since every page's CSS is loaded at once. Tables come from sheets.css,
    ledgers from Ledger.css. */
-.pg-project .top { margin-bottom: 20px; }
+.pg-project .top { margin-bottom: var(--space-3); }
+.pg-project .project-change { margin-top: var(--space-4); color: var(--text-secondary); }
+.pg-project .project-change summary { cursor: pointer; color: var(--link); width: fit-content; }
+.pg-project .project-change table { width: min(100%, 32rem); table-layout: fixed; font-size: var(--fs-sm); margin-top: var(--space-4); }
+.pg-project .project-change :is(th, td) { text-align: right; white-space: normal; overflow-wrap: anywhere; padding: var(--space-2); }
+.pg-project .project-change th:first-child { text-align: left; text-transform: capitalize; }
+.pg-project .project-change td { color: var(--text-primary); }
 .pg-project .lede { margin: 0; min-width: 0; font-size: clamp(1.625rem, 4.2vw, 2.625rem); line-height: 1.12; font-weight: 600; letter-spacing: -.03em; color: var(--text-primary); }
 .pg-project .lede:focus { outline: none; }
 .pg-project .lede .pdot { width: .32em; height: .32em; vertical-align: .2em; margin: 0 .3em 0 .05em; }
@@ -34,10 +40,18 @@
 
 /* The figures of a block: the project sheet's tiles, on the page */
 .pg-project .facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(8.75rem, 1fr)); gap: 8px; margin: 10px 0 14px; }
-.pg-project .facts > div { background: var(--surface-2); border-radius: 8px; padding: 10px 12px; min-width: 0; }
+.pg-project .facts > div { padding: var(--space-3) 0; min-width: 0; overflow-wrap: anywhere; }
 .pg-project .facts .v { font-size: 1.25rem; font-weight: 600; letter-spacing: -.025em; }
 .pg-project .facts .l { font-size: .75rem; color: var(--text-muted); }
 .pg-project .chip.new { border-color: var(--accent); color: var(--accent-ink); font-weight: 600; }
+
+/* Three lead figures, then label/value pairs. */
+.pg-project #activity .facts { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 var(--space-5); }
+.pg-project #activity .facts > div:nth-child(n+4) { grid-column: 1 / -1; display: flex; align-items: baseline;
+  justify-content: space-between; gap: var(--space-4); border-top: 1px solid var(--border); }
+.pg-project #activity .facts > div:nth-child(-n+3) { padding-bottom: var(--space-6); }
+.pg-project #activity .facts > div:nth-child(n+4) .v { order: 1; font-size: var(--fs-md); letter-spacing: normal; }
+.pg-project #activity .facts > div:nth-child(n+4) .l { font-size: var(--fs-sm); color: var(--text-secondary); }
 
 /* Cost per day over both periods */
 .pg-project .spark { margin: 0 0 14px; width: 100%; max-width: 480px; }
