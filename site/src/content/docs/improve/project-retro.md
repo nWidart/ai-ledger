@@ -101,7 +101,7 @@ At the next retro, with the same project and the same range, compare the figure 
 | Fix picked | Figure | Where | Expected |
 | --- | --- | --- | --- |
 | Spend | **per commit**, and **estimated cost per prompt** | The project sheet, and the Project page's **Activity** block | Lower than your note. |
-| Errors | The type's **Change** | **Errors**, **Top error types** | A fall. In the type's detail on Errors, **Before and after the fix** reads **Rate lower**. |
+| Errors | The type's **Change** | **Errors**, **Top error types** | A fall. In the type's detail on Errors, **Did the fix help?** reads **Rate lower**. |
 | Context | **median starting context, tokens** | **Context** | Lower than your note, and under 30,000 tokens. |
 | Outcomes | **Not achieved** | **Session judgments**, **Outcomes** | A lower share than your note. |
 | Limits | The project's share | **Plan limits** | A lower share of the open window. |
@@ -112,7 +112,7 @@ If the figure did not move:
 
 - The previous period still held sessions from before the fix. Wait one more period, then read again.
 - A change to `CLAUDE.md` or `AGENTS.md` applies to new sessions only.
-- If another stop is now off, the fix worked and the work moved: pick that stop at this retro.
+- If another stop now needs attention, pick that stop at this retro.
 
 ## Related
 

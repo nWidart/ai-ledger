@@ -7,6 +7,7 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- Errors highlights the open fix costing the most retry time and links to its incidents. **Did the fix help?** compares equal periods around each recorded fix, flags small samples and links to incidents on either side. **Break down by type** switches the chart from totals to colored type layers.
 - Prices for OpenAI `gpt-6.3-astra`, so Codex sessions on that model show an estimated cost.
 
 ## [0.10.0] - 2026-11-29

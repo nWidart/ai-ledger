@@ -26,6 +26,8 @@ The app serves on `http://127.0.0.1:8765/` and opens it in your browser. The fir
 
 Your data stays on your machine. The store keeps every transcript line, **including any secrets** that appeared in a session, so do not share it. See [Privacy and security](https://nwidart.github.io/ai-ledger/concepts/privacy-security/).
 
+On **Errors**, start with the suggested fix that cost the most retry time. **View incidents** opens the affected failures. After marking a fix, use **Did the fix help?** to compare equal periods before and after it. Check call volume, error rate, repeated incidents and time lost. The comparison flags small samples and cannot establish cause. **Break down by type** adds the type layers to the chart.
+
 ## Documentation
 
 The [documentation site](https://nwidart.github.io/ai-ledger/) covers everything else:

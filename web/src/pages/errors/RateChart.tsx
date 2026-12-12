@@ -8,7 +8,7 @@ import { modified } from "../../components/keys";
 import { Table, type Column } from "../../components/table/Table";
 import { num as fmt } from "../../format";
 import { useErrors } from "./context";
-import { bucketLabel, type ChartPt, idle, incSummary, noCalls, pointRows, pointText, pointWhen, selectable, shortLabel, sumCalls, TOPN, typeColor } from "./model";
+import { bucketLabel, type ChartPt, idle, incSummary, noCalls, pointRows, pointText, pointWhen, selectable, shortLabel, sumCalls, typeColor } from "./model";
 import { rateLayout, rateModel, rateOption, rateZoomWords } from "./rateTracks";
 
 /** A row of the chart's data table: a bucket, its rate and whether it has few calls. */
@@ -24,9 +24,10 @@ const FOLDED = ["A stretch without tool calls cannot be selected.", "This stretc
  *  place, the readout and the zoom. */
 export const RateChart = memo(function RateChart() {
   const { m, v, f, vt, fixes, pick, after, update } = useErrors();
+  const [breakdown, setBreakdown] = useState(false);
   // Everything the model reads: the view (the type and the bucket selection included), the filtered data, the view's types
   // and the applied fixes.
-  const rm = useMemo(() => rateModel(m, v, f, vt, fixes), [m, v, f, vt, fixes]);
+  const rm = useMemo(() => rateModel(m, v, f, vt, fixes, breakdown), [m, v, f, vt, fixes, breakdown]);
   // The text scale the box's height is worked out from, read here, and the option is laid out at the same one: the wrapper
   // reads the scale again on each of its own renders (a reading), which would lay the drawing out for a box it is not in.
   const scale = textScale();
@@ -82,10 +83,13 @@ export const RateChart = memo(function RateChart() {
     <section className="panel chart-card" aria-labelledby="chartTitle">
       {/* The chart's own option in its header, as on Activity and Cost; the URL keeps it under gran. */}
       <div className="chart-head">
-        <div><h2 id="chartTitle">{cat ? `Errors by type · ${m.cats[cat]!.label} selected` : "Errors by type"}</h2>
-          <div className="hint" id="chartHint">{`Failed tool calls per ${per}, top ${TOPN} types and Other, with ${cat ? "the selected type's" : "the"} error rate (errors per 100 tool calls) above. Dashed lines mark fixes you applied.${zoom ? " Plus and minus zoom." : ""}`}</div></div>
-        <div className="seg" id="fGran" role="group" aria-label="Granularity">
-          {(["day", "week"] as const).map(g => <button key={g} type="button" aria-pressed={v.gran === g} onClick={() => update({ gran: g }, true)}>{g === "day" ? "Day" : "Week"}</button>)}
+        <div><h2 id="chartTitle">{cat ? `Errors by type · ${m.cats[cat]!.label} selected` : breakdown ? "Errors by type" : "Error rate and failed calls"}</h2>
+          <div className="hint" id="chartHint">{`Failed tool calls per ${per}.${noErrors ? "" : ` Select a ${per} to inspect it.`}${!noErrors && rm.fixes.length ? " Dashed lines mark fixes." : ""}${zoom ? " Plus and minus zoom." : ""}`}</div></div>
+        <div className="row">
+          {!noErrors && <button type="button" className="breakdown" aria-pressed={breakdown} onClick={() => setBreakdown(!breakdown)}>Break down by type</button>}
+          <div className="seg" id="fGran" role="group" aria-label="Granularity">
+            {(["day", "week"] as const).map(g => <button key={g} type="button" aria-pressed={v.gran === g} onClick={() => update({ gran: g }, true)}>{g === "day" ? "Day" : "Week"}</button>)}
+          </div>
         </div>
       </div>
       {!noErrors && legend(pts.some(idle), low.some(Boolean))}
@@ -113,7 +117,7 @@ export const RateChart = memo(function RateChart() {
       {idle(p) ? <div><b>No activity</b> · no tool calls</div> : <>
         {p.c ? <div className="tot"><b>{fmt(p.r, 2)}%</b> rate · <b>{fmt(p.e)}</b> errors · {fmt(p.c)} calls{low[i] ? ` · ${FEW_CALLS}` : ""}</div>
           : <div className="tot">{noCalls(v, p)}</div>}
-        {rows.map(([l, k, c, on]) => <div key={l} className={"trow" + (on ? " on" : "")}><span><i className="sw" style={{ background: c }} />{shortLabel(l)}</span><b>{fmt(k)}</b></div>)}
+        {rows.map(([l, k, c, on]) => <div key={l} className={"trow" + (on ? " on" : "")}><span>{breakdown && <i className="sw" style={{ background: c }} />}{shortLabel(l)}</span><b>{fmt(k)}</b></div>)}
         {inOther && selN ? <div className="trow on"><span>{shortLabel(m.cats[cat]!.label)}</span><b>{fmt(selN)}</b></div> : null}
       </>}
     </>;
@@ -131,9 +135,10 @@ export const RateChart = memo(function RateChart() {
     const s = cat && vt.counts[cat] ? cat : null, sc = s && typeColor(s, vt);
     return (
       <div className={"legend" + (cat ? " has-sel" : "")} id="legend" role="group" aria-label="Error types in the chart">
-        {vt.layers.map(c => <button key={c} type="button" data-c={c} aria-pressed={cat === c} onClick={() => pick(cat === c ? null : c)}>
+        {!breakdown && <span className="key"><i className="sw" style={{ background: "var(--type-other)" }} />{s ? "Other types" : "Failed calls"}</span>}
+        {breakdown && vt.layers.map(c => <button key={c} type="button" data-c={c} aria-pressed={cat === c} onClick={() => pick(cat === c ? null : c)}>
           <i className="sw" style={{ background: typeColor(c, vt) }} /><span>{m.cats[c]!.label}</span><em>{fmt(vt.counts[c])}</em></button>)}
-        {Object.keys(vt.counts).length > vt.layers.length && <span className="key"><i className="sw" style={{ background: "var(--type-other)" }} />Other types</span>}
+        {breakdown && Object.keys(vt.counts).length > vt.layers.length && <span className="key"><i className="sw" style={{ background: "var(--type-other)" }} />Other types</span>}
         {s ? <span className="key"><i className="sw line sel" style={{ borderTopColor: sc! }} />{shortLabel(m.cats[s]!.label)} rate</span>
           : <span className="key"><i className="sw line" />Error rate</span>}
         {/* The ring takes the line's color through a custom property, not an inline border: the forced-colors rule still decides there. */}
