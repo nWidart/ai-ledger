@@ -13,13 +13,13 @@ This playbook applies when one of these shows. The thresholds are the app's own.
 
 | Where | Sign | The app shows it when |
 | --- | --- | --- |
-| [Activity](/ai-ledger/pages/activity/), **Needs attention** | "N error loops: a tool failed 3+ times in a row." The card is marked **● Act**. | A tool failed 3 times or more in a row in one session. |
-| Activity, **Needs attention** | "N tools fail over 10% of calls, worst …" | A tool with at least 20 calls failed more than 10% of them. |
+| [Activity](/ai-ledger/pages/activity/), **Needs attention** | "N error loops" This finding appears first. | A tool failed 3 times or more in a row in one session. |
+| Activity, **Needs attention** | "N tools failed on over 10% of calls" | A tool with at least 20 calls failed more than 10% of them. |
 | Activity, **Work health** | **Errors per 100 calls** reads "up from", marked as worse | The rate rose against the previous period. |
 | [Errors](/ai-ledger/pages/errors/), **Where to start** | **Open fixes** lists a type | A type has a ready-made fix that you have not marked applied. |
 | Errors, **Where to start** | **Rising fastest** lists a type | Its error rate rose by more than 10% of its earlier value, with at least 5 errors now. |
 
-Failed test runs ("N failed test runs of M.") also start here: their type is **Tests / build / lint failed**.
+Failed test runs ("N failed test runs") also start here: their type is **Tests / build / lint failed**.
 
 ## Diagnose
 

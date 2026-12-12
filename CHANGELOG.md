@@ -9,6 +9,11 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 - Prices for OpenAI `gpt-6.3-astra`, so Codex sessions on that model show an estimated cost.
 
+### Changed
+
+- Activity leads with the work trend and an optional **By project** breakdown. One finding appears below the chart, with the others a tap away. **Open in Errors** sits under each session in Loops and tests.
+- Judgments separates Claude Code model outcomes from coverage of stored transcripts and counts judgments without a transcript explicitly.
+
 ## [0.10.0] - 2026-11-29
 
 ### Added

@@ -11,7 +11,7 @@ import { HowMeasured } from "../../components/HowMeasured";
 import { Table, type Column } from "../../components/table/Table";
 import type { Kind } from "../cost/cost";
 import { busy, failRate, METRICS, type WorkMetric } from "./work";
-import { bucketLabel, FAIL, weekCut, workLayout, workModel, workOption, type WorkPick } from "./workTracks";
+import { bucketLabel, WORK_INK, weekCut, workLayout, workModel, workOption, type WorkPick } from "./workTracks";
 
 /** One bar read aloud: "12 commits, 40 prompts, 6 sessions, 9 failed calls of 120, 7.5 per 100". */
 const bucketText = (p: DailyWorkRow) => `${plural(p.commits, "commit")}, ${plural(p.prompts, "prompt")}, ${plural(p.sessions, "session")}, `
@@ -37,7 +37,7 @@ export interface WorkPanelProps {
 /** A row of the chart's data table: a bucket, its index and whether it has few calls. */
 interface WorkRow { p: DailyWorkRow; i: number; few: boolean }
 
-/** Work per day or week on two tracks over one x-axis: the chosen count as bars (stacked by project when there are several),
+/** Work per day or week on two tracks over one x-axis: the chosen count as bars (optionally stacked by project),
  *  and under them errors per 100 tool calls as a line against its own scale. The figures and the drawing are workTracks.ts's;
  *  this component holds the heading, the switch, the chip, the legend, the words of the reading and the data table, and draws
  *  through <EChart>, which owns the keys, the pointer, the tooltip and the readout. */
@@ -46,11 +46,12 @@ export function WorkPanel({ d, metric, onMetric, selected, onPick, onClear }: Wo
   // The projects' hues, as workKinds reads them: the page sets the order after the payload lands, so the model is made again then.
   const hues = useMemo(() => [...new Set(d.work_projects.map(r => r.project))], [d]).map(color).join(" ");
   // The selection is the model's input, not the view's: selecting draws the mark and keeps the reading and the zoom.
+  const [byProject, setByProject] = useState(false);
   const pickDay = selected?.day, pickWeek = selected?.week;
-  const m = useMemo(() => workModel(d, metric, pickDay == null ? null : { day: pickDay, week: !!pickWeek }),
+  const m = useMemo(() => workModel(d, metric, pickDay == null ? null : { day: pickDay, week: !!pickWeek }, byProject),
     // hues: a new project order is a new drawing
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [d, metric, pickDay, pickWeek, hues]);
+    [d, metric, pickDay, pickWeek, byProject, hues]);
   // The text scale the box's height is worked out from, read here, and the option is laid out at the same one: the wrapper
   // reads the scale again on each of its own renders (a reading), which would lay the drawing out for a box it is not in.
   const scale = textScale();
@@ -87,7 +88,7 @@ export function WorkPanel({ d, metric, onMetric, selected, onPick, onClear }: Wo
       {METRICS.map(x => <div key={x.k} className="row"><span>{x.k === metric && plain && <i style={{ background: plain.c }} />}{x.label}</span><b>{num(cur[x.k])}</b></div>)}
       {ps.length > 0 && <div className="parts">{ps.map(([k, v]) =>
         <div key={k.k} className="row"><span><i style={{ background: k.c }} />{k.label}</span><b>{num(v)}</b></div>)}</div>}
-      <div className="row tot"><span><i style={{ background: FAIL }} />Errors per 100 calls</span><b>{num(failRate(cur), 1)}</b></div>
+      <div className="row tot"><span><i style={{ background: WORK_INK }} />Errors per 100 calls</span><b>{num(failRate(cur), 1)}</b></div>
       <div className="row"><span>Failed tool calls</span><b>{num(cur.failed_calls)}{cur.calls ? ` of ${num(cur.calls)}` : ""}</b></div>
       {low[i] && <div className="muted">{FEW_CALLS}</div>}
     </>;
@@ -137,9 +138,9 @@ export function WorkPanel({ d, metric, onMetric, selected, onPick, onClear }: Wo
     <section className="panel sect work" id="work" aria-labelledby="workTitle">
       <div className="chart-head">
         <div><h2 id="workTitle">Work per {unit}</h2>
-          <div className="hint">{M.label}{stacked ? " by project" : ""} per {unit}{hasRate ? ", errors per 100 tool calls below" : ""}. Select a {unit} to narrow the tabs.{zoom ? " Plus and minus zoom." : ""}
+          <div className="hint">Select a {unit} to narrow the tabs.
             <HowMeasured what={`work per ${unit}`} docs="reference/glossary#activity">{stacked ? "Projects with a color of their own are drawn apart, the rest in Other. " : ""}{week
-              ? "Weeks start on Monday. " : ""}With the keyboard, focus the chart, use the arrow keys and press Enter to select a {unit}; Escape clears it.
+              ? "Weeks start on Monday. " : ""}{keys}
               {hasRate ? " The lower track is the failed tool calls per 100 calls, against its own scale." : ""}</HowMeasured></div></div>
         <div className="head-side">
           {selected && <span className="daychip"><span>{bucketLabel(selected.day, selected.week)}</span>
@@ -148,6 +149,7 @@ export function WorkPanel({ d, metric, onMetric, selected, onPick, onClear }: Wo
           <div className="seg" role="group" aria-label="Chart metric">
             {METRICS.map(x => <button key={x.k} type="button" aria-pressed={x.k === metric} onClick={() => onMetric(x.k)}>{x.label}</button>)}
           </div>
+          {m.canSplit && <button className="split" type="button" aria-pressed={stacked} onClick={() => setByProject(!stacked)}>By project</button>}
         </div>
       </div>
       {/* The keys are hidden from assistive technology, which reads the chart's label and the table; "Show all" is not. */}
@@ -158,7 +160,7 @@ export function WorkPanel({ d, metric, onMetric, selected, onPick, onClear }: Wo
         {showAll(week ? "Show all weeks" : "Show all days")}
       </div>
       <EChart ref={box} id={CHART_ID} label={label} height={workLayout(m, scale).height} option={option} view={m.view} pointKeys={m.keys} points={rows.length}
-        tip={tip} read={read} onActivate={onPick ? pick : undefined} status={status.text}onEscape={onEscape} zoom={zoom} onZoom={onZoom} readZoom={readZoom} />
+        tip={tip} read={read} onActivate={onPick ? pick : undefined} status={status.text} onEscape={onEscape} zoom={zoom} onZoom={onZoom} readZoom={readZoom} />
       {/* The chart's text alternative: the measure per bucket (by project when stacked), its total and errors per 100 tool calls. */}
       <ChartTable><Table name={`${M.label}${stacked ? " by project" : ""} and errors per 100 tool calls per ${unit}`} region="scroll tall"
         rows={tableRows} columns={columns} rowId={r => r.p.day} /></ChartTable>
