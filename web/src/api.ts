@@ -85,6 +85,7 @@ export interface Previous {
   tokens: number; cost: number | null; requests: number; sessions: number; active_days: number; start: Day; end: Day;
   /** As the same totals of the view. */
   prompts: number; commits: number; calls: number; errors: number; test_runs: number; tests_passed: number; interrupted: number;
+  commit_projects: { project: string | null; commits: number }[];
   sub_tokens: number; median_session_seconds: number | null;
   output_per_s: number | null;
   daily: { day: Day; cost: number | null; tokens: number }[];

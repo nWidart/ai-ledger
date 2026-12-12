@@ -7,6 +7,7 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- Activity breaks down the change in commits by project. Errors shows how much each type moved the error rate, with failure counts and call volumes for both periods.
 - Prices for OpenAI `gpt-6.3-astra`, so Codex sessions on that model show an estimated cost.
 
 ## [0.10.0] - 2026-11-29

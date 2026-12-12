@@ -2052,6 +2052,21 @@ describe("type table: sort and filter", () => {
     expect(tableFocus()).toBe(document.querySelector('#catBody button[data-c="worktree"]'));
   });
 
+  it("explains the rate with both call volumes, including types that disappeared, and opens current evidence", async () => {
+    const data = sortData();
+    data.calls[1]![2] = 2000;
+    data.error_days.push([PREV, "foo", "x", 5, 0, "claude"]);
+    await open("?range=30", data);
+    await userEvent.click(screen.getByRole("button", { name: /Explain error rate change/ }));
+    const movements = screen.getByRole("table", { name: /Failed calls by type/ });
+    const rows = [...movements.querySelectorAll("tbody tr")];
+    expect(rows.slice(0, 2).map(r => r.querySelector("td:last-child")!.textContent)).toEqual(["−1.35", "−0.50"]);
+    expect(rows[1]!.querySelector("button")).toBeNull();
+    expect(movements.querySelector("tfoot td:last-child")!.textContent).toBe("−2.25");
+    await userEvent.click(within(movements).getByRole("button", { name: "git" }));
+    expect(location.search).toContain("cat=git");
+  });
+
   it("shows the rates behind a change on demand, from the keyboard, without opening the row", async () => {
     await open();
     const chg = (c: string) => within(document.querySelector<HTMLElement>(`#catBody tr[data-c="${c}"] .c-change`)!).getByRole("button");
@@ -2070,6 +2085,7 @@ describe("type table: sort and filter", () => {
   it("says why a change shows –, on demand", async () => {
     history.replaceState(null, "", "/errors?range=30");
     await page(); // the fixture: 10 calls, too few to compare
+    expect(screen.queryByRole("button", { name: /Explain error rate change/ })).toBeNull();
     const btn = within(document.querySelector<HTMLElement>('#catBody tr[data-c="x"] .c-change')!).getByRole("button", { name: "Change: –" });
     await userEvent.click(btn);
     expect(within(btn.closest("td")!).getByRole("tooltip").textContent).toBe("Fewer than 200 tool calls in the 30 days before");

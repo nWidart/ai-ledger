@@ -26,6 +26,8 @@ The app serves on `http://127.0.0.1:8765/` and opens it in your browser. The fir
 
 Your data stays on your machine. The store keeps every transcript line, **including any secrets** that appeared in a session, so do not share it. See [Privacy and security](https://nwidart.github.io/ai-ledger/concepts/privacy-security/).
 
+Select the comparison in **Activity** to see commits by project, or the **Change** figure in **Errors** to see which types moved the failure rate.
+
 ## Documentation
 
 The [documentation site](https://nwidart.github.io/ai-ledger/) covers everything else:

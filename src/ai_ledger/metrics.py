@@ -643,7 +643,10 @@ def previous_period(cur, project, range_days, prices, today, automated=False, so
     sess = sessions(cur, rq, p, W, fp, prices)
     daily = rows(cur, f"{rq} SELECT {day('ts')} AS day, sum(cost) AS cost, sum(tokens) AS tokens FROM rq GROUP BY 1 ORDER BY 1", p)
     by_project = rows(cur, f"{rq} SELECT project, sum(cost) AS cost, sum(tokens) AS tokens, count(*) AS requests FROM rq GROUP BY 1", p)
-    return dict(tot, **prompt_totals(cur, W, fp), **{k: calls[k] for k in ("calls", "errors", "commits", "test_runs", "tests_passed")},
+    # A commit can fall inside the period even when its session's requests do not.
+    commit_projects = rows(cur, f"""SELECT s.project, count(*) AS commits FROM tool_calls t JOIN sessions s USING (session_id)
+        WHERE {W('coalesce(t.start_ts, t.end_ts)')} AND t.is_commit AND t.test_passed GROUP BY 1 ORDER BY 1""", fp)
+    return dict(tot, commit_projects=commit_projects, **prompt_totals(cur, W, fp), **{k: calls[k] for k in ("calls", "errors", "commits", "test_runs", "tests_passed")},
                 median_session_seconds=median([x["duration_s"] for x in sess if x["duration_s"] is not None]),
                 output_per_s=timing(cur, rq, p)["output_per_s"],
                 start=start.isoformat(), end=end.isoformat(), daily=daily, by_project=by_project)

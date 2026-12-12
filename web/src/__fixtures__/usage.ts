@@ -499,6 +499,7 @@ export default {
   "requests": 1,
   "sessions": 1,
   "sub_tokens": 0,
+  "commit_projects": [],
   "prompts": 1,
   "interrupted": 0,
   "active_days": 1,

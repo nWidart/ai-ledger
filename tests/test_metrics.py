@@ -830,8 +830,10 @@ class MetricsTest(unittest.TestCase):
             prev = metrics.usage(c, "", days, prices=PRICES, today=today, automated=auto)["previous"]
             then = metrics.usage(c, "", days, prices=PRICES, today=date.fromisoformat(prev["end"]), automated=auto)["totals"]
             self.assertEqual({k: prev[k] for k in keys}, {k: then[k] for k in keys}, (today, days, auto))
+            self.assertEqual(sum(r["commits"] for r in prev["commit_projects"]), then["commits"])
         # One day ending Nov 5: the day before holds s1 alone.
         prev = metrics.usage(c, "foo", 1, prices=PRICES, today=TODAY)["previous"]
+        self.assertEqual(prev["commit_projects"], [{"project": "foo", "commits": 1}])
         self.assertEqual({k: prev[k] for k in keys}, dict(
             prompts=2, commits=1, calls=10, errors=6, test_runs=2, tests_passed=1, interrupted=1, sub_tokens=1_000_000,
             median_session_seconds=540, sessions=1, requests=2, tokens=12_000_000, active_days=1, output_per_s=100.0))
