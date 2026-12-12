@@ -78,7 +78,7 @@ The page reads top to bottom: the view switch, the heading with the prompts inte
 | N tools fail over 10% of calls, worst *tool* (rate). | A flaky tool: one that failed more than 10% of at least 20 calls. | See tools opens the Tools and MCP tab with those tools first. |
 | N failed test runs of M. | At least one failed test or build run. | See tests opens the Loops and tests tab, on Failed test runs. |
 
-Each action scrolls to its tab and moves the focus into it.
+Each action scrolls to its tab and moves the focus into it. The near-limit count uses the same [session window](/ai-ledger/concepts/windows/) as Context, so the two counts agree with the same filters.
 
 The card's title reads "N things to look at". With none of the four, it reads "Nothing needs attention".
 
@@ -131,6 +131,8 @@ The selection is kept in the URL, as `day=2026-11-04` or `week=2026-11-02` (the 
 | Subagents | Share of tokens that came from subagents | "of tokens came from subagents." | Never judged. | The Projects tab, sorted by Subagents. |
 | Output speed | Output tokens per second of model time, as "98 tok/s", or "n/a" | "X waiting on the model and Y running tools, in N sessions.", or "No session in this view records model time." | It goes down. | The Sessions tab, sorted by Tok/s, fastest first. |
 
+**Test runs passed** divides passes by passes plus failures. A recorded result counts even if the end time is missing. A pending run or one with an unknown outcome counts only as a tool call. With no known results, the rate reads "n/a". The previous period, Sessions table and shell tool sheet use the same rule.
+
 The Output speed tile draws a small line of output speed per bar of the work chart, when two bars or more hold a session that records model time. A session counts in the bar of its first request in the view. When every session in the view is a Codex session, the tile gives way to a note under the row: "Output speed: Codex transcripts record no model time."
 
 A session's active time leaves out every pause over 20 minutes. Two figures that display the same value read "unchanged".
@@ -165,7 +167,7 @@ The Sessions, Project metrics and Tools tables sort by a column: select a header
 | Failed | Failed tool calls. |
 | Compactions | Context compactions. |
 | Commits | Successful `git commit` calls. |
-| Tests | Test and build runs, passed of run, or "–" when none. |
+| Tests | Passes out of test and build runs with a known result, or "–" when none. |
 
 **Controls**
 
@@ -214,6 +216,10 @@ A row opens the project sheet. Every column header sorts, in the browser.
 **Tools** shows every tool called in the view, most calls first.
 
 **Columns** Tool, Calls, Failed (failure rate), p50 and p95 (median and 95th-percentile time from `tool_use` to `tool_result`).
+
+Activity counts calls by start time, falling back to end time when the start is missing. **Calls** includes attempts still waiting for a result. A recorded failure counts even without an end time. Only calls that end after they start contribute to p50 and p95.
+
+The tool sheet's daily split shows only known successes and failures. [Errors](/ai-ledger/pages/errors/) dates calls by start time and failures by end time. A failure without an end time therefore has no dated entry in Errors or recovery incident. A call that crosses midnight can also put the failure on a different day.
 
 See tools in Needs attention puts the tools failing over 10% of at least 20 calls first, until you choose a column. A row opens the tool sheet.
 

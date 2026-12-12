@@ -9,6 +9,11 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 - Prices for OpenAI `gpt-6.3-astra`, so Codex sessions on that model show an estimated cost.
 
+### Fixed
+
+- Activity, Judgments and the session sheet now use the same context window as Context. Sessions that recorded their own window could be missing from the near-limit list.
+- Activity and the shell tool sheet now count every test or build run with a known outcome, even without an end time. Passed and failed runs add up to the total.
+
 ## [0.10.0] - 2026-11-29
 
 ### Added

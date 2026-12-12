@@ -44,9 +44,9 @@ def ctes(rq):
     prompt = metrics.context_of("r.")
     return f"""{rq},
       sess AS (
-        SELECT s.session_id, s.project, coalesce(s.source, 'claude') AS source, s.first_ts, s.compactions, s.peak_context,
-               s.first_compaction_ts, coalesce(s.context_window, p.context) AS win
-        FROM sessions s LEFT JOIN price p ON p.model = s.peak_model
+        SELECT s.session_id, s.project, coalesce(s.source, 'claude') AS source, s.first_ts, s.compactions,
+               s.peak_context, s.first_compaction_ts, s.context_limit AS win
+        FROM {metrics.SESSIONS_WITH_WINDOW} s
         WHERE s.session_id IN (SELECT session_id FROM rq)),
       turns AS (
         SELECT r.session_id, sess.project, r.message_id, r.ts, r.model, {prompt} AS prompt,
