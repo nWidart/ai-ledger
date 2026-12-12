@@ -128,10 +128,14 @@ describe("change against the previous period", () => {
   });
 
   it("shows the headline's commits, sessions and active days against the period before", async () => {
-    serve(prior({ commits: 4, sessions: 1, active_days: 3 }));
+    serve(prior({ commits: 4, commit_projects: [{ project: "gone", commits: 4 }], sessions: 1, active_days: 3 }));
     at();
     renderApp(<ActivityPage />);
     expect((await loaded()).textContent).toBe("1 commit from 3 prompts 3 fewer commits than the previous 30 days");
+    await userEvent.click(within(await loaded()).getByRole("button"));
+    const breakdown = screen.getByRole("table", { name: /Commits by project/ });
+    expect([...breakdown.querySelectorAll("tbody tr, tfoot tr")].map(r => r.textContent)).toEqual(["gone40−4", "foo01+1", "Total41−3"]);
+    expect(within(breakdown).getByRole("link").getAttribute("href")).toContain("project=foo");
     const [v, note] = [vital("Sessions").closest(".vital")!.querySelector(".v")!, vital("Sessions").closest(".vital")!.querySelector(".d")!];
     expect(v.textContent).toBe("2");
     expect(vital("Sessions").textContent).toBe("Sessions, up from 1 session");

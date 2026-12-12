@@ -26,19 +26,16 @@ The app serves on `http://127.0.0.1:8765/` and opens it in your browser. The fir
 
 Your data stays on your machine. The store keeps every transcript line, **including any secrets** that appeared in a session, so do not share it. See [Privacy and security](https://nwidart.github.io/ai-ledger/concepts/privacy-security/).
 
-**Live** counts sessions waiting for you. On a phone, the latest matching event sits below the session name. Tap the name to see the model, context and activity pulse.
+## Reviewing your work
 
-**Limits** shows whether your account-wide usage is measured or estimated and how old the reading is. Each window pairs the remaining allowance with its reset time.
-
-Activity shows the work trend first. Select **By project** to split the bars, or choose a day to inspect its sessions. Below the chart, follow the first finding or expand the others. **Judgments** shows how Claude Code’s `/insights` rated sessions and how many stored transcripts it covered.
-
-Select **Project overview** beside a project to compare periods, or open **Context** to review the sessions behind its first recommendation.
-
-On [Cost](https://nwidart.github.io/ai-ledger/pages/cost/#explain-this-change), select **Explain this change** beside the estimate to see which projects raised or lowered it. Expand a project to inspect sessions from either period. The daily chart starts with the total and lets you break it down by project, model or agent.
+- **Live** counts sessions waiting for you. On a phone, tap the session name above the latest event for model, context and activity details.
+- **Limits** pairs the forecast with the age and source of each account-wide reading. Check what remains and when it resets.
+- **Activity** shows the work trend. Select the comparison under the headline to see which projects gained or lost commits. Choose a day to inspect its sessions, or follow a finding below the chart. **Judgments** separates Claude Code’s ratings from transcript coverage.
+- **Project overview** beside the project picker compares periods. **Context** opens the sessions behind its first recommendation.
+- On [Cost](https://nwidart.github.io/ai-ledger/pages/cost/#explain-this-change), select **Explain this change** to see which projects raised or lowered the estimate. Expand a project to inspect sessions from either period.
+- **Errors** suggests the fix with the most retry time at stake. Choose **View incidents** to inspect failures or **Change** to see which types moved the rate. After marking a fix, use **Did the fix help?** to compare equal periods. The comparison flags small samples and cannot establish cause.
 
 For an optional [return briefing](https://nwidart.github.io/ai-ledger/concepts/how-it-works/#since-your-last-visit), open the status beside **Refresh** and select **Since your last visit**. The first visit saves a baseline in this browser. On return, you’ll see links for more sessions waiting for you, repeated failures, new limit warnings or a substantial change in estimated 24-hour cost. If nothing qualifies, the briefing stays hidden.
-
-On **Errors**, start with the suggested fix that cost the most retry time. **View incidents** opens the affected failures. After marking a fix, use **Did the fix help?** to compare equal periods before and after it. Check call volume, error rate, repeated incidents and time lost. The comparison flags small samples and cannot establish cause. **Break down by type** adds the type layers to the chart.
 
 ## Documentation
 

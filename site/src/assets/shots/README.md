@@ -22,7 +22,7 @@ Only the shots a page shows are kept: a shot no page references is deleted, and 
 | `cost-highlights` | "What stands out": the insight cards. | Cost |
 | `cost-models` | "Models and effort": spend by model and effort level. | Cost, Spend less |
 | `cost-tokens` | "Tokens and cache" drawer, open: each kind's share of tokens beside its share of cost. | Cost |
-| `context-tips` | "Tips": the strip of short items that say what to change. | Context, First tour |
+| `context-tips` | The first recommendation, a link to the matching sessions and the remaining tips. | Context, First tour |
 | `context-starting` | "Starting context": what a session begins with, per project. | Context, Keep context lean |
 | `context-growth` | "Growth": context size as a session goes on. | Context |
 | `context-pressure` | "Window pressure": how close sessions get to the window. | Context |
@@ -30,7 +30,7 @@ Only the shots a page shows are kept: a shot no page references is deleted, and 
 | `context-fills` | "What fills context": by tool and by MCP server. | Context |
 | `context-cost` | "Cost": what context costs, with the cache chart (bars, cache breaks and cache-hit ratio) and its zoom slider under the date labels. | Context |
 | `errors-summary` | The summary figures at the top. | Errors |
-| `errors-chart` | "Errors by type": the error rate line over stacked failed calls per day, with the zoom slider under the date labels. | Errors |
+| `errors-chart` | The error rate line above daily failures, with an optional type breakdown and a zoom slider. | Errors |
 | `errors-types` | "Error types": the table of types, counts and change. | Errors |
 | `errors-detail` | "Where to start": error types with a ready-made fix, and the fastest rising. | Errors, First tour, Kill repeated tool failures |
 | `limits-windows` | Claude Code and Codex weekly and 5-hour windows with reading ages, forecasts, remaining usage and reset times. | Limits, First tour, Stop hitting plan limits |
@@ -40,7 +40,7 @@ Only the shots a page shows are kept: a shot no page references is deleted, and 
 | `insights-friction` | "Friction categories", model-judged. | Judgments |
 | `insights-log` | "Analysed sessions": the log, first 1200px. | Judgments |
 | `project-layout` | The whole page in two columns, cropped to its first 1500px. | Project, First tour |
-| `project-activity` | "Activity": eight figures of the project's activity. | Project |
+| `project-activity` | Prompts, commits and active days above five supporting figures. | Project |
 | `project-cost` | "Cost": change, models, and token share beside cost share. | Project |
 | `project-sessions` | "Sessions". | Project |
 | `project-quadrant` | "Sessions by cost and tool calls": a dot per session, filled for a commit, with the dashed median lines, the corner names and the count per quadrant. | Project |

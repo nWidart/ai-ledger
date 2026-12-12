@@ -1,0 +1,21 @@
+.movement-toggle {
+  background: none; border: 0; padding: 0; color: inherit; font: inherit; letter-spacing: inherit;
+  text-align: left; text-decoration: underline dotted; text-underline-offset: .22em; cursor: pointer;
+}
+.movement-toggle:is(:hover, [aria-expanded=true]) { text-decoration-style: solid; color: var(--text-primary); }
+.movement-toggle::after { content: ""; display: inline-block; width: .32em; height: .32em; margin: 0 var(--space-2) var(--space-2) var(--space-4);
+  border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); }
+.movement-toggle[aria-expanded=true]::after { transform: rotate(225deg); margin-bottom: 0; }
+.movements { max-width: 46rem; margin-block: var(--space-7); overflow-x: auto; }
+.movements table { border-collapse: collapse; width: 100%; font-size: .875rem; font-variant-numeric: tabular-nums; }
+.movements caption { text-align: left; font-weight: 600; padding-bottom: var(--space-4); }
+.movements caption span { display: block; font-weight: 400; color: var(--text-secondary); }
+.movements :is(td, th) { padding: var(--space-4) var(--space-2); text-align: right; border-bottom: 1px solid var(--border); white-space: nowrap; }
+.movements th:first-child { text-align: left; padding-left: 0; white-space: normal; overflow-wrap: anywhere; }
+.movements .linkish { text-align: left; overflow-wrap: anywhere; }
+.movements tbody th { font-weight: 400; }
+.movements tfoot { font-weight: 600; }
+@media (max-width: 30rem) {
+  .movements table { font-size: .8125rem; }
+  .movements :is(td, th) { padding-inline: var(--space-1); }
+}

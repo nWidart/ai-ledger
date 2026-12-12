@@ -7,6 +7,7 @@ import { useScopeProjects } from "../../components/ScopeBar";
 import { ProjectDot } from "../../components/ProjectDot";
 import type { SortBy } from "../../components/Sort";
 import { appLink, errorsHref } from "../../components/sheets/session";
+import { CommitChanges } from "./CommitChanges";
 import { Vs } from "../../components/sheets/ToolSheet";
 import { DocsLink } from "../../components/DocsLink";
 import { PageSkeleton } from "../../components/PageSkeleton";
@@ -85,15 +86,18 @@ function Attention({ d, go }: { d: UsagePayload; go: AttentionActs }) {
 /** The heading answers "what got done?": commits from prompts, two figures; sessions and active days are the Sessions vital's.
  *  No cost here; that is Cost's. */
 function Lede({ d, before }: { d: UsagePayload; before: UsagePayload | undefined }) {
+  const [expanded, setExpanded] = useState(false);
   const t = d.totals, p = d.previous, commits = useCountUp(t.commits, before?.totals.commits);
   const delta = p ? t.commits - p.commits : 0;
   const change = delta ? `${plural(Math.abs(delta), delta > 0 ? "more commit" : "fewer commit")} than` : "Unchanged from";
   const where = d.project ? <> <span className="unit">on <span className="proj"><ProjectDot project={d.project} />{d.project}</span></span></> : null;
   const since = d.range ? "" : ` since ${dayLabel(firstWorkDay(d) ?? d.end, true)}`;
-  return <h1 className="lede" id="lede" aria-live="polite" tabIndex={-1}>{t.requests
+  return <><h1 className="lede" id="lede" aria-live="polite" tabIndex={-1}>{t.requests
     ? <><span className="amt">{plural(commits, "commit")}</span> <span className="unit">from {plural(t.prompts, "prompt")}</span>{where}{since}
-      {p && <span className="chg"> {change} the previous {d.range} days</span>}</>
-    : <>No {agentName(d.source)} activity{where} {d.range ? `in the last ${d.range} days` : "yet"}.</>}</h1>;
+      {p && <span className="chg"> <button type="button" className="movement-toggle" aria-expanded={expanded}
+        title="Compare commits by project" onClick={() => setExpanded(!expanded)}>{change} the previous {d.range} days</button></span>}</>
+    : <>No {agentName(d.source)} activity{where} {d.range ? `in the last ${d.range} days` : "yet"}.</>}</h1>
+    {expanded && !!t.requests && p && <CommitChanges d={d} previous={p} />}</>;
 }
 
 /** a / b, or null when there is nothing to divide by (a previous period with no calls, say). */

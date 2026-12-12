@@ -10,6 +10,7 @@ and versions follow [Semantic Versioning](https://semver.org/).
 - Cost now explains the headline change with ranked project increases and decreases, unpriced requests and links to sessions in both periods. The daily chart starts with a single total, and the monthly projection names the agents it covers.
 - **Since your last visit** is an optional local briefing with links to waiting sessions, repeated failures, limit alerts and significant changes in estimated 24-hour cost. Turn it on in the status beside **Refresh**.
 - Errors highlights the open fix costing the most retry time and links to its incidents. **Did the fix help?** compares equal periods around each recorded fix, flags small samples and links to incidents on either side. **Break down by type** switches the chart from totals to colored type layers.
+- Activity breaks down the change in commits by project. Errors shows how much each type moved the error rate, with failure counts and call volumes for both periods.
 - Prices for OpenAI `gpt-6.3-astra`, so Codex sessions on that model show an estimated cost.
 
 ### Fixed
