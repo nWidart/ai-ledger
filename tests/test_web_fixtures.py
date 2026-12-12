@@ -135,6 +135,7 @@ class WebFixturesTest(unittest.TestCase):
         limits = limits_fixtures()
         sf = tm.SourceFilterTest.con.cursor()
         got = {
+            "briefing.ts": ("BriefingPayload", metrics.briefing(c, tm.datetime(2026, 11, 4, 13), prices=tm.PRICES)),
             # 30 days: previous period and changes are set; all time with a session: they are null and the drill-in is in.
             "usage.ts": ("UsagePayload", metrics.usage(c, "", 30, prices=tm.PRICES, today=tm.TODAY)),
             "usage-all.ts": ("UsagePayload", metrics.usage(c, "", 0, "s1", prices=tm.PRICES, today=tm.TODAY, automated=True)),

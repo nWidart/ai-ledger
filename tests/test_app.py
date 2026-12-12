@@ -214,6 +214,13 @@ class AppTest(unittest.TestCase):
         status, _, body = self.get("/api/palette?range=-1")
         self.assertEqual((status, json.loads(body)), (400, dict(error="range must be >= 0")))
 
+    def test_briefing_needs_no_visit_parameter(self):
+        status, headers, body = self.get("/api/briefing")
+        self.assertEqual((status, headers["Cache-Control"]), (200, "no-store"))
+        snapshot = json.loads(body)
+        self.assertEqual(set(snapshot), {"at", "cost_24h", "repeated"})
+        self.assertEqual(snapshot["repeated"], [])
+
     def test_status_carries_project_order(self):
         status, _, body = self.get("/api/status")
         got = json.loads(body)

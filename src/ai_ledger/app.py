@@ -522,6 +522,8 @@ def handler(app, port=PORT, metrics_hosts=(), proxy_hosts=()):
                     self.send(404, json.dumps(dict(error="session not found"))) if detail is None else self.json(detail)
                 elif url.path == "/api/status":
                     self.json(app.status())
+                elif url.path == "/api/briefing":
+                    self.json(metrics.briefing(app.con.cursor(), datetime.now(timezone.utc).replace(tzinfo=None)))
                 elif url.path == "/api/errors":
                     self.json(metrics.errors_payload(app.con.cursor(), app.state["last_ingest"]))
                 elif url.path == "/api/errors/marks":  # the marks alone: the page's resync after a write it cannot account for

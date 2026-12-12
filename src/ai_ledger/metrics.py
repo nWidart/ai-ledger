@@ -378,6 +378,23 @@ def view(project, range_days, prices, today, automated=False, source="", user_pr
     return start, pcte, pparams, fp, W, requests_cte(pcte, W("r.ts")), pparams + fp
 
 
+def briefing(cur, now, prices=None):
+    """Global visit snapshot, at naive UTC now. The second latest failure tells the browser which types repeated
+    after its last visit without asking when that was. Only labels from the built-in rules can reach the briefing."""
+    labels = {r["id"]: r["label"] for r in RULES if r["id"] not in ("infra", "user_denied", "other")}
+    repeated = cur.execute("""
+        SELECT category, max(end_ts, 2)[2] AS second_last FROM tool_calls
+        WHERE is_error AND end_ts <= ? AND category NOT IN (SELECT category FROM error_marks WHERE muted)
+        GROUP BY category HAVING count(*) >= 2 ORDER BY second_last DESC, category""", [now]).fetchall()
+    # Cost's default scope and rates. A quiet day is zero, a partial estimate cannot support a comparison.
+    pcte, pp = price_cte(load_prices() if prices is None else prices)
+    sql, sp = scope("", False)
+    rq = requests_cte(pcte, f"{sql} AND r.ts > ? AND r.ts <= ?")
+    cost, = cur.execute(f"{rq} SELECT CASE WHEN count(cost) = count(*) THEN coalesce(sum(cost), 0) END FROM rq",
+                        pp + sp + [now - timedelta(days=1), now]).fetchone()
+    return dict(at=iso(now), cost_24h=cost, repeated=[dict(id=c, label=labels[c], second_last=iso(ts)) for c, ts in repeated if c in labels])
+
+
 RUN_RATE_DAYS = 7  # the complete days whose mean cost projects the rest of the month
 
 

@@ -62,6 +62,21 @@ the app is running and owns the store; use Refresh in the dashboard
 
 This keeps two writers from corrupting the store. To ingest while the app runs, use **Refresh**. To run `ingest` or `rebuild`, stop the app first.
 
+## Since your last visit
+
+Open the time or status beside **Refresh** and check **Since your last visit**. It starts off. The first successful check saves a starting point silently. When you reopen the app or come back to a hidden tab, a short briefing appears above the page only if something qualifies.
+
+The briefing covers all projects and sources, even on a filtered page. Each link opens the corresponding dashboard without your current filters.
+
+- [Live](/ai-ledger/pages/live/) shows how many sessions are waiting for approval or your next prompt when that count has risen. A different session taking another’s place at the same count won’t trigger a link.
+- [Errors](/ai-ledger/pages/errors/) opens the most recently repeated type. At least two calls of that type must have failed since the previous check. Muted types, rejected actions, infrastructure failures and **Other** are excluded.
+- [Limits](/ai-ledger/pages/limits/) shows a new or changed warning for a window near its limit, forecast to run out or already at its limit. A shift in the forecast time alone stays quiet.
+- [Cost](/ai-ledger/pages/cost/) compares the last 24 hours at each check. An increase or decrease must reach both $5 and 25%, or $5 from zero. The periods can overlap. Older work dropping out can lower the estimate. The comparison skips automated sessions and disappears if either period includes unpriced requests.
+
+**Dismiss** hides this briefing. Changing pages or running **Refresh** keeps the same visit. The dashboards show current data, so a wait may already have cleared by the time you follow a link.
+
+Your browser keeps the time, waiting count, limit alert identity and estimated cost for the next comparison. The check sends no visit time, reads no transcript text into the briefing and makes no AI calls. Uncheck the option to erase the record. If browser storage is blocked, the briefing stays off.
+
 ## When a rebuild is needed
 
 Each derived row is written by the version of AI Ledger that read its line. When a new version derives more from a line, such as a new column, a new error type or a fixed parser, the lines read before the upgrade keep the old derivation. New lines get the new one.
