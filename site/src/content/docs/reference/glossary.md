@@ -57,15 +57,15 @@ See [Activity](/ai-ledger/pages/activity/).
 | Figure | Meaning | Where | Playbook |
 | --- | --- | --- | --- |
 | Commits, prompts, sessions, active days | Counts over the view, with the change against the previous period. | Heading (commits, prompts); **Sessions** tile (sessions, active days) | [Weekly review](/ai-ledger/improve/weekly-review/) |
-| Turns per prompt, tool calls per prompt | Main-thread requests, and main-thread tool calls, per prompt. | The line under the heading | [Babysit agents less](/ai-ledger/improve/babysit-less/) |
-| N things to look at | How many of the four lines below show. | **Needs attention** | [Weekly review](/ai-ledger/improve/weekly-review/) |
-| N error loops | Error loops in the view. Marks the card **● Act**. | **Needs attention** | [Kill repeated tool failures](/ai-ledger/improve/tool-failures/) |
-| N sessions reached 80%+ of the context window | Sessions whose peak context was near the limit. | **Needs attention** | [Keep context lean](/ai-ledger/improve/lean-context/) |
-| N tools fail over 10% of calls | Tools that failed more than 10% of at least 20 calls. | **Needs attention** | [Kill repeated tool failures](/ai-ledger/improve/tool-failures/) |
-| N failed test runs of M | Failures out of test and build runs with a known result. | **Needs attention** | [Kill repeated tool failures](/ai-ledger/improve/tool-failures/) |
+| Turns per prompt, tool calls per prompt | Main-thread requests, and main-thread tool calls, per prompt. | Below the **Work health** tiles | [Babysit agents less](/ai-ledger/improve/babysit-less/) |
+| N more findings | Additional findings beyond the one highlighted. Select this to see them. | **Needs attention** | [Weekly review](/ai-ledger/improve/weekly-review/) |
+| N error loops | Error loops in the view. Takes priority over the other findings. | **Needs attention** | [Kill repeated tool failures](/ai-ledger/improve/tool-failures/) |
+| N sessions near the context limit | Sessions whose peak context was near the limit. | **Needs attention** | [Keep context lean](/ai-ledger/improve/lean-context/) |
+| N tools failed on over 10% of calls | Tools that failed more than 10% of at least 20 calls. | **Needs attention** | [Kill repeated tool failures](/ai-ledger/improve/tool-failures/) |
+| N failed test runs | Failures out of test and build runs with a known result. | **Needs attention** | [Kill repeated tool failures](/ai-ledger/improve/tool-failures/) |
 | Errors per 100 calls | Failed tool calls per 100 tool calls. Marked worse when it goes up. | **Work health**; **Project metrics** | [Kill repeated tool failures](/ai-ledger/improve/tool-failures/) |
 | Test runs passed | Passes divided by passes plus failures. Marked worse when it goes down. | **Work health** | [Kill repeated tool failures](/ai-ledger/improve/tool-failures/) |
-| Prompts interrupted | The share and count of prompts that were interrupted. In Claude Code, a tool call you reject counts as an interruption. Marked worse when it goes up. | The line under the heading | [Babysit agents less](/ai-ledger/improve/babysit-less/) |
+| Prompts interrupted | The share and count of prompts that were interrupted. In Claude Code, a tool call you reject counts as an interruption. Marked worse when it goes up. | Below the **Work health** tiles | [Babysit agents less](/ai-ledger/improve/babysit-less/) |
 | Subagents | The share of tokens that came from subagents. | **Work health**; **Project metrics** | – |
 | Median session | The median active time of a session. The tile's note also gives the active time in all and, when recorded, the thinking time. | The **Sessions** tile | – |
 | Output speed | Output tokens per second of model time, over the sessions that record model time. Claude Code and Grok only, whole-session, subagents included. Its note adds the time waiting on the model and running tools, and a small line its trend. Marked worse when it goes down. | **Work health**; **Sessions** tab (**Model** and **Tok/s** columns); session sheet | – |

@@ -11,7 +11,7 @@ Once a week, in 15 minutes, find the one figure of the last 7 days that most nee
 
 Run the review every week. It is overdue when one of these holds:
 
-- [Activity](/ai-ledger/pages/activity/), **Needs attention**, shows the same line as last week, such as "N error loops: a tool failed 3+ times in a row."
+- [Activity](/ai-ledger/pages/activity/), **Needs attention**, shows the same line as last week, such as "N error loops".
 - The **Limits** tab's percent pill turns amber or red, with a ring, and you did not expect it. The app does so when a plan limit window is at its limit, is forecast to run out, or is at 90% or more; otherwise the pill is a quiet percent.
 - [Cost](/ai-ledger/pages/cost/), at its default range of 30d, opens on a multiple, such as "3.1× the previous 30 days" (an example), and you cannot say why.
 
@@ -39,19 +39,19 @@ http://127.0.0.1:8765/usage?range=7
 
 ### 1. Activity (3 minutes)
 
-Read the **Needs attention** card. It is off when its title reads "N things to look at" instead of "Nothing needs attention". The app writes each line from its own rule:
+Check the first finding under the work chart. Expand **more findings** to review the others. If you see “Nothing needs attention”, go straight to **Work health**.
 
 | Line | Playbook |
 | --- | --- |
-| "N error loops: a tool failed 3+ times in a row." | [Kill repeated tool failures](/ai-ledger/improve/tool-failures/) |
-| "N sessions reached 80%+ of the context window." | [Keep context lean](/ai-ledger/improve/lean-context/) |
-| "N tools fail over 10% of calls" (counted over tools with at least 20 calls) | [Kill repeated tool failures](/ai-ledger/improve/tool-failures/) |
-| "N failed test runs of M." | [Kill repeated tool failures](/ai-ledger/improve/tool-failures/) |
+| "N error loops" | [Kill repeated tool failures](/ai-ledger/improve/tool-failures/) |
+| "N sessions near the context limit" | [Keep context lean](/ai-ledger/improve/lean-context/) |
+| "N tools failed on over 10% of calls" (counted over tools with at least 20 calls) | [Kill repeated tool failures](/ai-ledger/improve/tool-failures/) |
+| "N failed test runs" | [Kill repeated tool failures](/ai-ledger/improve/tool-failures/) |
 
-Then read the **Work health** tile **Errors per 100 calls** and the prompts interrupted line under the heading. Each compares the 7 days with the 7 days before, and the app marks it when the change is for the worse:
+Then read the **Work health** tile **Errors per 100 calls** and the prompts interrupted line below the tiles. Each compares the 7 days with the 7 days before, and the app marks it when the change is for the worse:
 
 - **Errors per 100 calls** reads "up from": open [Kill repeated tool failures](/ai-ledger/improve/tool-failures/).
-- The prompts interrupted line under the heading reads "up from": open [Babysit agents less](/ai-ledger/improve/babysit-less/).
+- The prompts interrupted line below the tiles reads "up from": open [Babysit agents less](/ai-ledger/improve/babysit-less/).
 
 ### 2. Cost (2 minutes)
 
@@ -73,7 +73,7 @@ Read **Tips**. The stop is off when a tip shows instead of "Nothing stands out i
 | **Sessions start with a large context**, **Sessions compact repeatedly**, **Sessions reach the limit of the window**, **Tool results fill the context** | [Keep context lean](/ai-ledger/improve/lean-context/) |
 | **The prompt cache breaks within sessions**, **Requests are priced on the long-prompt tier** | [Spend less for the same output](/ai-ledger/improve/spend-less/) |
 
-A tip marked **● Critical** counts before one marked **▲ Warning**. Context's tips use these two marks, where Cost's **What stands out** and Activity's **Needs attention** use **● Act** and **▲ Watch**.
+A tip marked **● Critical** counts before one marked **▲ Warning**. Context's tips use these two marks, where Cost's **What stands out** uses **● Act** and **▲ Watch**.
 
 ### 4. Errors (3 minutes)
 
@@ -106,7 +106,7 @@ Then read two more lines:
 
 Select the **Activity** tab, then **Judgments** in the view switch above the heading. Set the range to **30d** for this stop. The view counts a session by its start time, and **Outcome trend** needs sessions from two or more weeks.
 
-First read the coverage note at the top, such as "150 of 400 Claude Code sessions in this view analysed (38%)" (an example). The figures cover only the analysed sessions. If the last week is not analysed, run the `/insights` command in Claude Code, then select **Refresh** in the app's navigation bar, and read the stop again.
+First read the coverage note at the top, such as "150 of 400 stored transcripts analysed (38%)" (an example). Use the heading for the number of judged sessions. Some judgments can outlast their transcripts. If the last week is not analysed, run the `/insights` command in Claude Code, then select **Refresh** in the app's navigation bar, and read the stop again.
 
 Every figure here is **model-judged**: a model's reading of the transcript, not a measurement. The app sets no threshold on this page, so these are rules of thumb. The stop is off when:
 
@@ -135,7 +135,7 @@ With no active session, the page reads "No session is active in this view." and 
 Do not work on every stop that is off. Pick one, in this order (a rule of thumb):
 
 1. A Limits heading that names a window at its limit or reaching 100% before its reset. It stops your work this week.
-2. A card marked **● Act** (**Needs attention** on Activity, which carries the mark when it has an error-loop line, or a card under **What stands out** on Cost), or a tip on Context marked **● Critical**.
+2. An error loop on Activity, a card marked **● Act** under **What stands out** on Cost, or a tip on Context marked **● Critical**.
 3. A fix that did not work: **Rate higher** or **Rate unchanged** on Errors.
 4. Any other stop that is off, the one that was also off last week first.
 
@@ -147,7 +147,7 @@ Not every page shows last week's figure next to this week's, so keep your own. P
 
 ```md
 ## Review of YYYY-MM-DD (range 7d, all projects)
-- Activity: things to look at: _ · errors per 100 calls: _ · prompts interrupted: _%
+- Activity: findings: _ · errors per 100 calls: _ · prompts interrupted: _%
 - Cost: $_ · against the previous 7 days: _ · cards marked Watch or Act: _
 - Context: tips showing: _
 - Errors: error rate: _% · change: _ · open fixes: _ · fix verdicts: _
@@ -168,7 +168,7 @@ After 4 reviews (28 days), compare your first note with your last:
 
 | Figure | Where | Expected |
 | --- | --- | --- |
-| "N things to look at" | Activity, **Needs attention**, at **7d** | A smaller N, or "Nothing needs attention". |
+| Total findings, including the first | Activity, **Needs attention**, at **7d** | Fewer findings, or "Nothing needs attention". |
 | **Errors per 100 calls** | Activity, **Work health**, with the range set to **30d** for this row | The tile reads "down from": at 30d the app compares the last 30 days, the span of your 4 reviews, with the 30 days before. |
 | Tips showing | Context, **Tips**, at **7d** | Fewer tips, and none marked **● Critical**. |
 | **Playbook picked** | Your notes | Each playbook you picked has reached the result in its own **Verify** section. |

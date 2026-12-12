@@ -16,6 +16,10 @@ and versions follow [Semantic Versioning](https://semver.org/).
 ### Changed
 
 - The filter bar keeps the time range visible on phones and puts **Project overview** beside the picker. Compare activity periods under the project name. Context now leads with advice and a link to the affected sessions, with shorter tabs on phones.
+### Changed
+
+- Activity leads with the work trend and an optional **By project** breakdown. One finding appears below the chart, with the others a tap away. **Open in Errors** sits under each session in Loops and tests.
+- Judgments separates Claude Code model outcomes from coverage of stored transcripts and counts judgments without a transcript explicitly.
 
 ## [0.10.0] - 2026-11-29
 

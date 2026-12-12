@@ -10,10 +10,10 @@ Only the shots a page shows are kept: a shot no page references is deleted, and 
 
 | Name | What it shows | Page |
 | --- | --- | --- |
-| `tour-overview` | The first screen of Activity: header, filters, what needs attention, the work chart with its zoom slider, and the vitals row. Poster and reduced-motion still for the `tour` video. | Home (tour video) |
-| `activity-attention` | "Needs attention": the short list of things to look at (error loops, sessions near the window, failing tools, failed tests). | Activity, First tour |
+| `tour-overview` | The first screen of Activity: header, filters, the work chart with its zoom slider, the highlighted finding, and the vitals row. Poster and reduced-motion still for the `tour` video. | Home (tour video) |
+| `activity-attention` | The first finding and a disclosure for the others. | Activity, First tour |
 | `activity-vitals` | The work-health row of tiles. | Activity |
-| `activity-work` | "Work per day": commits per day by project, with errors per 100 calls on a track under the bars and the zoom slider under both. | Activity |
+| `activity-work` | "Work per day": total commits per day, with errors per 100 calls on a track under the bars and the zoom slider under both. | Activity |
 | `activity-calendar` | "Activity calendar": the weeks since recording started, at least 13, as a grid of day cells, the key with each step's numbers, and the month and weekday labels. The demo store holds 75 days over 11 weeks, so the grid shows 13 weeks, the first two with no cells, and the key says where recording starts. | Activity |
 | `cost-overview` | The heading, the filters and the plan gauge. | Cost |
 | `cost-spend` | "Estimated cost per day", stacked by project, with the 7-day average and the zoom slider under the day labels. | Cost |

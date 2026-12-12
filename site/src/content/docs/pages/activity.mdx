@@ -43,7 +43,7 @@ A selected day or week is cleared in the same step as any change of project, ran
 
 ## Layout
 
-The page reads top to bottom: the view switch, the heading with the prompts interrupted line, Needs attention, the work chart, Work health, then the [tabs](#tabs) that hold the tables, then the [Activity calendar](#activity-calendar). At 1440×900 the work chart and the tab list fit in the first screen. The page has no section index and no drawers.
+The view switch and work headline come first. The chart shows the trend, then **Needs attention** highlights one finding. **Work health** follows with the [tabs](#tabs) and [Activity calendar](#activity-calendar) below it.
 
 ## Panels
 
@@ -51,53 +51,35 @@ The page reads top to bottom: the view switch, the heading with the prompts inte
 
 **Shows** the heading, which answers "what got done?":
 
-> 30 commits from 212 prompts, up from 20 commits
+> 30 commits from 212 prompts
+>
+> 10 more commits than the previous 30 days
 
 **Figures**
 
 - Commits and prompts of the view. Sessions and active days are in the [Sessions tile](#work-health).
 - With one project selected, the heading adds "on" and the project. With the All range, it adds "since" and the first day with a session, and shows no change.
-- Commits show their change against the previous period of equal length: "up from", "down from", or "unchanged".
+- The comparison shows how many more or fewer commits you made than in the previous period of equal length. Equal counts read "Unchanged".
 - With no requests in the view, the heading reads "No agent activity in the last 30 days." (or "yet" for All). With a source selected, it names the source in place of "agent".
-- A line under the heading gives the share and count of prompts interrupted, with its change (marked worse when it goes up), then the turns and tool calls per prompt: "11.2% of prompts interrupted (28 of 250), up from 10.6%; 4.8 turns and 7.3 tool calls per prompt."
 
 **Banner** "Automated projects file ignored" appears under the navigation, on every page, when the automated projects file cannot be used. It names the file and the reason. See [Filters](/ai-ledger/everywhere/filters/#include-automated).
 
-### Needs attention
-
-<ThemedImage dark={attention} light={attentionLight} alt="Activity's Needs attention card: a short list of error loops, sessions near the context window, failing tools and failed test runs, each with an action." />
-
-**Shows** every problem found in the view, each with an action. The card opens just under the heading. It is hidden when the view has no requests.
-
-**Figures**
-
-| Line | Condition | Action |
-| --- | --- | --- |
-| N error loops: a tool failed 3+ times in a row. | At least one error loop. Marked as needing action. | See loops opens the Loops and tests tab, on Error loops. |
-| N sessions reached 80%+ of the context window. | At least one session at 80% or more. | See it or See them opens the Sessions tab, limited to those sessions, nearest the limit first. |
-| N tools fail over 10% of calls, worst *tool* (rate). | A flaky tool: one that failed more than 10% of at least 20 calls. | See tools opens the Tools and MCP tab with those tools first. |
-| N failed test runs of M. | At least one failed test or build run. | See tests opens the Loops and tests tab, on Failed test runs. |
-
-Each action scrolls to its tab and moves the focus into it. The near-limit count uses the same [session window](/ai-ledger/concepts/windows/) as Context, so the two counts agree with the same filters.
-
-The card's title reads "N things to look at". With none of the four, it reads "Nothing needs attention".
-
 ### Work per day, or per week
 
-<ThemedImage dark={work} light={workLight} alt="Activity's Work per day chart: commits per day, stacked by project, with errors per 100 calls on a thin track under the bars." />
+<ThemedImage dark={work} light={workLight} alt="Activity's Work per day chart: total commits per day with errors per 100 calls on a thin track under the bars." />
 
 **Shows** two tracks on one row of days or weeks, from the first day with a session to the end of the range: the work as bars on top, errors per 100 tool calls as a line on a thin track under them. Idle days show as zero.
 
 **Figures**
 
 - The bars count Commits, Prompts or Sessions, as chosen. Commits is the default. The choice is kept in the browser.
-- With several projects, each bar stacks the projects that have a color of their own, as Cost does, and puts every other project, and sessions with no project, in Other. With one project, or with no project that has a color, the bars are plain.
+- Bars start in one color. Choose **By project** to see how projects contributed to each total. Projects with their own colors keep them. The rest, including sessions with no project, appear in **Other**. The button appears when the measure has at least two groups to show. Switching keeps your selection and zoom.
 - The lower track shows errors per 100 tool calls, against its own scale on the left (0 and its top). The failed count stays in the tooltip. A view with no tool calls shows no lower track or legend entry.
 - A bar with fewer than 50 tool calls, when another has 50 or more, draws its rate as a hollow dot and does not set the scale; a rate above the scale stops at the top of the track. The legend keys the hollow dot "Under 50 calls".
 - A label names the peak bar. It stays inside the plot: near an edge it slides in, and a chart narrower than the label draws none.
 - The newest day's or week's label always shows, right-aligned on its bar, at every width. A label it would overlap is hidden.
 - The chart's box is 216px tall at the default text size, 28px more with the zoom slider. At a larger browser text size the box grows by the room its labels and the rate track need, and the bars keep their height. A view with no tool calls has no rate track, and the bars use its room.
-- The tooltip lists the commits, prompts and sessions of the bar, the project parts of the chosen measure, errors per 100 calls, and failed tool calls out of all tool calls.
+- The tooltip lists the commits, prompts and sessions of the bar, the project breakdown when enabled, errors per 100 calls, and failed tool calls out of all tool calls.
 - When the span from the first day with a session to today is over 60 days, the chart shows one bar per week, starting Monday on the machine's clock, and the title reads "Work per week". A week bar is labeled "Week of Oct 5". The week that holds the end of the range reads "so far"; a first week cut by the start of the range reads "from" its start date. Commit and prompt totals equal the sum of the bars. A session counts once in each week it touches, so the Sessions bars can add up to more than the total.
 
 **Controls**
@@ -109,7 +91,7 @@ The card's title reads "N things to look at". With none of the four, it reads "N
 - After a selection or a clear, a screen reader hears one sentence: "Week of Sep 7, 2026 selected; the tabs below show its days." (a day's reads "its figures"), "Week of Sep 7, 2026 is still selected; …" for the bar already selected, then "… is already selected; …" if you select it once more, and "Selection cleared; the tabs below show the whole range." after the chip's ✕ or Escape. A reading with the arrow keys replaces it. A selection changed outside the chart, such as by the tab note's "Show the whole range", says nothing and drops the sentence. Opening a link with a selection says nothing.
 - **Zoom.** In a view of 14 bars or more, days or weeks, a slider sits under the bucket labels. Drag it, or its handles, to narrow the bars the chart draws. With the chart focused, plus (or `=`) halves the bars shown and minus doubles them, around the bar you are reading (the newest when you read none), down to 7 and up to every bar. While the chart is zoomed, a **Show all days** button (**Show all weeks** on a chart by week) beside the legend shows every bar again and returns focus to the chart. After each change the chart says which days or weeks are shown, for a screen reader. The arrow keys, Home and End still reach every bar: when one reads a bar outside those shown, the bars shown move to include it. Views of fewer than 14 bars have no slider and no zoom keys. Zooming changes nothing else: the range, the totals, the selection, the tabs and the URL stay as they are, the data table still lists every bar, and both tracks keep the scales of the whole view. The zoom resets when the view changes: the measure, the range, project, source or Include automated sessions. It stays when you select a bar and when new data arrives. It stays too when older bars arrive or the range moves on a day: the bars shown keep their days, and the bar you are reading stays read. A zoom at the old end of a range loses the bar that leaves; at 7 bars, the fewest a zoom shows, it takes in the next one.
 - New data arriving in the background leaves the bar you are reading read.
-- **Show data table** opens a named table under the chart: one row per day or week, the measure by project with Other, its total, and errors per 100 calls. It is closed on every page load.
+- **Show data table** lists each day or week with the chosen total and errors per 100 calls. Turn on **By project** to add the project columns. **How measured** explains the rate and keyboard controls.
 
 A selected day or week narrows every tab to its days in the view: Sessions (each session's figures for those days), Project metrics, Tools, MCP servers, skills and hooks, Error loops and Failed test runs. A week counts only its days from the start of the range to today, for every figure, active time included: a first week cut by the start of the range covers only its days in the range. The active tab stays. A selection drops the session search, the near-limit filter and the Sessions sort. A note at the top of the tab names the days it counts, such as "Oct 7 – Oct 11, 2026 only.", and offers "Show the whole range", which moves the focus to the chart. The heading, Needs attention, the chart and Work health keep the range's figures. A tile or a Needs attention action reports the range, so it clears the selection before it opens its tab.
 
@@ -117,11 +99,28 @@ While a new range or project loads, the chart still shows the previous view and 
 
 The selection is kept in the URL, as `day=2026-11-04` or `week=2026-11-02` (the week's Monday), without a history entry. A date that is not a real calendar date reads as none, and so does a `week=` that is not a Monday. A week the view does not reach is dropped from the URL.
 
+### Needs attention
+
+<ThemedImage dark={attention} light={attentionLight} alt="Two error loops in pixel-studio, with See loops and three more findings." />
+
+Below the work chart, Activity highlights the first finding that applies, in the order shown here. Select **more findings** to reveal the rest. Each action moves focus to the relevant table for the whole range.
+
+| Finding | What it means | Where to look |
+| --- | --- | --- |
+| Error loops | A tool failed at least three times in a row in one session. Activity names a shared project or tool when it can check every loop. | **See loops** opens Error loops in Loops and tests. |
+| Sessions near the context limit | Peak context reached at least 80% of the [session window](/ai-ledger/concepts/windows/). Context uses the same window and filters. | **See sessions** lists those sessions, nearest the limit first. |
+| Tools that failed on over 10% of calls | Only tools with at least 20 calls qualify. The finding names the tool with the highest failure rate. | **See tools** puts those tools first in Tools and MCP. |
+| Failed test runs | A test or build run failed. | **See tests** opens Failed test runs in Loops and tests. |
+
+When none applies, the page says "Nothing needs attention". A view without requests skips this section.
+
 ### Work health
 
 <ThemedImage dark={vitals} light={vitalsLight} alt="Activity's Work health row: tiles for sessions, errors per 100 calls, test runs passed, subagents and output speed, each with its change against the previous period." />
 
-**Shows** five tiles, under the work chart. Each tile is a link or a button to the place that explains it. Each shows its change against the previous period of equal length, as ", up from X", ", down from X" or ", unchanged". The All range shows no change.
+The line below the tiles gives the share and count of interrupted prompts, how that share changed, and the turns and tool calls per prompt. A rise in interruptions is marked as worse.
+
+**Shows** five tiles. Each tile is a link or a button to the place that explains it. Each shows its change against the previous period of equal length, as ", up from X", ", down from X" or ", unchanged". The All range shows no change.
 
 | Tile | Figure | Note under it | Marked worse when | Opens |
 | --- | --- | --- | --- | --- |
@@ -227,15 +226,15 @@ Under Tools, three more tables: **MCP servers** (Server, Calls, Failed), **Skill
 
 ### Loops and tests
 
-Two lists side by side, each headed with its count, each showing its five newest rows. **Show all N** expands a list in place to every row the page carries; **Show fewer** folds it back. When the page carries fewer rows than the count, the button reads "Show the 50 newest", and the list says "Showing the 50 newest of N".
+Two lists, side by side on wider screens, each headed with its count, each showing its five newest rows. **Show all N** expands a list in place to every row the page carries; **Show fewer** folds it back. When the page carries fewer rows than the count, the button reads "Show the 50 newest", and the list says "Showing the 50 newest of N".
 
 **Error loops** are the same tool failing three or more times in a row within a session.
 
-**Columns** Session (opens the session sheet), When, Project, Tool, Failures, and an "Open in Errors" link to the loop's first failure on [Errors](/ai-ledger/pages/errors/).
+The session title opens its sheet. Choose **Open in Errors** under the title for the loop's first failure on [Errors](/ai-ledger/pages/errors/). The other columns show when it happened, the project, tool and number of failures.
 
 **Failed test runs** are the test and build runs that failed. The count is every failed run in the view.
 
-**Columns** Session (opens the session sheet), When, Project, Command, and an "Open in Errors" link to the failure on Errors.
+Choose **Open in Errors** under the session title for the failed call. The other columns show when it happened, the project and the command.
 
 ## Activity calendar
 

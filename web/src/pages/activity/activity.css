@@ -18,13 +18,12 @@
 .pg-activity .lede:focus { outline: none; }
 /* The figure and the project carry the sentence; the rest recedes. */
 .pg-activity .lede .amt { font-weight: 600; letter-spacing: -.04em; color: var(--text-primary); white-space: nowrap; }
-.pg-activity .lede .proj { color: var(--text-primary); font-weight: 500; white-space: nowrap; }
+.pg-activity .lede .proj { color: var(--text-primary); font-weight: 500; }
 .pg-activity .lede .pdot { width: .32em; height: .32em; vertical-align: .2em; margin: 0 .18em 0 .05em; }
 .pg-activity .lede .unit { white-space: nowrap; }
-/* The commits' change against the period before, small beside the big count. */
-.pg-activity .lede .chg { font-size: .45em; font-weight: 500; letter-spacing: 0; color: var(--text-muted); }
-/* Sessions and active days take their own line, so the commit count never breaks mid-phrase. */
-.pg-activity .lede .delta { display: block; color: var(--text-primary); font-weight: 500; font-size: .62em; letter-spacing: -.015em; margin-top: 4px; }
+/* Keep the period comparison separate from the work totals. */
+.pg-activity .lede .chg { display: block; font-size: var(--fs-md); line-height: 1.4; letter-spacing: 0; margin-top: 5px; }
+.pg-activity .lede .unit:has(.proj) { white-space: normal; overflow-wrap: anywhere; }
 .pg-activity .sub { color: var(--text-muted); font-size: .8125rem; margin: 8px 0 0; }
 .pg-activity h2 { font-size: 1rem; font-weight: 600; margin: 0; letter-spacing: -.005em; }
 /* In the heading's bottom margin, so the line takes no room of its own. */
@@ -68,18 +67,42 @@
 @media (forced-colors: active) { .pg-activity .vital:hover { outline: 1px solid CanvasText; outline-offset: -1px; } }
 
 
-/* Needs attention, compact: the count beside the problems, two to a row, so the chart and the tabs fit the first screen. */
-.pg-activity #attention { margin-bottom: 12px; }
-.pg-activity #attention .insight.primary { grid-template-columns: minmax(0, 11rem) minmax(0, 1fr); gap: 4px 20px; padding: 10px 16px 10px 20px; }
-.pg-activity #attention .insight.primary .lead { gap: 2px; }
-.pg-activity #attention .insight.primary .t { font-size: .9375rem; }
-.pg-activity #attention .insight.primary .rest { padding-top: 0; justify-content: center; }
-.pg-activity #attention .insight ul { margin: 0; display: flex; flex-wrap: wrap; gap: 4px 28px; }
-.pg-activity #attention .insight.primary :is(li, .b) { font-size: .8125rem; }
+/* A single finding and its action. The disclosure reveals the others in priority order. */
+.pg-activity #attention { margin: 0 0 14px; padding: var(--space-5) var(--space-7); border-inline-start: 3px solid var(--border);
+  background: var(--surface-1); border-radius: var(--radius-md); overflow-wrap: anywhere; }
+.pg-activity #attention:has(.finding) { border-inline-start-color: var(--accent); }
+.pg-activity .finding { display: flex; justify-content: space-between; align-items: center; gap: var(--space-3) var(--space-7); }
+.pg-activity .finding .hint, .pg-activity .work .hint { margin-bottom: 0; }
+@media (min-width: 56.25em) {
+  .pg-activity #attention:has(details:not([open])) { display: flex; align-items: center; gap: var(--space-8); }
+  .pg-activity #attention > .finding { flex: 1; }
+  .pg-activity #attention details:not([open]) summary { padding-top: 0; }
+  .pg-activity .work .chart-head { align-items: center; }
+  .pg-activity .work .chart-head > :first-child { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 14px; }
+}
+.pg-activity .finding strong { font-weight: 600; }
+.pg-activity .finding button { flex: none; }
+.pg-activity #attention summary { color: var(--link); cursor: pointer; font-size: var(--fs-sm); width: fit-content; padding-top: var(--space-2); }
+.pg-activity #attention summary:hover { text-decoration: underline; }
+.pg-activity #attention details .finding { margin-top: var(--space-4); padding-top: var(--space-4); border-top: 1px solid var(--border); }
+@media (max-width: 32.5em) {
+  .pg-activity .finding { flex-direction: column; align-items: stretch; }
+  .pg-activity .finding button { align-self: flex-start; }
+  .pg-activity #attention summary { padding-block: var(--space-4) var(--space-1); }
+}
 
 /* Work chart: two tracks, the bars over the rate; the selection chip beside the metric switch; the project parts of a bar
    in its tooltip */
-.pg-activity .work.panel { padding-top: 14px; padding-bottom: 12px; }
+.pg-activity .work.panel { padding-block: var(--space-5); margin-bottom: var(--space-6); }
+.pg-activity .work .split[aria-pressed=true] { font-weight: 600; background: var(--accent-soft); border-color: var(--accent); color: var(--accent-ink); }
+@media (forced-colors: active) {
+  .pg-activity .work .split[aria-pressed=true] { outline: 2px solid Highlight; outline-offset: -3px; }
+}
+@media (max-width: 40em) {
+  .pg-activity .work .head-side { width: 100%; }
+  .pg-activity .work .seg { flex: auto; }
+  .pg-activity .work .seg button { flex: 1; padding-inline: var(--space-4); }
+}
 .pg-activity .work .legend { margin: 2px 0 4px; }
 .pg-activity .work .head-side { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; }
 .pg-activity .work .tip .parts { padding-left: 14px; color: var(--text-secondary); }
@@ -121,6 +144,9 @@
 @media (max-width: 56.25em) { .pg-activity .ext { grid-template-columns: minmax(0, 1fr); } .pg-activity .ext :is(td, th).hook { max-width: 18.75rem; } }
 /* Error loops and Failed test runs: the session is the row's header and aligns as the data cell it was. */
 .pg-activity :is(#loops, #tests) tbody th[scope=row] { text-align: start; }
+.pg-activity .loops-tests .preview { min-width: 0; }
+.pg-activity .loops-tests th.sess { min-width: 8rem; max-width: 14rem; }
+.pg-activity .loops-tests th.sess a { display: inline-block; margin-top: 3px; }
 /* The sessions table fits its box without scrolling sideways: the session column gives up room to the model time and
    speed, then the least needed columns go first (opt2, then opt1, then opt). Sorted columns always show. Each session width
    leaves room for the selection column (2.25rem, the .pickcol rule below). */
