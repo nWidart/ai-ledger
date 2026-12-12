@@ -1,22 +1,12 @@
 // Checks in a real browser that the Errors type table's cells hold their widest figures at 1280px, at a mid width and on a phone.
-// The jsdom tests cannot lay a page out; this can. It needs the demo server and the pinned Playwright:
-//   cd web && npm ci && npm run build;  cd tools/demo && npm ci && uv run seed.py && uv run serve.py   (DEMO_PORT moves it)
-//   node typefit.mjs        exits 1, naming the cell and the element, when a figure spills out of its cell or the table scrolls sideways
 // The demo store's figures are modest, so the first row is given the widest ones the page can show (1,000,000 errors at 100.00%,
 // a 100% share, 23h 59m lost, 100% not recovered, a ▲ +1,000% change) before the cells are measured.
-// CHROMIUM=<path> uses that Chromium instead of Playwright's own.
-import { chromium } from "playwright";
+import { expect, test } from "./fixture.mjs";
 
-const PORT = Number(process.env.DEMO_PORT || 8799);
-const BASE = `http://127.0.0.1:${PORT}`;
-const WIDTHS = [1280, 1000, 390];
-
-const b = await chromium.launch({ executablePath: process.env.CHROMIUM });
-let failed = false;
-try {
-  for (const width of WIDTHS) {
-    const page = await (await b.newContext({ viewport: { width, height: 900 }, reducedMotion: "reduce" })).newPage();
-    await page.goto(`${BASE}/errors?range=30`);
+for (const width of [1280, 1000, 390]) {
+  test(`Errors table fits at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("/errors?range=30");
     await page.waitForSelector("#catBody tr[data-c]");
     const out = await page.evaluate(() => {
       const row = document.querySelector("#catBody tr[data-c]");
@@ -38,11 +28,6 @@ try {
       if (scroll.scrollWidth > scroll.clientWidth + 1) bad.push(`the table scrolls sideways: ${scroll.scrollWidth}px in ${scroll.clientWidth}px`);
       return bad;
     });
-    console.log(`${width}px: ${out.length ? "SPILLS\n  " + out.join("\n  ") : "ok"}`);
-    failed ||= out.length > 0;
-    await page.context().close();
-  }
-} finally {
-  await b.close();
+    expect(out).toEqual([]);
+  });
 }
-process.exit(failed ? 1 : 0);

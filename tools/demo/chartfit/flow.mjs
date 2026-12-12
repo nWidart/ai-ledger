@@ -383,11 +383,15 @@ export async function flow(h) {
     line("the section's total is the heading's figure", said === heading, `label ${said}, heading ${heading}`);
     await page.locator(`${ROOT} .chart-table button`).click();
     const rows = await ev(page, r => [...document.querySelectorAll(`${r} table tbody tr`)].map(tr => [...tr.cells].map(c => c.textContent)), ROOT);
-    const steps = {};
-    for (const r of rows) steps[r[0]] = (steps[r[0]] ?? 0) + money(r[3]);
-    const sums = Object.entries(steps);
-    line("the data table's rows of each step add up to the total", sums.length === 2 && sums.every(([, v]) => Math.abs(v - usage.totals.cost) <= .005 * rows.length && `$${Math.round(v).toLocaleString("en-US")}` === heading),
-      `${sums.map(([k, v]) => `${k} $${v.toFixed(2)}`).join(", ") || "no rows"} of $${usage.totals.cost.toFixed(2)} (${rows.length} rows)`);
+    // Each displayed row rounds to cents. Near a half dollar their sum can round to a different
+    // dollar than the heading, which uses the unrounded total.
+    const sums = Object.entries(Object.groupBy(rows, r => r[0])).map(([step, group]) => ({
+      step, value: group.reduce((sum, r) => sum + money(r[3]), 0), count: group.length,
+    }));
+    const total = usage.totals.cost;
+    line("the data table's rows of each step add up to the total", sums.length === 2 && sums.every(s => Math.abs(s.value - total) <= .005 * s.count)
+      && `$${Math.round(total).toLocaleString("en-US")}` === heading,
+      `${sums.map(s => `${s.step} $${s.value.toFixed(2)}`).join(", ") || "no rows"} of $${total.toFixed(2)} (heading ${heading})`);
     await page.done();
   }
 

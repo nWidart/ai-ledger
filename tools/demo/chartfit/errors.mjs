@@ -986,7 +986,7 @@ export async function errors(h) {
       const pf = await wk.open(`${PHONE}px window, ${WEEKS.length} weeks, 32px root, the font late`, phone, root32);
       let release;
       const held = new Promise(r => { release = r; });
-      await pf.route(/fonts\.gstatic\.com/, async route => { await held; await route.continue().catch(() => {}); });
+      await pf.route(/fonts\.gstatic\.com/, async route => { await held; await route.fallback().catch(() => {}); });
       await pf.reload();
       await until(() => drawn(pf), n => n > 0);
       const plex = () => ev(pf, () => [...document.fonts].some(f => f.family.includes("IBM Plex Sans") && f.weight === "500" && f.status === "loaded"));

@@ -69,6 +69,42 @@ TanStack Router owns the URL. The page is the path and the view is the query str
 - Tests render through `renderApp` from `web/src/testing.tsx`, which gives each test its own query client and router.
 - A test of the whole app, routes included, renders through `renderRouter`.
 
+### Browser checks
+
+After setup, run the Chromium checks from the repository root. They run locally, outside CI.
+
+```bash
+npm --prefix tools/demo ci
+cd tools/demo
+npx playwright install chromium --only-shell
+npm test
+```
+
+Playwright Test starts one temporary synthetic store on a free port of `127.0.0.1` and removes it when the run ends. You can leave the app and any demo server running. The tests serve IBM Plex Sans from the pinned npm package. Set `CHROMIUM` to use a specific executable.
+
+Rebuild the frontend after changing it. With mise, `mise run browser:test` rebuilds it as needed, installs the demo dependencies and runs the checks. Install Chromium once as shown above.
+
+From `tools/demo`, select a file or filter by test name. The chart checks use fresh browser contexts and can save screenshots with `SHOTS`.
+
+```bash
+npm test -- --list
+npm test -- firstscreen livefit sticky typefit
+npm test -- chartfit -g 'cost|context'
+SHOTS=/tmp/charts npm test -- chartfit -g errors
+```
+
+To inspect a test with the project’s Playwright CLI, run `npm run test:debug -- typefit -g 1280`. In another terminal in `tools/demo`, use the session name printed by the runner.
+
+```bash
+session=tw-xxxxxx  # replace with the printed name
+npm run cli -- attach "$session"
+npm run cli -- -s="$session" pause-at typefit.spec.mjs:11
+npm run cli -- -s="$session" snapshot
+npm run cli -- -s="$session" resume
+```
+
+After updating the CLI, run `npm run skills` from `tools/demo` to refresh both the Agents and Claude skills at the repository root.
+
 ## Specs and changes
 
 Page behavior is specified in `openspec/specs/`. Plan each feature as an OpenSpec change in `openspec/changes/`, on its own branch from `main`.
