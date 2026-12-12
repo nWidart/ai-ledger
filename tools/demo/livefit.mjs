@@ -117,6 +117,13 @@ try {
     if (over.length) fails.push(`${over.length} rail state tags reach the context or pass the card at ${at}`);
     if (rail.length !== 1) fails.push(`rail entries of ${rail.length} heights at ${at}`);
 
+    const status = page.locator(".pg-live .status-toggle");
+    if (phone) {
+      const latest = await page.locator(".pg-live .latest").boundingBox();
+      if (!latest || latest.y + latest.height > height || await page.locator(".pg-live .strip").isVisible())
+        fails.push(`phone should open on the latest activity with status collapsed at ${at}`);
+      await status.press("Enter");
+    }
     // The strip: hovering a `?` opens its tip over the page, moving no figure; the pulse fills its column on desktop.
     const before = await rects(page), qs = page.locator(".pg-live .strip .tt");
     const moved = [];
@@ -131,6 +138,8 @@ try {
     console.log(`${at}: ${await qs.count()} strip ? hovered, ${moved.length ? `MOVED figures: ${moved.join(", ")}` : "nothing moved"}; pulse ${pulse}px wide`);
     if (moved.length) fails.push(`hovering ${moved.join(", ")} moves the strip at ${at}`);
     if (!phone && pulse < 200) fails.push(`the pulse is ${pulse}px wide at ${at}, under 200px`);
+
+    if (phone) await status.press("Space");
 
     // Follow: a wheel up turns it off; wheeling back to the foot turns it on.
     const box = page.locator(".pg-live .main .stream");
@@ -177,6 +186,7 @@ try {
     if (!shown || left) fails.push(`the Full text warning is not gone 7 s after it shows at ${at}`);
 
     {  // the pulse's readout, opened by keyboard on its last minute, stays on the screen
+      if (phone) await status.press("Enter");
       await page.locator(".pg-live .strip .pulse .chart").focus();
       await page.keyboard.press("End");
       await page.waitForTimeout(200);
@@ -214,6 +224,7 @@ try {
     // A strip whose state is the long MCP tool keeps the phone's page from scrolling sideways.
     if (phone) {
       const long = await open(b, width, height, "/live?session=s6");
+      await long.locator(".pg-live .status-toggle").click();
       const lm = await measure(long);
       console.log(`${at}, s6 strip (long tool): page ${lm.scrollWidth}px wide in ${lm.clientWidth}px`);
       if (lm.hscroll) fails.push(`the strip of a session running a long tool scrolls the page sideways at ${at}`);

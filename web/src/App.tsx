@@ -5,6 +5,7 @@ import { SubjectMenu } from "./components/menu/SubjectMenu";
 import { AutomatedFileWarning } from "./components/AutomatedFileWarning";
 import { Nav } from "./components/Nav";
 import { NoSessionNote } from "./components/NoSessionNote";
+import { ReturnBriefing } from "./components/ReturnBriefing";
 import { isMac, openPalette, usePaletteOpen } from "./components/palette/store";
 import { ScopeBar } from "./components/ScopeBar";
 import { UsageSheets } from "./components/sheets/UsageSheets";
@@ -22,7 +23,7 @@ export const ROUTES = {
   "/errors": { title: "Errors · AI Ledger", Page: lazyRouteComponent(() => import("./pages/errors/ErrorsPage"), "ErrorsPage") },
   "/limits": { title: "Limits · AI Ledger", Page: lazyRouteComponent(() => import("./pages/limits/LimitsPage"), "LimitsPage") },
   "/live": { title: "Live · AI Ledger", Page: lazyRouteComponent(() => import("./pages/live/LivePage"), "LivePage") },
-  // Not a tab: reached from the project sheet, the scope bar's Brief link and the palette.
+  // Not a tab: reached from the project sheet, the scope bar's overview link and the palette.
   "/project": { title: "Project · AI Ledger", Page: lazyRouteComponent(() => import("./pages/project/ProjectPage"), "ProjectPage") },
 } as const;
 export type PagePath = keyof typeof ROUTES;
@@ -60,6 +61,7 @@ export function App() {
     <ScopeBar />
     <AutomatedFileWarning />
     <NoSessionNote />
+    <ReturnBriefing />
     {/* One context menu for every subject the pages and the sheets mark (components/menu), and one host for the project, tool
         and session sheets: every page opens them in place, and no page mounts its own. */}
     <SubjectMenu><Outlet /><UsageSheets /></SubjectMenu>

@@ -16,7 +16,7 @@ const serve = () => {
 };
 /** jsdom applies no media query: this one says the window is narrow. */
 const narrow = () => vi.stubGlobal("matchMedia", (q: string) => ({ matches: q.includes("max-width: 56em"), media: q, addEventListener() {}, removeEventListener() {} }));
-const brief = () => screen.queryByRole("link", { name: /^Brief, / });
+const brief = () => screen.queryByRole("link", { name: /^Project overview for / });
 
 afterEach(() => { vi.unstubAllGlobals(); document.documentElement.style.removeProperty("--scope-h"); });
 
@@ -33,7 +33,7 @@ describe("ScopeBar", () => {
     expect(screen.getAllByRole("option").map(o => o.textContent)).toEqual(["All projects"]);
   });
 
-  it("shows Brief with a project picked, takes it away when the project is cleared, and shows none on the Project page", async () => {
+  it("shows Project overview with a project picked, takes it away when the project is cleared, and shows none on the Project page", async () => {
     history.replaceState(null, "", "/errors?range=7");
     renderApp(<ScopeBar />);
     expect(brief()).toBeNull();
@@ -48,7 +48,7 @@ describe("ScopeBar", () => {
     expect(brief()).toBeNull();
   });
 
-  it("shows no Brief on Limits, which has no project filter", () => {
+  it("shows no Project overview on Limits, which has no project filter", () => {
     history.replaceState(null, "", "/limits?project=foo");
     renderApp(<ScopeBar />);
     expect(brief()).toBeNull();
@@ -88,10 +88,12 @@ describe("ScopeBar", () => {
       expect(screen.queryByRole("group", { name: "Filters" })).toBeNull();
       const button = screen.getByRole("button", { name: "Filters" });
       expect(button.querySelector(".scopebar-count")).toBeNull();
+      expect(screen.getByText("30d")).toBeTruthy();
       await act(async () => { history.pushState(null, "", "/cost?project=foo&range=7&auto=1"); dispatchEvent(new PopStateEvent("popstate")); });
       await waitFor(() => expect(screen.getByRole("button", { name: "Filters, 3 filters set" })).toBeTruthy());
       expect(button.querySelector(".scopebar-count")!.textContent).toBe("3");
-      // The project stays in sight with its Brief link, beside the button.
+      expect(screen.getByText("7d")).toBeTruthy();
+      // The project stays in sight with its Project overview link, beside the button.
       expect(document.querySelector(".scopebar-chip")!.textContent).toBe("foo");
       expect(brief()).toBeTruthy();
     });
@@ -102,6 +104,7 @@ describe("ScopeBar", () => {
       renderApp(<ScopeBar />);
       expect(screen.getByRole("button", { name: "Filters, 1 filter set" })).toBeTruthy();
       expect(document.querySelector(".scopebar-chip")).toBeNull();
+      expect(screen.queryByText("7d")).toBeNull();
     });
 
     it("opens the filters over the page, keeps them open and the focus on a control that changes, and gives focus back on Escape", async () => {
@@ -113,7 +116,7 @@ describe("ScopeBar", () => {
       await user.click(button);
       const pop = await screen.findByRole("dialog", { name: "Filters" });
       expect(within(pop).getByRole("combobox", { name: "Project" })).toBeTruthy();
-      expect(within(pop).queryByRole("link", { name: /^Brief/ })).toBeNull(); // Brief is on the bar
+      expect(within(pop).queryByRole("link", { name: /^Project overview/ })).toBeNull(); // Project overview is on the bar
       await user.click(within(pop).getByRole("button", { name: "7d" }));
       expect(location.search).toBe("?project=foo&range=7");
       expect(document.activeElement).toBe(within(pop).getByRole("button", { name: "7d" }));

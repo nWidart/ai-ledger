@@ -403,21 +403,34 @@ describe("summary and fixes", () => {
     expect(all.cmp).toBe("vs before Nov 4");
     expect(all.nFix).toBe(2);
   });
-  it("before and after a fix: all time, waiting for enough calls", () => {
-    const ba = beforeAfter(m, v(), "x", "2026-11-04");
-    expect(ba.sides[0]).toMatchObject({ e: 0, c: 0, r: null, empty: "No calls" });
-    expect(ba.sides[1]).toMatchObject({ e: 6, c: 10, r: 60 });
-    expect(ba.need).toBe(200);
-    // No calls before the fix: there's nothing to compare with, however many come after.
-    expect(ba.verdict).toEqual(["No calls before this date", "warn"]);
-    expect(beforeAfter(m, v(), "x", "2025-12-30").sides[1].name).toBe("Since Dec 30, 2025");
-    const p: ErrorsPayload = { ...fixture, calls: [["2026-10-01", "foo", 1000, 0, "claude"], ["2026-11-04", "foo", 1000, 0, "claude"]],
-      errors: [...fixture.errors, ...Array.from({ length: 50 }, (_, i) => ({ ...fixture.errors[0]!, id: `old${i}`, d: "2026-10-01", n: null }))] };
-    const after = beforeAfter(makeModel(p), v(), "x", "2026-11-04");
-    expect(after.sides[0].name).toMatch(/^Before fix · Oct 1 – Nov 3$/);
-    expect(after.sides[0].r).toBe(5);
-    expect(after.sides[1].r).toBeCloseTo(0.6);
-    expect(after.verdict).toEqual(["Rate lower", "ok"]);
+  it("matches complete days around a fix, limited by elapsed time, scoped history and two weeks", () => {
+    const mm = makeModel({ ...lostPayload, today: "2026-11-06",
+      calls: [...lostPayload.calls, ["2026-10-01", "foo", 80, 80, "claude"], ["2026-10-28", "bar", 77, 0, "claude"],
+        ["2026-10-30", "foo", 50, 0, "codex"], ["2026-11-01", "foo", 200, 0, "claude"], ["2026-11-06", "foo", 500, 0, "claude"]],
+      errors: [...lostPayload.errors, { ...lostPayload.errors[5]!, start_day: null }, ...["2026-11-01", "2026-11-06"].map(d => ({ ...lostPayload.errors[5]!, d })),
+        { ...lostPayload.errors[5]!, sub: 1 }, { ...lostPayload.errors[5]!, p: "bar" }, { ...lostPayload.errors[5]!, src: "codex" }] });
+    const scoped = v({ project: "foo", source: "claude", sub: false, range: 7, tool: "Edit", at: "2026-11-05" });
+    const result = beforeAfter(mm, scoped, "git", "2026-11-01");
+    expect(result.before).toMatchObject({ from: "2026-10-29", to: "2026-10-31", c: 10, e: 2, repeated: 1, lost: 600_000 });
+    expect(result.after).toMatchObject({ from: "2026-11-02", to: "2026-11-04", c: 10, e: 1, repeated: 0, lost: 600_000 });
+    expect(beforeAfter(mm, v(), "git", "2026-11-01")).toMatchObject({ days: 4, before: { from: "2026-10-28", e: 2 }, after: { to: "2026-11-05", e: 4 } });
+    expect(beforeAfter(mm, v(), "git", "2026-10-16")).toMatchObject({ days: 14, before: { from: "2026-10-02", r: null }, after: { to: "2026-10-30" } });
+    expect(beforeAfter(mm, scoped, "git", "2026-11-05")).toMatchObject({ days: 0, why: "No complete day after this marker yet." });
+  });
+  it("requires volume on both sides, a baseline and enough exposure after at the old rate", () => {
+    const result = (a: number, b: number, n: number, after = 0) => beforeAfter(makeModel({ ...fixture,
+      calls: [["2026-11-02", "foo", a + 1, 1, "claude"], ["2026-11-04", "foo", b + 1, 1, "claude"]],
+      errors: [...Array.from({ length: n }, () => ({ ...fixture.errors[0]!, d: "2026-11-02", n: null })),
+        // The last call on the 4th finished today.
+        ...fixture.errors.slice(0, after).map((e, i) => i ? e : { ...e, d: "2026-11-05", start_day: "2026-11-04" })] }),
+    v({ sub: false }), "x", "2026-11-03");
+    expect(result(199, 1000, 5).why).toContain("200 calls before");
+    expect(result(200, 1000, 4).why).toContain("5 errors before");
+    expect(result(200, 199, 10).why).toContain("200 calls after");
+    expect(result(1000, 249, 20)).toMatchObject({ why: "Need at least 250 calls after the fix.", verdict: ["Insufficient data", "warn"] });
+    expect(result(1000, 250, 20).verdict[0]).toBe("Rate lower");
+    expect(result(1000, 250, 20, 6).verdict[0]).toBe("Rate higher");
+    expect(result(200, 200, 5, 5)).toMatchObject({ after: { e: 5 }, verdict: ["Rate unchanged", "warn"] });
   });
   it("counts the open types with a fix as Where to start lists them: a muted type is not one", () => {
     const p: ErrorsPayload = { ...fixture, errors: fixture.errors.map(e => ({ ...e, c: "worktree" })) }, mm = makeModel(p), vv = v();

@@ -21,7 +21,7 @@ Compare like with like: the same project, the same range, and figures that the a
 
 1. On [Cost](/ai-ledger/pages/cost/), set the range to **30d** and **Stack by** to **Agent**. Select the **Claude Code** key in the chart's legend: it sets the source filter. In **Project spend and change**, select each project: its sheet gives its commits. Select the key again to clear it, then do the same with **Codex** and **Grok**. Pick a project where each agent has 5 commits or more (a rule of thumb). With fewer, one long session decides the figure.
 2. Pick that project in the project picker, and set the source to **Claude Code**. On Cost, open **Tokens and cache** and write down **Per commit** and **Per prompt**.
-3. On [Activity](/ai-ledger/pages/activity/), write down the heading's commits and prompts, the share of prompts interrupted in the line under the heading, and the **Work health** tile **Test runs passed**.
+3. On [Activity](/ai-ledger/pages/activity/), write down the heading's commits and prompts, the share of prompts interrupted in the line below the **Work health** tiles, and the **Work health** tile **Test runs passed**.
 4. On [Context](/ai-ledger/pages/context/), open the **Growth and bloat** tab and write down **Added per prompt** and **Sessions compacted** in **Growth**.
 5. Set the source to **Codex**, then to **Grok**, and read the same figures again on the same pages.
 6. Open [Limits](/ai-ledger/pages/limits/) with the source at **All**. Read the heading, the status in each card's header, and the suggestion if one shows. Limits has a Grok card when the Grok CLI is signed in with grok.com.

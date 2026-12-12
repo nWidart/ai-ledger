@@ -2,20 +2,19 @@ import { memo, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from
 import type { Source } from "../../api";
 import { agentName } from "../../components/Filters";
 import { HowMeasured } from "../../components/HowMeasured";
-import { subjectAttrs } from "../../components/menu/subject";
 import { ProjectName } from "../../components/ProjectDot";
-import { Table, type Column, type RowAttrs } from "../../components/table/Table";
 import { useColors } from "../../colors";
 import { dur, num as fmt, plural } from "../../format";
 import { tableFocus, useErrors } from "./context";
 import { errorText } from "./marks";
 import { Example, Examples, Incident, MsgRow } from "./Examples";
 import { FixPrompt } from "./FixPrompt";
+import { FixResult, Scorecard } from "./FixResult";
 import { Spark } from "./Spark";
 import type { Mode } from "./view";
 import {
-  beforeAfter, bucketOf, buckets, breakdown, byWeight, exList, incSpan, incSummary, inBucket, inTool, NOISE, RECOVERED_NOTE, series,
-  label, MIN_PCT_ERRORS, msgGroups, msgList, typeColor, whereToStart, yearLabel, type Err, type Group, type MsgGroup,
+  bucketOf, buckets, breakdown, byWeight, exList, incSpan, incSummary, inBucket, inTool, NOISE, RECOVERED_NOTE, series,
+  label, MIN_PCT_ERRORS, msgGroups, msgList, typeColor, type Err, type Group, type MsgGroup,
 } from "./model";
 
 const reduced = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -37,11 +36,11 @@ function Pick({ c, top, sub, act }: { c: string; top: ReactNode; sub: string; ac
 }
 
 function WhereToStart() {
-  const { m, v, f, fixes } = useErrors(), { open, rules, rising, cmp, why } = whereToStart(m, v, f, fixes);
+  const { m, v, f, fixes, advice: { open, rules, rising, cmp, why } } = useErrors();
   return <>
     <h2>Where to start</h2>
     {!f.errs.length ? <div className="empty">No errors in this range, nothing to start on.</div> : <>
-      <p className="why">Open fixes with the most time lost in retry loops come first. {rules.length && !v.project ? "Select a project to copy its open fixes in one agent prompt." : "After applying a fix, mark it applied to track its effect."}</p>
+      <p className="why">Ready-made fixes, ordered by time lost in retries. {rules.length && !v.project ? "Select a project to copy its open fixes in one agent prompt." : "Mark a fix to compare the periods around it."}</p>
       <FixPrompt project={v.project} source={v.source} rules={rules} />
       {open.length ? open.map(({ c, n, lost }) => <Pick key={c} c={c} top={<span className="muted">{plural(n, "error")}{lost ? ` · ${dur(lost / 1000)} lost` : ""}</span>} sub={m.cats[c]!.fix} act="Open fix and examples" />)
         : <div className="empty">Nothing open with a known fix.</div>}
@@ -57,35 +56,6 @@ function WhereToStart() {
     <div className="ex"><div className="muted xs">Fix markers are kept in the store, so they follow you to another port or browser.</div></div>
   </>;
 }
-
-/** Every recorded fix, newest first, with its rate before and since and the verdict of FixResult (the same gated model, all time, under the
- *  project, source and subagent filters). A type with errors in the view opens from its row. Absent with no fix recorded. */
-function Scorecard() {
-  const { m, v, vt, fixes, pick } = useErrors();
-  const rows = Object.entries(fixes).sort((a, b) => (a[1] < b[1] ? 1 : a[1] > b[1] ? -1 : a[0] < b[0] ? -1 : 1)).map(([c, day]): Score => {
-    const { sides: [b4, af], verdict } = beforeAfter(m, v, c, day);
-    return { c, name: m.cats[c]?.label ?? c, when: yearLabel(m, day), open: vt.counts[c] ? () => pick(c, true) : null, before: b4.r, since: af.r, verdict };
-  });
-  if (!rows.length) return null;
-  return <section className="score" id="scorecard" aria-labelledby="scoreTitle">
-    <h3 className="subh" id="scoreTitle">Applied fixes</h3>
-    <p className="why tight">Error rate before each fix and since, all time. A verdict waits for enough calls since the fix.</p>
-    <Table name="Applied fixes" region="sscroll" rows={rows} columns={SCORE} rowId={r => r.c} rowProps={scoreRow} />
-  </section>;
-}
-
-/** A recorded fix on the scorecard. open: opens the type, when it has errors in the view. */
-interface Score { c: string; name: string; when: string; open: (() => void) | null; before: number | null; since: number | null; verdict: readonly [string, string] }
-const pct = (r: number | null) => (r == null ? "–" : fmt(r, 2) + "%");
-const SCORE: Column<Score>[] = [
-  { id: "type", header: "Type", cell: r => <>{r.open ? <button type="button" className="linkbtn" data-c={r.c} onClick={r.open}>{r.name}</button> : r.name}
-    <span className="muted xs"> · {r.when}</span></> },
-  { id: "before", header: "Before", align: "num", cell: r => pct(r.before) },
-  { id: "since", header: "Since", align: "num", cell: r => pct(r.since) },
-  { id: "verdict", header: "Verdict", cell: r => <span className={"out " + r.verdict[1]}>{r.verdict[0]}</span> },
-];
-// A subject for the context menu only with errors in the view: its "Open on Errors" would open nothing otherwise.
-const scoreRow = (r: Score): RowAttrs => ({ "data-c": r.c, ...subjectAttrs("category", r.open ? r.c : null) });
 
 function TypeDetail({ cat }: { cat: string }) {
   const x = useErrors(), { m, v, f, fixes, mode, q } = x, c = m.cats[cat]!, fixDay = fixes[cat], busy = x.saving.has(cat);
@@ -214,7 +184,7 @@ function TypeDetail({ cat }: { cat: string }) {
       <Example e={focused!} />
     </div>}
     <div className="exbar" ref={bar}>
-      <div className="row between exhead"><span className="row shrink"><b id="exHead">{flat ? "Errors" : msg ? "Messages" : "Incidents"}</b>
+      <div className="row between exhead"><span className="row shrink"><b id="exHead" tabIndex={-1}>{flat ? "Errors" : msg ? "Messages" : "Incidents"}</b>
         {v.tool && <button type="button" className="chip bucket tool" id="toolClr" title={v.tool} aria-label={`Only ${v.tool}. Show all tools`} onClick={() => clearTool(v.tool!)}><span className="nm">{v.tool}</span> <span aria-hidden="true">✕</span></button>}</span><span className="muted xs" id="exCount">{list.count}</span></div>
       <div className="seg exmode" id="exMode" role="group" aria-label="List">
         <button type="button" data-m="inc" aria-pressed={mode === "inc"} onClick={() => setMode("inc")}>Incidents</button>
@@ -231,23 +201,6 @@ function TypeDetail({ cat }: { cat: string }) {
         : list.items.length ? (list.items as Group[]).slice(0, shown).map(g => <Incident key={g.i} g={g} />) : <div className="empty">No incidents match.</div>}
     </div>
     <button type="button" id="more" hidden={list.items.length <= shown} onClick={showMore}>Show more</button>
-  </>;
-}
-
-function FixResult({ cat, fixDay }: { cat: string; fixDay: string }) {
-  const { m, v } = useErrors(), { sides, enough, need, verdict } = beforeAfter(m, v, cat, fixDay), [b4, af] = sides;
-  const pct = (s: typeof b4) => (s.r == null ? "–" : fmt(s.r, 2) + "%"), den = (s: typeof b4) => `${fmt(s.e)} of ${fmt(s.c)} call${s.c === 1 ? "" : "s"}`;
-  return <>
-    <div className="l muted ba-h">Before and after the fix · all time · {v.project || "all projects"}{v.sub ? "" : " · without subagents"}</div>
-    <div className="ba">{sides.map((s, i) => (
-      <div key={i}><div className="l">{s.name}</div>
-        <div className={"v " + (s.r == null ? "muted" : i && enough ? verdict[1] === "ok" ? "delta-down" : verdict[1] === "bad" ? "delta-up" : "" : "")}>{s.r == null ? s.empty : pct(s)}</div>
-        <div className="l">{fmt(s.e)} error{s.e === 1 ? "" : "s"} · {fmt(s.c)} call{s.c === 1 ? "" : "s"}</div></div>
-    ))}</div>
-    <p className="fixout"><span className={"out " + verdict[1]}>{verdict[0]}</span>{" "}
-      {enough ? `${pct(b4)} before (${den(b4)}) → ${pct(af)} since (${den(af)}).`
-        : b4.r == null ? `No tool calls before ${yearLabel(m, fixDay)} to compare with; pick the day the fix went in.`
-        : `${fmt(af.c)} call${af.c === 1 ? "" : "s"} since the fix (${fmt(af.e)} failed); ${fmt(need)} needed to compare${b4.r != null ? ` with ${pct(b4)} before (${den(b4)})` : ""}.`}</p>
   </>;
 }
 

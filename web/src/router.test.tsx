@@ -160,7 +160,7 @@ describe("router", () => {
       act(() => { location.hash = "#project=foo"; });
       await waitFor(() => expect(location.search).toBe("?project=foo"));
       expect(location.hash).toBe("");
-      expect(await screen.findByRole("link", { name: "Brief, foo project page" })).toBeTruthy();
+      expect(await screen.findByRole("link", { name: "Project overview for foo" })).toBeTruthy();
     });
   });
 });
@@ -190,7 +190,7 @@ describe("the Project page", () => {
     act(() => setSearch({ project: "foo" }));
     await userEvent.click(tabs().getByRole("link", { name: "Cost" }));
     await loaded("/cost");
-    await userEvent.click(await screen.findByRole("link", { name: "Brief, foo project page" }));
+    await userEvent.click(await screen.findByRole("link", { name: "Project overview for foo" }));
     await loaded("/project");
     expect(here()).toBe("/project?project=foo&range=7&source=claude");
     await screen.findByRole("heading", { level: 1, name: "foo" });

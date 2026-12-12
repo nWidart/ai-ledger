@@ -4,7 +4,7 @@ description: Failed tool calls by type, the time they cost, and a fix to paste i
 spec: [errors-dashboard, tool-inspector]
 ---
 
-Errors shows which tool calls fail, which error types rise fastest, how much time retry loops cost and whether a fix worked. It groups failed calls from Claude Code, Codex and Grok by type and incident. For types with a ready-made rule, copy the line or ask an agent to apply it. The page is at `/errors`.
+Errors shows which tool calls fail, which error types rise fastest, how much time retry loops cost and what changed after a recorded fix. It groups failed calls from Claude Code, Codex and Grok by type and incident. For types with a ready-made rule, copy the line or ask an agent to apply it. The page is at `/errors`.
 
 A Grok shell command (`run_terminal_command`) that exits non-zero is a failed call, even when Grok marks it completed. Grok's MCP calls (`use_tool`) are listed under the MCP tool's name and server.
 
@@ -45,6 +45,8 @@ The two toggles filter the whole page, the summary and the chart included, not o
 
 **Figures**
 
+**Where to start** by the headline highlights the open type with a ready-made fix that cost the most retry time. **View incidents** takes you to its incidents for the full selected range, clearing the bucket, tool and list search. The recommendation disappears when no type qualifies.
+
 A line "Uncategorized: N% of errors" gives the share of errors in the catch-all types (Other, Other non-zero exit, MCP tool error): errors that no specific rule matched. Its **How measured** toggletip says so. When the view has errors from more than one agent and no source filter, it splits the share by agent. A growing catch-all shows at once.
 
 Four vitals follow. None repeats the error rate, which the heading states:
@@ -62,18 +64,19 @@ On a narrow screen the vitals show two to a row. Every line and vital shows at e
 
 - For a range (7d to 90d): the range against the same number of days just before it.
 - For All: the calls before and since the day that splits the view's calls in half.
+- Select the **Change** figure to see what moved the rate. Each row shows failures before and after, then the difference in percentage points. For example, 10 failures in 100 calls followed by 10 in 200 calls lowers the rate from 10% to 5%. That’s a 50% decrease in the headline and a drop of 5 percentage points in the table. Select a type with failures in the current range to inspect them.
 - When either side has fewer than 200 tool calls, Change shows "–" and the page says why ("Fewer than 200 tool calls in the 7 days before").
 - A type with fewer than 5 errors on either side shows its counts ("2 → 9": errors in the earlier period, then in the later one) instead of a percent.
 
 ### Errors by type
 
-<ThemedImage dark={chart} light={chartLight} alt="Errors by type: the error rate as a line over failed calls per day as stacked bars, on one time axis, with a zoom slider under the date labels." />
+<ThemedImage dark={chart} light={chartLight} alt="The error rate as a line over daily failed calls in single-color bars, with a Break down by type control and a zoom slider." />
 
-**Shows** two panels on one time axis. The upper panel is the error rate (errors per 100 tool calls) as a line; the lower panel is the failed calls per day or week as stacked bars. Without calls or without errors the chart is replaced by a message. In a view of 14 points or more, a zoom slider sits under the date labels.
+**Shows** two panels on one time axis. The upper panel is the error rate (errors per 100 tool calls) as a line; the lower panel is the failed calls per day or week as single-color bars. When a type is open, its failures stand out against the other types. Without calls or without errors the chart is replaced by a message. In a view of 14 points or more, a zoom slider sits under the date labels.
 
 **Figures**
 
-- **Legend**: the five types with the most errors, each with its count, then **Other types**. The legend also names the rate line, **Under 50 calls** (a bucket with too few calls for a steady rate: a hollow dot, left out of the rate scale) and **No activity** (a band over buckets with no tool call; a stretch of 8 or more buckets with no call folds into a break marked `//`).
+- **Legend** names the rate line, **Under 50 calls** (a bucket with too few calls for a steady rate: a hollow dot, left out of the rate scale) and **No activity** (a band over buckets with no tool call; a stretch of 8 or more buckets with no call folds into a break marked `//`).
 - **Fix markers**: a dashed green line at the day a fix was marked, labelled with the type. The label sits right of the line, left of it near the right edge, and is left out when neither side has room, or when many fixes share a day and its row would not fit inside the chart; every fix keeps its dashed line. Fixes on one day stack their labels one under the other.
 - **Size**: the box is 320px tall at the default text size, 28px more with the zoom slider. At a larger browser text size the box grows and both panels keep their height.
 - **Reading**: a failed call counts on the day it started and its error on the day it ended, so a bucket can have errors and no calls; the reading says that no tool call started in it.
@@ -81,8 +84,8 @@ On a narrow screen the vitals show two to a row. Every line and vital shows at e
 **Controls**
 
 - **Day / Week**, in the chart's header, sets the bucket size.
-- Select a type in the legend to open it and draw its own rate line.
-- **Show data table**, under the chart, lists each bucket: its tool calls, failed calls, the rate the line draws (the open type's, when one is open) and the failed calls of each type in the legend and Other.
+- **Break down by type** colors the bars by the five most frequent types and **Other types**. A selected type outside the top five gets its own layer. Select a type in the legend to open it and draw its rate line. Switching the breakdown keeps the zoom, selected type and bucket.
+- **Show data table**, under the chart, lists each bucket: its tool calls, failed calls, the rate the line draws (the open type's, when one is open) and the failed calls of each type in the breakdown and Other, even when the breakdown is off.
 - **Reading**: hover, or the left and right arrow keys, Home and End, read a bucket: its rate, errors, calls and errors by type, and "too few calls for a steady rate" for a hollow point. Escape ends the reading, from a tooltip the pointer opened too, and never clears a selection.
 - **Selecting a bucket**: a click, or Enter or Space on the point you are reading, selects one day or week; the same action clears it. A chip by the Error types heading also clears it. A folded stretch cannot be selected. A selected bucket narrows the type table and the open type's detail to its errors. The summary, the chart, Trend and Change stay range-wide.
 - **The selected bucket** is a tinted band with an accent frame across both panels. After a key selects it, the reading and its tooltip stay on the point, so the same key clears it. A selection the zoom leaves out marks no point, and the chip still names it.
@@ -122,7 +125,7 @@ A column with two figures has a sort button for each, one per line. Press a butt
 - **Open fixes**: up to four open types (no fix marked, not muted) that have a ready-made fix, with the most time lost in retry loops first, then the most errors. Each shows its errors and time lost and the fix text. Selecting one opens it.
 - **Rising fastest**: up to four types whose error rate rose by more than 10% of its earlier value in the comparison, with at least 5 errors now, ordered by the rise in percentage points. A type with few errors shows counts ("0 → 48"). A fixed-noise type carries "noise". The action reads "Check the fix" for a type with a fix marked and "See what changed" otherwise. A muted type is in neither list. Both lists follow the filters, so with **Hide noise and muted** off, an always-noise type that has a ready-made fix (User rejected the action) can be listed.
 
-- **Applied fixes**: every type with a fix marked, newest first, with its fix day, its error rate **Before** the fix and **Since**, and the verdict of the type detail's [before and after](#type-detail) comparison: **Rate lower**, **Rate higher**, **Rate unchanged**, **Not enough calls yet** or **No calls before this date**. Like that comparison, it covers all time under the project, source and subagent filters. The table is absent when no fix is marked.
+- **Applied fixes** lists all markers, newest first, with their dates, rates and results. Choose **Compare** to inspect [both periods](#did-the-fix-help), even for a muted type or a fix outside the chart. The table appears when you have at least one marker.
 
 The panel says "Nothing open with a known fix" and "Nothing is rising in this range" when a list is empty.
 
@@ -141,7 +144,7 @@ Select one project to see **Copy project prompt** when it has open fixes. The pr
 3. **Potential fix** shows the suggested fix. When it includes a rule, **Copy instruction line** copies just the line. **Copy agent prompt** asks a coding agent to apply that rule in its current project. If you select a project, the prompt asks the agent to check that the name matches before editing. A link naming an unknown project leaves the name out. Both actions stay available for muted and fixed types. [Review and apply the prompt](/ai-ledger/improve/tool-failures/#ask-an-agent-to-apply-the-fix) before marking the fix.
 4. **Fix marker**: a date field **Applied on** (today by default, no earlier than the first day of the store) and **Mark fix applied**; once marked, **✓ Fix applied** with the date and **Undo**. A marker applies to all projects. While a write waits the page shows "Saving…"; a failed write shows a message beside the marker.
 5. **Mute**: **Mute this type** or **Unmute**. A muted type counts as noise. **Harness / connection failure** and **User rejected the action** are always noise and cannot be muted; the detail says so instead.
-6. **Before and after the fix** (after a marker): the error rate before the fix and since it, over all time, for the project, source and subagent filters, with errors and calls on each side. The verdict is **Rate lower**, **Rate higher** or **Rate unchanged** once the calls since the fix are enough for the old rate to have produced 5 errors (and at least 200 calls). Before that it reads **Not enough calls yet**, with how many are needed; with no calls before the marked day it reads **No calls before this date**.
+6. [**Did the fix help?**](#did-the-fix-help) appears after you mark a fix.
 7. **Error rate** sparkline of the type with its fix marker, when the main chart is out of view.
 8. **By project**, **By tool**, **By agent**: the top five of each with its count and share, and "N more: M errors" for the rest. A By project row sets the project filter. A By agent row sets the source filter and is hidden under a source filter or when one agent has all the errors. A By tool row narrows this type's detail only (not the page); selecting it again, or its chip by the list heading, clears it. By tool is hidden when the type has one tool.
 9. **The list**, in three modes:
@@ -152,6 +155,14 @@ Select one project to see **Copy project prompt** when it has open fixes. The pr
    - **By message**: one row per normalized message, with count, message, share of the type's errors, project count, top two tools with "+N", and newest time; opened, its examples newest first, 30 at a time, with **Show more examples**. A **Copy** button copies the normalized message. The page normalizes a message to its first non-empty line, with paths, ids, dates and numbers replaced by `<path>`, `<id>` and `<n>`.
 
    The mode is remembered. The search box, **Filter by command, error or project…**, narrows the list and the count line ("N of M match"). **Show more** adds the next page.
+
+#### Did the fix help?
+
+Compare equal numbers of complete days immediately before and after a marker, up to 14 days per side. Each call and its failure count on the day the call started, even if it ended after midnight. Calls without a start time are excluded. The marker has no time of day, so the comparison skips that day. It skips today too. For a Nov 4 marker viewed on Nov 7 with enough history, the periods are Nov 2–3 and Nov 5–6. The earlier period can go back only to the first recorded call in scope.
+
+Only the project, source and subagent filters apply. Each side gives the type's errors, total tool calls and errors per 100 calls. A dash means no calls. **Repeated** counts incidents with at least two failures in that period. Time lost counts each incident's full span once. Choose **View incidents** on either side, then follow a link to the failure in its incident. This opens All time and shows the type even if you had hidden it.
+
+**Insufficient data** explains which threshold is missing. Each side needs at least 200 calls, with at least five errors before the fix and enough calls after to expect five at the earlier rate. For example, 20 errors in 1,000 calls before the fix requires at least 250 calls after. **Rate lower**, **Rate higher** and **Rate unchanged** describe the observed rates. A different mix of work can also change the rate, so the comparison cannot establish cause.
 
 #### Incidents and outcomes
 
@@ -211,7 +222,7 @@ The app sorts each failed call into the first rule that matches. The page shows 
 
 ## Muting and noise
 
-A type you expect, such as `grep/rg found nothing (exit 1)`, can be muted from its detail. A muted type counts as noise: with **Hide noise and muted** on, it is out of the error rate, the chart, the type table, the comparison with the period before and the Uncategorized share. It never appears in Where to start, whatever the toggle says, and the Fixes applied vital leaves it out of the open count.
+A type you expect, such as `grep/rg found nothing (exit 1)`, can be muted from its detail. A muted type counts as noise: with **Hide noise and muted** on, it is out of the error rate, the chart, the type table, the comparison with the period before and the Uncategorized share. It stays out of the suggestions but remains in Applied fixes if marked, and the Fixes applied vital leaves it out of the open count.
 
 The fix markers and the muted types live in the store, so they follow you to another port, browser or profile. A change made in another tab shows on the next load.
 

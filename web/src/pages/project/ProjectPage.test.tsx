@@ -134,6 +134,9 @@ describe("ProjectPage", () => {
       const v = [...blk.querySelectorAll(".facts .v")].map(x => x.textContent);
       expect(v.slice(0, 4)).toEqual([num(t.prompts), num(t.commits), num(t.active_days), num(t.requests)]);
       expect(v[5]).toBe(usd(t.cost_per_prompt));
+      await userEvent.click(screen.getByText("1 more commit than the previous 30 days"));
+      const comparison = screen.getByRole("table", { name: "Project activity by period" });
+      expect([...comparison.querySelectorAll("tbody tr:first-child td")].map(c => c.textContent)).toEqual(["0", "1"]);
       cleanup();
       renderApp(<ProjectSheet name="foo" d={foo(usage)} retry={() => {}} range={30} source="" pageProject="foo" onSession={() => {}} />);
       const sheet = labels(document.body);
@@ -204,6 +207,7 @@ describe("ProjectPage", () => {
       await loaded();
       await within(block("Cost")).findByText("Models by estimated cost");
       expect(within(block("Cost")).queryByText(/Change vs/)).toBeNull();
+      expect(document.querySelector("#overview summary")).toBeNull();
       expect(within(block("Cost")).getByText("est. cost, all time")).toBeTruthy();
     });
 

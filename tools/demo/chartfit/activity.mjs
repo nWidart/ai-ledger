@@ -1,6 +1,6 @@
 // Activity's work chart on /usage?range=30, by the Sessions measure (every day of the demo store has a session, so every
 // day draws a bar and the readers count every point): its descriptor, the shared checks of checks.mjs, and its own:
-// - the rate line is the --critical color in light and dark, and CanvasText under forced colors;
+// - the rate line is the --text-secondary color in light and dark, and CanvasText under forced colors;
 // - one band spans both tracks, from the bars' top grid line to the rate track's bottom one, and the band, the tooltip and
 //   the readout name the same day for the pointer in the bars, in the gap between the tracks and in the rate track, and for
 //   Right, Home and End;
@@ -11,8 +11,7 @@
 //   each; the frame stays while other days are read and is not the band; an idle day declines, and the reading stays;
 // - zoomed by plus and by a real drag, the rate line spans the bars drawn, so both tracks moved together; a selected day
 //   outside the days shown draws no frame while the chip still names it; a measure switch shows every day again;
-// - the slider shows from 14 bars and not under, and the hint is one line at 1440px in each measure, with and without the
-//   zoom words;
+// - the slider shows from 14 bars and not under, and the hint is one line at 1440px in each measure, with and without zoom;
 // - under forced colors the selected day's frame is Highlight and unfilled, apart from the band, which is a Highlight wash
 //   with no frame; a hollow dot is Canvas in a CanvasText ring, a solid one CanvasText;
 // - at a 32px root the box grows, the bars track keeps its 120px, and the rate track's top label hangs under its line;
@@ -132,12 +131,12 @@ export async function activity(h) {
     const got = [];
     for (const scheme of ["light", "dark"]) {
       await c.theme(page, scheme);
-      const want = await until(() => probe(page, "var(--critical)"), v => scheme === "light" || v !== got[0]?.want);
+      const want = await until(() => probe(page, "var(--text-secondary)"), v => scheme === "light" || v !== got[0]?.want);
       const l = await until(() => ev(page, () => window.chartfit.strokes()), ls => ls.length === 1 && ls[0].stroke === want);
       got.push({ scheme, want, stroke: l[0]?.stroke, n: l.length });
     }
-    line("the rate line is the --critical color in light and in dark", got.every(x => x.n === 1 && x.stroke === x.want) && got[0].want !== got[1].want,
-      got.map(x => `${x.scheme} rgb(${x.stroke}) of ${x.n} lines, --critical rgb(${x.want})`).join("; "));
+    line("the rate line is the --text-secondary color in light and in dark", got.every(x => x.n === 1 && x.stroke === x.want) && got[0].want !== got[1].want,
+      got.map(x => `${x.scheme} rgb(${x.stroke}) of ${x.n} lines, --text-secondary rgb(${x.want})`).join("; "));
     await page.done();
   }
 
@@ -352,13 +351,13 @@ export async function activity(h) {
       for (const m of ["Commits", "Prompts", "Sessions"]) {
         await page.locator("#work .seg button", { hasText: new RegExp(`^${m}$`) }).click();
         await sleep(150);
-        const hint = await ev(page, () => { const e = document.querySelector("#work .chart-head .hint"); return { n: window.chartfit.lines(e), zoom: e.textContent.includes("Plus and minus zoom.") }; });
+        const hint = await ev(page, () => { const e = document.querySelector("#work .chart-head .hint"); return { n: window.chartfit.lines(e), zoom: document.querySelector("#work .echart").getAttribute("aria-label").includes("plus and minus") }; });
         hints.push(`${range}d ${m} ${hint.n}`);
         words.push(hint.zoom === (range === "30"));
         if (hint.n !== 1) hints.push("WRAPS");
       }
     }
-    line(`the hint is one line at ${W}px in each measure, with the zoom words at 30 days and without them at 7`, !hints.includes("WRAPS") && words.every(Boolean), hints.filter(x => x !== "WRAPS").join(", "));
+    line(`the hint is one line at ${W}px in each measure, with the zoom keys in the chart label at 30 days and absent at 7`, !hints.includes("WRAPS") && words.every(Boolean), hints.filter(x => x !== "WRAPS").join(", "));
     await page.done();
   }
 
@@ -368,13 +367,15 @@ export async function activity(h) {
     const got = [];
     for (const n of [14, 13]) {
       const page = await c.openOn({ answer: cut(n), points: n }, `${n} bars`);
+      await page.locator("#work .hint .how").click();
+      await page.locator("#work .hint .tt-pop").waitFor();
       got.push(await ev(page, () => ({ handles: window.chartfit.handles().length, h: Math.round(window.chartfit.box().h),
-        hint: document.querySelector("#work .chart-head .hint").textContent.includes("Plus and minus zoom."), label: document.querySelector("#work .echart").getAttribute("aria-label").includes("plus and minus") })));
+        hint: document.querySelector("#work .chart-head .hint").textContent.includes("plus and minus to zoom."), label: document.querySelector("#work .echart").getAttribute("aria-label").includes("plus and minus") })));
       await page.done();
     }
     const [a, b] = got;
-    line("the slider shows from 14 bars and not at 13, with the zoom words in the hint and the label only then", a.handles === 2 && a.h === 244 && a.hint && a.label && b.handles === 0 && b.h === 216 && !b.hint && !b.label,
-      got.map((x, i) => `${14 - i} bars: ${x.handles} handles, box ${x.h}px, zoom words in the hint ${x.hint}, in the label ${x.label}`).join("; "));
+    line("the slider shows from 14 bars and not at 13, with the zoom words in chart help and the label only then", a.handles === 2 && a.h === 244 && a.hint && a.label && b.handles === 0 && b.h === 216 && !b.hint && !b.label,
+      got.map((x, i) => `${14 - i} bars: ${x.handles} handles, box ${x.h}px, zoom words in chart help ${x.hint}, in the label ${x.label}`).join("; "));
   }
 
   // An idle day: neither a click nor Enter selects it, and the reading stays.
@@ -411,9 +412,9 @@ export async function activity(h) {
       await c.theme(page, "light");
       const g = await ev(page, () => window.chartfit.grid());
       const ds = await until(() => ev(page, () => window.chartfit.dots()), x => x.length >= 2);
-      const [surface, ink] = forced ? [await probe(page, "Canvas"), await probe(page, "CanvasText")] : [await probe(page, "var(--surface-1)"), await probe(page, "var(--critical)")];
+      const [surface, ink] = forced ? [await probe(page, "Canvas"), await probe(page, "CanvasText")] : [await probe(page, "var(--surface-1)"), await probe(page, "var(--text-secondary)")];
       const hollow = dotAt(ds, g, H0), solid = dotAt(ds, g, S);
-      const what = forced ? "forced colors: a hollow dot is Canvas in a CanvasText ring, a solid one CanvasText" : "light: a hollow dot for a day of few calls, a surface centre in a --critical ring; a solid one in --critical where no line reaches";
+      const what = forced ? "forced colors: a hollow dot is Canvas in a CanvasText ring, a solid one CanvasText" : "light: a hollow dot for a day of few calls, a surface centre in a --text-secondary ring; a solid one in --text-secondary where no line reaches";
       line(what, hollow?.fill === surface && hollow.stroke === ink && solid?.fill === ink,
         `hollow ${hollow ? `rgb(${hollow.fill}) in rgb(${hollow.stroke})` : "missing"}, solid ${solid ? `rgb(${solid.fill})` : "missing"}; want rgb(${surface}) in rgb(${ink}); ${ds.length} dots`);
       if (!forced) {

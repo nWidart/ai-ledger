@@ -29,15 +29,22 @@ export function TipStrip({ tips, onSessions }: { tips: Tip[]; onSessions: (id: T
   // hides it), its details close with it, so they never stay open with no toggle to close them.
   const cur = shown.find(t => t.id === open) ?? null;
   if (open != null && !cur) setOpen(null);
+  const first = tips[0];
   return (
     <section className="tips" id="tips" aria-labelledby="tipsTitle">
+      {first && !cur && <div className="tip-priority">
+        <div><strong>{first.title}</strong><p className="advice"><Code text={first.advice} /></p></div>
+        {first.matched > 0 && <button type="button" className="linkish" onClick={() => onSessions(first.id)}>
+          Review {plural(first.matched, "session")} <span aria-hidden="true">→</span>
+        </button>}
+      </div>}
       <h2 id="tipsTitle">Tips</h2>
       <HowMeasured what="tips" docs="reference/glossary#context">From fixed rules over this view's figures: thresholds are set in the app, and nothing is learned or generated. Most severe first.</HowMeasured>
       {tips.length ? <ul className="tip-strip">
         {shown.map(t => <li key={t.id} className={`tip-item ${t.severity}`}>
-          <button type="button" className="tip-btn" aria-expanded={open === t.id} aria-controls={open === t.id ? "tip-detail" : undefined} data-tip={t.id}
+          <button type="button" className="tip-btn" aria-label={`${SEV_WORD[t.severity]}: ${TIP_KICKERS[t.id]} · ${t.title}`} aria-expanded={open === t.id} aria-controls={open === t.id ? "tip-detail" : undefined} data-tip={t.id}
             onClick={() => setOpen(open === t.id ? null : t.id)}>
-            <span className="mk" aria-hidden="true">{SEV_MARK[t.severity]}</span><span className="sr">{SEV_WORD[t.severity]}:</span>{" "}{t.title}
+            <span className="mk" aria-hidden="true">{SEV_MARK[t.severity]}</span><span className="sr">{SEV_WORD[t.severity]}:</span>{" "}{TIP_KICKERS[t.id]}
           </button>
         </li>)}
         {more > 0 && <li><button type="button" className="linkish tip-more" aria-expanded={all}
@@ -45,6 +52,7 @@ export function TipStrip({ tips, onSessions }: { tips: Tip[]; onSessions: (id: T
       </ul> : <p className="empty">Nothing stands out in this view.</p>}
       {cur && <div className={`tip-detail ${cur.severity}`} id="tip-detail" role="region" aria-label={cur.title}>
         <div className="tip-k">{TIP_KICKERS[cur.id] ?? "Tip"} · {SEV_WORD[cur.severity]}</div>
+        <strong>{cur.title}</strong>
         <dl className="evidence">{cur.evidence.map(e => <div key={e.label}><dt>{e.label}</dt><dd>{e.value}</dd></div>)}</dl>
         <p className="advice"><Code text={cur.advice} /></p>
         {cur.matched > 0 && <button type="button" className="linkish" onClick={() => onSessions(cur.id)}>{plural(cur.matched, "matching session")}</button>}

@@ -8,7 +8,24 @@ and versions follow [Semantic Versioning](https://semver.org/).
 ### Added
 
 - Errors can copy a prompt for a coding agent to apply one instruction line. Both Errors and Project can group all open fixes for a project into one prompt.
+- Cost now explains the headline change with ranked project increases and decreases, unpriced requests and links to sessions in both periods. The daily chart starts with a single total, and the monthly projection names the agents it covers.
+- **Since your last visit** is an optional local briefing with links to waiting sessions, repeated failures, limit alerts and significant changes in estimated 24-hour cost. Turn it on in the status beside **Refresh**.
+- Errors highlights the open fix costing the most retry time and links to its incidents. **Did the fix help?** compares equal periods around each recorded fix, flags small samples and links to incidents on either side. **Break down by type** switches the chart from totals to colored type layers.
+- Activity breaks down the change in commits by project. Errors shows how much each type moved the error rate, with failure counts and call volumes for both periods.
 - Prices for OpenAI `gpt-6.3-astra`, so Codex sessions on that model show an estimated cost.
+
+### Fixed
+
+- Activity, Judgments and the session sheet now use the same context window as Context. Sessions that recorded their own window could be missing from the near-limit list.
+- Activity and the shell tool sheet now count every test or build run with a known outcome, even without an end time. Passed and failed runs add up to the total.
+
+### Changed
+
+- The filter bar keeps the time range visible on phones and puts **Project overview** beside the picker. Compare activity periods under the project name. Context now leads with advice and a link to the affected sessions, with shorter tabs on phones.
+- Activity leads with the work trend and an optional **By project** breakdown. One finding appears below the chart, with the others a tap away. **Open in Errors** sits under each session in Loops and tests.
+- Judgments separates Claude Code model outcomes from coverage of stored transcripts and counts judgments without a transcript explicitly.
+- Live shows how many sessions are waiting for you in Stream, Wall and Tree. On phones, Stream puts the latest matching event below an expandable session status row.
+- Limits shows the type and age of the account-wide usage reading beside each forecast, and pairs the remaining allowance with the time to reset.
 
 ## [0.10.0] - 2026-11-29
 

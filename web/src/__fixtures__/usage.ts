@@ -499,6 +499,7 @@ export default {
   "requests": 1,
   "sessions": 1,
   "sub_tokens": 0,
+  "commit_projects": [],
   "prompts": 1,
   "interrupted": 0,
   "active_days": 1,
@@ -533,14 +534,41 @@ export default {
    "cost": 15.8,
    "prev_cost": 0,
    "delta": 15.8,
-   "new": true
+   "new": true,
+   "current": {
+    "unpriced": 1,
+    "sessions": [
+     {
+      "session_id": "s1",
+      "cost": 15.8,
+      "title": null
+     },
+     {
+      "session_id": "s2",
+      "cost": null,
+      "title": null
+     }
+    ]
+   },
+   "prior": null
   },
   {
    "project": "bar",
    "cost": 0,
    "prev_cost": 0.00026,
    "delta": -0.00026,
-   "new": false
+   "new": false,
+   "current": null,
+   "prior": {
+    "unpriced": 0,
+    "sessions": [
+     {
+      "session_id": "s3",
+      "cost": 0.00026,
+      "title": null
+     }
+    ]
+   }
   }
  ],
  "run_rate": {

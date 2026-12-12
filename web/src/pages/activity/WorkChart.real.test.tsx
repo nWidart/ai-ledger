@@ -39,16 +39,16 @@ const plot = () => document.querySelector<HTMLElement>("#work .echart-plot")!;
 const group = () => screen.getByRole("group", { name: /per day/ });
 const paths = () => [...plot().querySelectorAll("svg path")];
 
-const filled = (token: string) => paths().filter(p => tokenOf(p.getAttribute("fill")) === token);
+const plainBars = () => paths().filter(p => tokenOf(p.getAttribute("fill")) === "var(--text-secondary)" && !p.hasAttribute("stroke"));
 /** The bars' segments, as the project each one is drawn in, with its box. */
 const segments = () => paths().flatMap(p => {
   const t = tokenOf(p.getAttribute("fill"));
   return t && COLORS.includes(t) ? [{ token: t, ...box(p.getAttribute("d")!) }] : [];
 });
 const by = (fill: string, stroke: string) => paths().filter(p => tokenOf(p.getAttribute("fill")) === fill && tokenOf(p.getAttribute("stroke")) === stroke);
-const rateLine = () => paths().filter(p => p.getAttribute("fill") === "none" && tokenOf(p.getAttribute("stroke")) === "var(--critical)");
-const solid = () => by("var(--critical)", "var(--surface-1)");
-const hollow = () => by("var(--surface-1)", "var(--critical)");
+const rateLine = () => paths().filter(p => p.getAttribute("fill") === "none" && tokenOf(p.getAttribute("stroke")) === "var(--text-secondary)");
+const solid = () => by("var(--text-secondary)", "var(--surface-1)");
+const hollow = () => by("var(--surface-1)", "var(--text-secondary)");
 /** The reading band: the cursor ink (the text color) at 6%, written as the color and a fill opacity, with no frame. */
 const band = () => paths().filter(p => tokenOf(p.getAttribute("fill")) === "var(--text-primary)" && p.getAttribute("fill-opacity") === "0.06");
 /** The selection's mark: the accent at 16%, in an accent frame. */
@@ -65,7 +65,9 @@ afterEach(() => setOrder([]));
 it("draws both tracks, one band over them, the selection apart from it, a zoom of both, redraws with no stale path, and unmount removes the svg", async () => {
   expect(new Set(COLORS).size).toBe(3);
   const { rerender, unmount } = renderApp(panel(d));
+  await waitFor(() => expect(plainBars()).toHaveLength(20));
   // The bars: 20 days of three projects, in the projects' colors; the rate line and its two dots on the track below.
+  fireEvent.click(screen.getByRole("button", { name: "By project" }));
   await waitFor(() => expect(segments()).toHaveLength(60));
   expect(new Set(segments().map(s => s.token))).toEqual(new Set(COLORS));
   expect(rateLine()).toHaveLength(1);
@@ -107,9 +109,9 @@ it("draws both tracks, one band over them, the selection apart from it, a zoom o
   expect(Math.abs(under[0]!.cx - dotX)).toBeLessThanOrEqual(.5);
   expect(selection()).toHaveLength(0);
 
-  // Prompts are foo's alone: plain bars in the first series color, with no project's path left, every day shown again.
+  // Prompts are foo's alone: plain bars in the same ink as the rate, with no project's path left, every day shown again.
   rerender(panel(d, "prompts"));
-  await waitFor(() => expect(filled("var(--series-1)")).toHaveLength(20));
+  await waitFor(() => expect(plainBars()).toHaveLength(20));
   expect(segments()).toHaveLength(0);
 
   // A payload without tool calls: no rate track, no dot.
@@ -117,7 +119,7 @@ it("draws both tracks, one band over them, the selection apart from it, a zoom o
   await waitFor(() => expect(rateLine()).toHaveLength(0));
   expect(hollow()).toHaveLength(0);
   expect(solid()).toHaveLength(0);
-  expect(filled("var(--series-1)")).toHaveLength(20);
+  expect(plainBars()).toHaveLength(20);
 
   const drawing = plot();
   expect(drawing.querySelector("svg")).not.toBeNull();
@@ -131,6 +133,7 @@ it("draws both tracks, one band over them, the selection apart from it, a zoom o
 it("draws a dot on a rate point whose neighbour the zoom leaves out, over its bar, at either edge of the window", async () => {
   const pair = rows.map((r, i) => ({ ...r, ...(i === 11 || i === 12 ? { calls: 100, failed_calls: 3 } : { calls: 0, failed_calls: 0 }) }));
   const { unmount } = renderApp(panel({ ...d, work: pair }));
+  fireEvent.click(screen.getByRole("button", { name: "By project" }));
   await waitFor(() => expect(segments()).toHaveLength(60));
   expect(rateLine()).toHaveLength(1);
   expect(solid()).toHaveLength(0);
@@ -149,6 +152,7 @@ it("draws a dot on a rate point whose neighbour the zoom leaves out, over its ba
 // fake runtime has one grid and cannot tell the tracks apart, so this is real ECharts' to show.
 it("reads the day under the pointer over the bars, the gap between the tracks and the rate track, and nothing under them", async () => {
   const { unmount } = renderApp(panel(d));
+  fireEvent.click(screen.getByRole("button", { name: "By project" }));
   await waitFor(() => expect(segments()).toHaveLength(60));
   const root = plot().firstElementChild!, tip = () => screen.queryByRole("tooltip");
   // Day 4's middle: the plot's 732px from x 52, in 20 bands. The bars run 20 to 140, the gap to 156, the rate track to 192.
@@ -172,6 +176,7 @@ it("reads the day under the pointer over the bars, the gap between the tracks an
 // The bars are on a track's axis, which the pointer never reads, so no highlight reaches them.
 it("keeps the selection's colors on the selected day while it is read", async () => {
   const { unmount } = renderApp(panel(d));
+  fireEvent.click(screen.getByRole("button", { name: "By project" }));
   await waitFor(() => expect(segments()).toHaveLength(60));
   expect(selection()).toHaveLength(1);
   act(() => group().focus());
@@ -207,7 +212,7 @@ describe("by week in a narrow box", () => {
   ])("keeps the frame's axis on the tracks' axes: $n weeks, $width px, at $fontSize", async ({ n, width, fontSize }) => {
     sized(width, fontSize);
     const { unmount } = renderApp(<WorkPanel d={weeks(n)} metric="commits" onMetric={() => {}} selected={NEWEST} onPick={() => {}} onClear={() => {}} />);
-    await waitFor(() => expect(filled("var(--series-1)")).toHaveLength(n));
+    await waitFor(() => expect(plainBars()).toHaveLength(n));
     const chart = getInstanceByDom(plot())!;
     expect(chart.getWidth()).toBe(width);
     for (const i of [0, n - 1]) {
@@ -215,7 +220,7 @@ describe("by week in a narrow box", () => {
       expect(Math.max(...xs) - Math.min(...xs), `point ${i} on x axes 0, 1, 2: ${xs.join(", ")}`).toBeLessThanOrEqual(.5);
     }
     // What the user sees: the newest week's frame around its bar, and its label, which ends inside the box.
-    const newest = filled("var(--series-1)").map(p => box(p.getAttribute("d")!)).reduce((a, b) => (b.cx > a.cx ? b : a));
+    const newest = plainBars().map(p => box(p.getAttribute("d")!)).reduce((a, b) => (b.cx > a.cx ? b : a));
     expect(Math.abs(box(selection()[0]!.getAttribute("d")!).cx - newest.cx)).toBeLessThanOrEqual(.5);
     const label = [...plot().querySelectorAll("svg text")].find(t => t.textContent === "Week of Nov 16")!;
     expect(label.getAttribute("text-anchor")).toBe("end");
@@ -235,7 +240,7 @@ describe("by week in a narrow box", () => {
     data.work = data.work.map((r, i) => ({ ...r, commits: i === peak ? 9 : 3 }));
     data.daily_work = data.work;
     const { unmount } = renderApp(<WorkPanel d={data} metric="commits" onMetric={() => {}} selected={null} onPick={() => {}} onClear={() => {}} />);
-    await waitFor(() => expect(filled("var(--series-1)")).toHaveLength(11));
+    await waitFor(() => expect(plainBars()).toHaveLength(11));
     const text = [...plot().querySelectorAll("svg text")].find(t => t.textContent?.startsWith("Peak "))!;
     expect(text.textContent).toMatch(/^Peak 9 commits · Week of /);
     const x = textX(text);
@@ -245,7 +250,7 @@ describe("by week in a narrow box", () => {
     expect(left, `left end, plot from ${layout.left}px`).toBeGreaterThanOrEqual(layout.left);
     expect(left + w, `right end, plot to ${343 - layout.right}px`).toBeLessThanOrEqual(343 - layout.right);
     // Over its bar or beside it: the peak bar's middle is under the label.
-    const bar = filled("var(--series-1)").map(p => box(p.getAttribute("d")!)).sort((a, b) => a.top - b.top)[0]!;
+    const bar = plainBars().map(p => box(p.getAttribute("d")!)).sort((a, b) => a.top - b.top)[0]!;
     expect(bar.cx).toBeGreaterThanOrEqual(left);
     expect(bar.cx).toBeLessThanOrEqual(left + w);
     unmount();

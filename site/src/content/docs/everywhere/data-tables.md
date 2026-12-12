@@ -20,7 +20,7 @@ Under some charts, a **Show data table** button opens the chart's figures as a t
 
 | Page | Chart | Table rows |
 | --- | --- | --- |
-| Activity | Work chart | One row per day or week: the chosen measure by project (with Other), its total, and errors per 100 tool calls. |
+| Activity | Work chart | Each day or week shows the total and errors per 100 tool calls. **By project** adds the project columns, including Other when needed. |
 | Cost | Cost and tokens chart | One row per day: one column for each series in the current stacking (Project, Model or Agent, with Other) and the day's total. |
 | Context | Growth chart | One row per turn: the median context, its 25th and 75th percentile, its sessions, and the median of each project drawn. |
 | Context | Median starting context per week | One row per week: its start, the median tokens and the sessions. |

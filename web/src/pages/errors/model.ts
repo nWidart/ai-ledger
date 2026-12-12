@@ -11,7 +11,7 @@ import { viewLink } from "./view";
 export const NOISE = new Set(["infra", "user_denied"]); // always noise; the types the user muted join them (Model.muted)
 export const CATCH_ALL = new Set(["other", "exit_other", "mcp"]); // the types no specific rule matched
 export const TOPN = 5;
-export const MIN_AFTER_CALLS = 200; // calls since a fix before its rate counts as lower or higher
+const FIX_DAYS = 14;
 export const MIN_CMP_CALLS = 200; // tool calls each side of a change needs before the change shows
 export const MIN_PCT_ERRORS = 5; // fewer errors than this on either side: a type's change shows as counts, not a percent
 export const GAP_FOLD = 8; // a stretch of this many chart buckets or more without a call folds into one
@@ -212,6 +212,7 @@ export function settle(m: Model, v: View): View {
 
 // ---------- briefing and vitals ----------
 export interface Summary {
+  comparison: Compare;
   totalCalls: number; n: number; r: number | null; r0: number | null; r1: number | null; d: number | null; cmp: string;
   why: string | null; top: string | undefined; vt: ViewTypes; nFix: number; withFix: number; inc: IncSummary; uncat: Uncat;
 }
@@ -219,7 +220,7 @@ export function summary(m: Model, v: View, f: Filtered, fixes: Fixes): Summary {
   const totalCalls = sumCalls(v, f.calls), n = f.errs.length, r = rate(n, totalCalls), vt = viewTypes(m, v, f);
   const x = compare(m, v, f), r0 = x.why ? null : rate(x.a.e, x.a.c), r1 = x.why ? null : rate(x.b.e, x.b.c);
   const d = r0 && r1 != null ? (r1 - r0) / r0 * 100 : null;
-  return { totalCalls, n, r, r0, r1, d, cmp: x.cmp, why: x.why, top: vt.top[0], vt, nFix: Object.keys(fixes).length,
+  return { comparison: x, totalCalls, n, r, r0, r1, d, cmp: x.cmp, why: x.why, top: vt.top[0], vt, nFix: Object.keys(fixes).length,
     withFix: Object.keys(vt.counts).filter(c => hasOpenFix(m, fixes, c)).length, inc: incSummary(m, f.errs), uncat: uncategorized(f.errs) };
 }
 export interface Uncat { n: number; share: number; bySource: [Source, number, number][] }
@@ -401,29 +402,38 @@ export function whereToStart(m: Model, v: View, f: Filtered, fixes: Fixes) {
   }).filter(r => r.d > 10 && r.e2 >= MIN_PCT_ERRORS).sort((a, b) => b.r2 - b.r1 - (a.r2 - a.r1) || b.e2 - a.e2).slice(0, 4);
   return { open, rules: ranked.map(r => m.cats[r.cid]!), rising, cmp: x.cmp, why: x.why };
 }
-export interface Side { name: string; e: number; c: number; r: number | null; empty: string }
-export interface BeforeAfter { sides: [Side, Side]; need: number; enough: boolean; verdict: [string, string] }
-/** The rate before and since a fix. All time on purpose, so the comparison doesn't shift with the range; project, source and
- *  subagent filters still apply. The verdict waits for enough calls since the fix that the old rate would have produced 5 errors (and at
- *  least MIN_AFTER_CALLS), so a quiet day or two can't read as a win. */
-export function beforeAfter(m: Model, v: View, cat: string, fixDay: Day): BeforeAfter {
-  const all = m.errors.filter(e => e.c === cat && inScope(v, e.p, e.src) && (v.sub || !e.sub));
-  const scoped = m.data.calls.filter(callIn(v));
-  const from = scoped.reduce((s, x) => (!s || x[0] < s ? x[0] : s), "");
-  const side = (name: string, a: Day, b: Day, empty: string): Side => {
-    const e = all.filter(x => x.d >= a && x.d < b).length, c = sumCalls(v, scoped.filter(x => x[0] >= a && x[0] < b));
-    return { name, e, c, r: rate(e, c), empty };
+/** Only complete calendar days. Neither the marker's time of day nor today's eventual volume is known.
+ *  Work across the full history in scope, even for an old fix outside the chart or a hidden type. */
+export function beforeAfter(m: Model, v: View, cat: string, fixDay: Day) {
+  const calls = m.data.calls.filter(callIn(v));
+  const first = calls.reduce((d, row) => nCalls(v, row) && row[0] < d ? row[0] : d, m.lastDay);
+  const mark = +toDate(fixDay), offset = (days: number) => iso(new Date(mark + days * DAY));
+  const days = Math.max(0, Math.min(FIX_DAYS, (mark - +toDate(first)) / DAY, (+toDate(m.lastDay) - mark) / DAY - 1));
+  const errors = m.errors.filter(e => e.c === cat && inScope(v, e.p, e.src) && (v.sub || !e.sub));
+  const side = (name: string, start: number, end: number) => {
+    const from = offset(start), to = offset(end);
+    const errs = errors.filter(e => {
+      const day = e.start_day === undefined ? e.d : e.start_day;
+      return day != null && day >= from && day <= to;
+    });
+    const c = sumCalls(v, calls.filter(row => row[0] >= from && row[0] <= to));
+    const groups = incidentsOf(m, errs).sort(byWeight);
+    const repeated = groups.filter(g => g.errs.length > 1).length;
+    const lost = timeLost(m, errs, groups)[cat] ?? 0;
+    return { name, from, to, e: errs.length, c, r: rate(errs.length, c), groups, repeated, lost };
   };
-  const prev = iso(new Date(+toDate(fixDay) - DAY)), day = (d: Day) => yearLabel(m, d);
-  const b4 = side(`Before fix${from && from <= prev ? ` · ${day(from)} – ${day(prev)}` : ""}`, "0000", fixDay, "No calls");
-  const af = side(`Since ${day(fixDay)}`, fixDay, "9999", "No calls yet");
-  const need = Math.ceil(Math.max(MIN_AFTER_CALLS, b4.r ? 5 / (b4.r / 100) : 0));
-  const enough = b4.r != null && af.r != null && af.c >= need;
-  // No calls before the fix: nothing to compare with, however many come after.
-  const verdict: [string, string] = b4.r == null ? ["No calls before this date", "warn"] : !enough ? ["Not enough calls yet", "warn"]
-    : af.r! < b4.r! ? ["Rate lower", "ok"] : af.r! > b4.r! ? ["Rate higher", "bad"] : ["Rate unchanged", "warn"];
-  return { sides: [b4, af], need, enough, verdict };
+  const before = side("Before", -days, -1), after = side("After", 1, days);
+  const need = Math.max(MIN_CMP_CALLS, before.e ? Math.ceil(MIN_PCT_ERRORS * before.c / before.e) : 0);
+  const why = first >= fixDay ? "No call history before this marker."
+    : !days ? "No complete day after this marker yet."
+    : before.c < MIN_CMP_CALLS ? `Need at least ${fmt(MIN_CMP_CALLS)} calls before the fix.`
+    : before.e < MIN_PCT_ERRORS ? `Need at least ${MIN_PCT_ERRORS} errors before the fix.`
+    : after.c < need ? `Need at least ${fmt(need)} calls after the fix.` : null;
+  const verdict: [string, string] = why ? ["Insufficient data", "warn"]
+    : after.r! < before.r! ? ["Rate lower", "ok"] : after.r! > before.r! ? ["Rate higher", "bad"] : ["Rate unchanged", "warn"];
+  return { days, before, after, why, verdict };
 }
+
 /** Where a type happens, by a key of its errors (project, tool, agent): the top five and the rest. keep: a row that shows even
  *  outside the top five (the selected tool), listed after them; folded counts the rows left in the rest. */
 export function breakdown(base: readonly Err[], key: (e: Err) => string, keep?: string | null) {

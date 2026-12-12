@@ -1,5 +1,5 @@
-import { useEffect, useLayoutEffect, useRef, useState, type ComponentType } from "react";
-import { viewOf, type LiveListSession, type LiveState } from "../../api";
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type ComponentType } from "react";
+import { viewOf, type LiveListSession, type LiveSession, type LiveState } from "../../api";
 import { SOURCE_LABELS } from "../../components/Filters";
 import { useScopeProjects } from "../../components/ScopeBar";
 import { ProjectName } from "../../components/ProjectDot";
@@ -9,7 +9,7 @@ import { useSearchOf, useView, type SearchPatch } from "../../url";
 import { DocsLink } from "../../components/DocsLink";
 import { PageSkeleton } from "../../components/PageSkeleton";
 import { ApiError } from "../../useApi";
-import { NEAR_FULL, Strip } from "./Strip";
+import { NEAR_FULL, StateTag, Strip } from "./Strip";
 import { groupSessions, needsYou, NO_FILTERS, stateNow, type LaneChoices, type Reveal } from "./live";
 import { Stream } from "./Stream";
 import { useLive, useNow } from "./useLive";
@@ -29,9 +29,17 @@ const COUNT = /^\(\d+\) /;
 /** The Tree's layouts, by the URL's layout value: each draws one state group of the tree model. */
 const LAYOUTS: Record<"outline" | "org", ComponentType<TreeViewProps>> = { outline: Outline, org: OrgChart };
 
+const PHONE = "(max-width: 45em)";
+const watchPhone = (change: () => void) => {
+  const media = matchMedia(PHONE);
+  media.addEventListener("change", change);
+  return () => media.removeEventListener("change", change);
+};
+
 /** Live (/live): the sessions active in the last 10 minutes, followed from the agent's side as their lines arrive. */
 export function LivePage() {
   const [h, setSearch] = useView();
+  const phone = useSyncExternalStore(watchPhone, () => matchMedia(PHONE).matches);
   const search = useSearchOf(validateSearch);
   const view = viewOf(h), mode = search.view ?? "stream", layout = search.layout ?? "outline";
   // The layout belongs to the Tree: every write of the page outside it drops the key, one the URL holds in vain too.
@@ -175,7 +183,10 @@ export function LivePage() {
   return (
     <main id="content" className={"wrap pg-live" + (paused ? " paused" : "")} aria-busy={bare || undefined}>
       <div className="top">
-        <h1 id="lede" tabIndex={-1}>Live</h1>
+        <div className="live-heading">
+          <h1 id="lede" tabIndex={-1}>Live</h1>
+          {need > 0 && <span className="waiting-count">{need} waiting for you</span>}
+        </div>
         <div className="seg" role="group" aria-label="View">
           <button type="button" aria-pressed={mode === "stream"} onClick={() => set({ view: null })}>Stream</button>
           <button type="button" aria-pressed={mode === "wall"} onClick={() => set({ view: "wall" })}>Wall</button>
@@ -188,9 +199,11 @@ export function LivePage() {
         </div>}
         <span className="spacer" />
         <p className={"conn" + (conn === "reconnecting" ? " lost" : "")} role="status" aria-live="polite">{status}</p>
-        {mode === "stream" && <label className="chk"><input type="checkbox" checked={follow} onChange={e => setFollow(e.target.checked)} /> Follow</label>}
-        {mode === "stream" && <label className={"chk ft" + (text ? " on" : "")}><input ref={fullText} type="checkbox" checked={text} onChange={e => { setText(e.target.checked); setWarned(false); }} /> Full text</label>}
-        <button type="button" onClick={() => setPaused(p => !p)} aria-pressed={paused}>{paused ? "Resume" : "Pause"}</button>
+        <div className="live-controls">
+          {mode === "stream" && <label className="chk"><input type="checkbox" checked={follow} onChange={e => setFollow(e.target.checked)} /> Follow</label>}
+          {mode === "stream" && <label className={"chk ft" + (text ? " on" : "")}><input ref={fullText} type="checkbox" checked={text} onChange={e => { setText(e.target.checked); setWarned(false); }} /> Full text</label>}
+          <button type="button" onClick={() => setPaused(p => !p)} aria-pressed={paused}>{paused ? "Resume" : "Pause"}</button>
+        </div>
         {full && !warned && <FullTextWarning gone={setWarned} dismiss={() => { setWarned(true); fullText.current?.focus(); }} />}
       </div>
       {error && <div className="banner" role="alert"><b>Could not load.</b> {error.message}{" "}<DocsLink docs="reference/troubleshooting">Troubleshooting</DocsLink></div>}
@@ -199,7 +212,7 @@ export function LivePage() {
       {/* The Wall shows no stream session: one left in the URL from the Stream view does not hide the empty state. */}
       {list && !sessions.length && (mode === "wall" ? !pins.length : mode === "tree" || !h.session) && <Empty newest={list.newest} href={sheetHref} />}
       {/* The Outline's groups sit in one card; the Org chart's are cards of their own. */}
-      {mode === "tree" && tree.length > 0 && <section className={"trees" + (layout === "outline" ? " panel" : "")} aria-label="Active sessions">{tree.map(g => <div key={g.id} className="group">
+      {mode === "tree" && tree.length > 0 && <section className={"trees" + (layout === "outline" ? " panel" : "")} aria-label="Active sessions">{tree.map(g => <div key={g.id} className="group" data-group={g.id}>
         <h2 id={`tree-${g.id}`}>{g.label} · {g.roots.length}</h2>
         {/* Keyed by layout: a switch draws the group anew, with the folds the page keeps. */}
         <Layout key={layout} roots={g.roots} labelledBy={`tree-${g.id}`} folds={folds} toggle={n => setFolds(f => flip(f, n))} select={select}
@@ -214,7 +227,7 @@ export function LivePage() {
       {mode === "stream" && (sessions.length > 0 || h.session) && <div className="grid">
         <section className="panel rail" aria-label="Active sessions">
           <h2>Active · last 10 min</h2>
-          {groupSessions(sessions, now).map(g => <div key={g.id} className="group">
+          {groupSessions(sessions, now).map(g => <div key={g.id} className="group" data-group={g.id}>
             <h3>{g.label} · {g.sessions.length}</h3>
             <ul>{g.sessions.map(entry)}</ul>
           </div>)}
@@ -223,17 +236,8 @@ export function LivePage() {
         </section>
         <section className="panel main" aria-label="Session" tabIndex={-1}>
           {shown ? <>
-            <div className="stream-head">
-              {/* The session's heading: its title, else its project. */}
-              {shown.title ? <><h2 className="stream-title" title={shown.title} tabIndex={-1}>{shown.title}</h2>
-                <ProjectName project={shown.project}><b>{shown.project ?? "(unknown)"}</b></ProjectName></>
-                : <h2 className="stream-proj" tabIndex={-1}><ProjectName project={shown.project}><b>{shown.project ?? "(unknown)"}</b></ProjectName></h2>}
-              {shown.branch && <code className="chip">{shown.branch}</code>}<span className="chip">{SOURCE_LABELS[shown.source]}</span>
-              {shown.model && <span className="chip">{shown.model}</span>}
-              <a href={sheetHref(shown.session_id)} {...sessionLink(shown.session_id)}>Session sheet</a>
-            </div>
-            <Strip s={shown} st={stateNow(shown.state, now)} now={now} />
-            <Stream key={shown.session_id} s={shown} now={now} text={full} follow={follow} setFollow={setFollow} filters={filters} setFilters={setFilters}
+            <StreamHead key={shown.session_id} s={shown} now={now} phone={phone} sheet={sheetHref(shown.session_id)} />
+            <Stream key={"log:" + shown.session_id} preview={phone} s={shown} now={now} text={full} follow={follow} setFollow={setFollow} filters={filters} setFilters={setFilters}
               choices={choices} setChoices={setChoices} sheet={sheetHref(shown.session_id)}
               reveal={reveal?.session === shown.session_id && sessionAt >= reveal.at ? reveal : null} revealed={revealed} />
           </> : missing ? <p className="muted loading">Session not found. It may be from another store, or its id is mistyped.{" "}
@@ -244,6 +248,41 @@ export function LivePage() {
       </div>}
     </main>
   );
+}
+
+/** A new selection starts closed on phones. Only the header changes on expansion or resize,
+ *  so the event log keeps its scroll position, tool details and Follow setting. */
+function StreamHead({ s, now, phone, sheet }: { s: LiveSession; now: number; phone: boolean; sheet: string }) {
+  const [open, setOpen] = useState(false);
+  const st = stateNow(s.state, now), expanded = !phone || open;
+  const project = <ProjectName project={s.project}><b>{s.project ?? "(unknown)"}</b></ProjectName>;
+  return <>
+    <div className="stream-head">
+      {phone ? <h2 className="status-heading" tabIndex={-1}>
+        <button type="button" className="status-toggle" aria-expanded={open} aria-controls="session-info" onClick={() => setOpen(!open)}>
+          <span className="sr">Session status for</span>{" "}<span className="status-name">{nameOf(s)}</span>{" "}
+          <StateTag st={st} now={now} quiet /><span aria-hidden="true">{open ? "▴" : "▾"}</span>
+        </button>
+      </h2> : s.title ? <h2 className="stream-title" title={s.title} tabIndex={-1}>{s.title}</h2>
+        : <h2 className="stream-proj" tabIndex={-1}>{project}</h2>}
+      {!phone && s.title && project}
+      {!phone && <SessionBadges s={s} />}
+      <a href={sheet} {...sessionLink(s.session_id)}>Session sheet</a>
+    </div>
+    <div id="session-info" hidden={!expanded}>
+      {phone && <div className="session-meta">
+        {s.title && <b>{s.title}</b>}{project}<SessionBadges s={s} />
+      </div>}
+      {expanded && <Strip s={s} st={st} now={now} />}
+    </div>
+  </>;
+}
+
+function SessionBadges({ s }: { s: LiveSession }) {
+  return <>
+    {s.branch && <code className="chip">{s.branch}</code>}<span className="chip">{SOURCE_LABELS[s.source]}</span>
+    {s.model && <span className="chip">{s.model}</span>}
+  </>;
 }
 
 /** How long the Full text warning shows while it is neither hovered nor holds the focus. */

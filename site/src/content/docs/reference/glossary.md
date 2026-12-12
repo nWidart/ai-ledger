@@ -57,15 +57,15 @@ See [Activity](/ai-ledger/pages/activity/).
 | Figure | Meaning | Where | Playbook |
 | --- | --- | --- | --- |
 | Commits, prompts, sessions, active days | Counts over the view, with the change against the previous period. | Heading (commits, prompts); **Sessions** tile (sessions, active days) | [Weekly review](/ai-ledger/improve/weekly-review/) |
-| Turns per prompt, tool calls per prompt | Main-thread requests, and main-thread tool calls, per prompt. | The line under the heading | [Babysit agents less](/ai-ledger/improve/babysit-less/) |
-| N things to look at | How many of the four lines below show. | **Needs attention** | [Weekly review](/ai-ledger/improve/weekly-review/) |
-| N error loops | Error loops in the view. Marks the card **● Act**. | **Needs attention** | [Kill repeated tool failures](/ai-ledger/improve/tool-failures/) |
-| N sessions reached 80%+ of the context window | Sessions whose peak context was near the limit. | **Needs attention** | [Keep context lean](/ai-ledger/improve/lean-context/) |
-| N tools fail over 10% of calls | Tools that failed more than 10% of at least 20 calls. | **Needs attention** | [Kill repeated tool failures](/ai-ledger/improve/tool-failures/) |
-| N failed test runs of M | Failed test runs out of all test runs. | **Needs attention** | [Kill repeated tool failures](/ai-ledger/improve/tool-failures/) |
+| Turns per prompt, tool calls per prompt | Main-thread requests, and main-thread tool calls, per prompt. | Below the **Work health** tiles | [Babysit agents less](/ai-ledger/improve/babysit-less/) |
+| N more findings | Additional findings beyond the one highlighted. Select this to see them. | **Needs attention** | [Weekly review](/ai-ledger/improve/weekly-review/) |
+| N error loops | Error loops in the view. Takes priority over the other findings. | **Needs attention** | [Kill repeated tool failures](/ai-ledger/improve/tool-failures/) |
+| N sessions near the context limit | Sessions whose peak context was near the limit. | **Needs attention** | [Keep context lean](/ai-ledger/improve/lean-context/) |
+| N tools failed on over 10% of calls | Tools that failed more than 10% of at least 20 calls. | **Needs attention** | [Kill repeated tool failures](/ai-ledger/improve/tool-failures/) |
+| N failed test runs | Failures out of test and build runs with a known result. | **Needs attention** | [Kill repeated tool failures](/ai-ledger/improve/tool-failures/) |
 | Errors per 100 calls | Failed tool calls per 100 tool calls. Marked worse when it goes up. | **Work health**; **Project metrics** | [Kill repeated tool failures](/ai-ledger/improve/tool-failures/) |
-| Test runs passed | The share of test runs that passed. Marked worse when it goes down. | **Work health** | [Kill repeated tool failures](/ai-ledger/improve/tool-failures/) |
-| Prompts interrupted | The share and count of prompts that were interrupted. In Claude Code, a tool call you reject counts as an interruption. Marked worse when it goes up. | The line under the heading | [Babysit agents less](/ai-ledger/improve/babysit-less/) |
+| Test runs passed | Passes divided by passes plus failures. Marked worse when it goes down. | **Work health** | [Kill repeated tool failures](/ai-ledger/improve/tool-failures/) |
+| Prompts interrupted | The share and count of prompts that were interrupted. In Claude Code, a tool call you reject counts as an interruption. Marked worse when it goes up. | Below the **Work health** tiles | [Babysit agents less](/ai-ledger/improve/babysit-less/) |
 | Subagents | The share of tokens that came from subagents. | **Work health**; **Project metrics** | – |
 | Median session | The median active time of a session. The tile's note also gives the active time in all and, when recorded, the thinking time. | The **Sessions** tile | – |
 | Output speed | Output tokens per second of model time, over the sessions that record model time. Claude Code and Grok only, whole-session, subagents included. Its note adds the time waiting on the model and running tools, and a small line its trend. Marked worse when it goes down. | **Work health**; **Sessions** tab (**Model** and **Tok/s** columns); session sheet | – |
@@ -96,7 +96,7 @@ See [Cost](/ai-ledger/pages/cost/). Every cost is an estimate at API list prices
 | Cache hit | Cache read tokens over all prompt tokens. | **Tokens and cache**; **Project spend and change** | [Spend less for the same output](/ai-ledger/improve/spend-less/) |
 | 1h writes | The share of cache write tokens that use the 1-hour lifetime. | **Tokens and cache**; the project table's export | [Spend less for the same output](/ai-ledger/improve/spend-less/) |
 | Subagent cost | The share of estimated cost that came from subagents. | **Tokens and cache**; the project table's export | [Spend less for the same output](/ai-ledger/improve/spend-less/) |
-| Cost per day | Estimated cost per day, stacked by project, model or agent, with a 7-day average when the view has 14 days or more. | **Estimated cost per day** | [Compare Claude Code, Codex and Grok](/ai-ledger/improve/compare-sources/) |
+| Cost per day | Estimated cost per day as a total or stacked by project, model or agent, with a 7-day average when the view has 14 days or more. | **Estimated cost per day** | [Compare Claude Code, Codex and Grok](/ai-ledger/improve/compare-sources/) |
 | Tokens per day | Tokens per day by kind: Input, Output, Thinking, Cache read, Cache write 5m, Cache write 1h. The **Scale** switch shows **Volume** or **Share**; **Share** titles the chart **Token share per day**. | **Tokens per day** | – |
 | Share of spend | A project's share of the view's cost. | **Project spend and change** | [Retro on one project](/ai-ledger/improve/project-retro/) |
 | Model and effort share | The share of cost of each model and effort level; fast-mode requests form their own rows. | **Models and effort** | [Spend less for the same output](/ai-ledger/improve/spend-less/) |
@@ -162,7 +162,7 @@ See [Errors](/ai-ledger/pages/errors/). Errors counts automated sessions too.
 | Rate, Trend | A type's errors per 100 tool calls, and that rate over the range, with a tick on the day its fix was applied. | Type table | [Kill repeated tool failures](/ai-ledger/improve/tool-failures/) |
 | Open fixes | Up to four open types with a ready-made fix, most time lost first. | **Where to start** | [Kill repeated tool failures](/ai-ledger/improve/tool-failures/) |
 | Rising fastest | Up to four types whose rate rose by more than 10% of its earlier value, with at least 5 errors now. | **Where to start** | [Kill repeated tool failures](/ai-ledger/improve/tool-failures/) |
-| Before and after the fix | A type's error rate before and since the day you marked a fix, over all time. The verdict is **Rate lower**, **Rate higher** or **Rate unchanged**. It reads **Not enough calls yet** until the calls since the fix number at least 200 and enough for the old rate to have produced 5 errors. | Type detail; **Applied fixes** in **Where to start** | [Kill repeated tool failures](/ai-ledger/improve/tool-failures/) |
+| Did the fix help? | Compares the type's error rate, counts, call volume, repeated incidents and retry time across equal periods of up to 14 complete days before and after a marker. Skips the marked day and today. **Insufficient data** flags small samples. | Type detail, **Applied fixes** in **Where to start** | [Kill repeated tool failures](/ai-ledger/improve/tool-failures/) |
 | Noise | Harness errors, user rejections and the types you muted. **Hide noise and muted** leaves them out. | Type table toolbar; type detail | [Kill repeated tool failures](/ai-ledger/improve/tool-failures/) |
 
 ## Limits

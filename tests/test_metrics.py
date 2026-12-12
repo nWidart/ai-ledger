@@ -321,6 +321,25 @@ class MetricsTest(unittest.TestCase):
         cls.con.close()
         shutil.rmtree(cls.tmp)
 
+    def test_briefing_only_returns_recurring_actionable_types_and_complete_cost(self):
+        c = self.con.cursor()
+        c.begin()
+        try:
+            c.execute("UPDATE tool_calls SET category = 'tests' WHERE is_error")
+            c.execute("INSERT INTO error_marks (category, muted) VALUES ('git', true)")
+            store.insert(c, "tool_calls", ["tool_use_id", "end_ts", "is_error", "category", "error"],
+                         [(f"{cat}{i}", f"2026-11-04 10:0{i}:00", True, cat, "private")
+                          for cat in ("git", "infra", "user_denied", "other", "private") for i in (1, 2)])
+            snapshot = lambda at: metrics.briefing(c, datetime.fromisoformat(at), PRICES)
+            self.assertEqual(snapshot("2026-11-04 10:01:01")["repeated"], [])  # one failure, the rest are in the future
+            got = snapshot("2026-11-04 13:00")
+            self.assertEqual(got["repeated"], [dict(id="tests", label="Tests / build / lint failed", second_last="2026-11-04T10:07:02.000Z")])
+            self.assertAlmostEqual(got["cost_24h"], 15.8)  # includes the subagent but excludes the automated project
+            self.assertIsNone(snapshot("2026-11-05 09:01")["cost_24h"])  # one unpriced request
+            self.assertEqual(snapshot("2026-11-06 09:01")["cost_24h"], 0)  # exactly 24h old
+        finally:
+            c.rollback()
+
     def test_session_alone_matches_drill_in(self):
         self.assertEqual(metrics.session(self.con.cursor(), "s1", prices=PRICES), self.foo7["session"])
         self.assertIsNone(metrics.session(self.con.cursor(), "nope", prices=PRICES))
@@ -416,10 +435,19 @@ class MetricsTest(unittest.TestCase):
         self.assertEqual(ch[1]["cost"], 0)
         self.assertAlmostEqual(ch[1]["prev_cost"], 130 * 2 / 1e6)
         self.assertAlmostEqual(ch[1]["delta"], -130 * 2 / 1e6)
+        self.assertIsNone(ch[0]["prior"])
+        self.assertIsNone(ch[1]["current"])
+        self.assertEqual(ch[0]["current"]["unpriced"], 1)
+        self.assertEqual([s["session_id"] for s in ch[0]["current"]["sessions"]], ["s1", "s2"])
+        self.assertIsNone(ch[0]["current"]["sessions"][1]["cost"])
+        prior = ch[1]["prior"]["sessions"][0]
+        self.assertEqual((prior["session_id"], prior["cost"]), ("s3", ch[1]["prev_cost"]))
         # One day: foo's priced spend was all the day before; that day it ran only an unpriced model, so its cost and change are unknown.
         one = metrics.usage(self.con.cursor(), "", 1, prices=PRICES, today=TODAY)["changes"]
         self.assertEqual([(r["project"], r["new"], r["cost"], r["delta"]) for r in one], [("foo", False, None, None)])
         self.assertAlmostEqual(one[0]["prev_cost"], 15.8)
+        self.assertEqual([(s["session_id"], s["cost"]) for side in ("prior", "current") for s in one[0][side]["sessions"]],
+                         [("s1", one[0]["prev_cost"]), ("s2", None)])
         self.assertIsNone(self.all["changes"])
 
     def test_prompt_title(self):
@@ -632,7 +660,7 @@ class MetricsTest(unittest.TestCase):
         c = self.con.cursor()
         store.insert(c, "tool_calls", ["tool_use_id", "session_id", "tool", "start_ts", "end_ts", "is_error", "category", "subagent"], [
             ("k1", "s2", "Bash", "2026-11-05 09:01:00", "2026-11-05 09:01:05", True, "y", True),
-            ("k2", "s2", "Bash", "2026-11-05 09:02:00", "2026-11-05 09:02:05", True, "y", False),
+            ("k2", "s2", "Bash", "2026-11-04 10:00:00", "2026-11-05 09:02:05", True, "y", False),
             ("k3", "s2", "Bash", "2026-11-05 09:03:00", "2026-11-05 09:03:05", False, None, False)])
         try:
             p = metrics.errors_payload(c)
@@ -640,7 +668,8 @@ class MetricsTest(unittest.TestCase):
             # The counts agree with the error list they summarize.
             self.assertEqual(sum(r[3] for r in p["error_days"]), len(p["errors"]))
             # Calls per day and project: all of them, then the subagent ones among them.
-            self.assertEqual(p["calls"], [["2026-11-04", "foo", 10, 0, "claude"], ["2026-11-05", "foo", 3, 1, "claude"]])
+            self.assertEqual(p["calls"], [["2026-11-04", "foo", 11, 0, "claude"], ["2026-11-05", "foo", 2, 1, "claude"]])
+            self.assertEqual(next(e for e in p["errors"] if e["id"] == "k2")["start_day"], "2026-11-04")
         finally:
             c.execute("DELETE FROM tool_calls WHERE tool_use_id IN ('k1', 'k2', 'k3')")
 
@@ -830,8 +859,10 @@ class MetricsTest(unittest.TestCase):
             prev = metrics.usage(c, "", days, prices=PRICES, today=today, automated=auto)["previous"]
             then = metrics.usage(c, "", days, prices=PRICES, today=date.fromisoformat(prev["end"]), automated=auto)["totals"]
             self.assertEqual({k: prev[k] for k in keys}, {k: then[k] for k in keys}, (today, days, auto))
+            self.assertEqual(sum(r["commits"] for r in prev["commit_projects"]), then["commits"])
         # One day ending Nov 5: the day before holds s1 alone.
         prev = metrics.usage(c, "foo", 1, prices=PRICES, today=TODAY)["previous"]
+        self.assertEqual(prev["commit_projects"], [{"project": "foo", "commits": 1}])
         self.assertEqual({k: prev[k] for k in keys}, dict(
             prompts=2, commits=1, calls=10, errors=6, test_runs=2, tests_passed=1, interrupted=1, sub_tokens=1_000_000,
             median_session_seconds=540, sessions=1, requests=2, tokens=12_000_000, active_days=1, output_per_s=100.0))
@@ -1789,6 +1820,24 @@ class ToolDetailTest(unittest.TestCase):
                          dict(test_runs=10, tests_passed=6, tests_failed=4, pass_rate=0.6, commits=1))
         self.assertEqual(self.detail("tool", "exec_command")["shell"]["test_runs"], 1)
         self.assertIsNone(self.detail("tool", "Read")["shell"])
+
+    def test_shell_outcomes_are_independent_of_end_times(self):
+        c = self.con.cursor()
+        store.insert(c, "tool_calls", ["tool_use_id", "session_id", "tool", "start_ts", "end_ts", "is_error", "is_test", "test_passed"], [
+            ("pass", "f2", "Bash", "2026-11-05 09:01:00", None, False, True, True),
+            ("fail", "f2", "Bash", "2026-11-05 09:02:00", None, True, True, False),
+            ("pending", "f2", "Bash", "2026-11-05 09:03:00", None, None, True, None),
+            ("unknown", "f2", "exec_command", "2026-11-05 09:04:00", "2026-11-05 09:04:01", None, True, None)])
+        try:
+            usage = metrics.usage(c, "foo", 1, prices=PRICES, today=TODAY)
+            self.assertEqual([usage["totals"][k] for k in ("test_runs", "tests_passed", "tests_failed")], [2, 1, 1])
+            self.assertEqual([r["id"] for r in usage["failed_tests"]], ["fail"])
+            bash = self.detail("tool", "Bash", "foo", 1)
+            self.assertEqual((bash["totals"]["calls"], bash["totals"]["errors"], bash["totals"]["p50_ms"]), (3, 1, None))
+            self.assertEqual((bash["shell"]["test_runs"], bash["shell"]["pass_rate"]), (2, 0.5))
+            self.assertIsNone(self.detail("tool", "exec_command", "foo", 1)["shell"]["pass_rate"])
+        finally:
+            c.execute("DELETE FROM tool_calls WHERE tool_use_id IN ('pass', 'fail', 'pending', 'unknown')")
 
     def test_recent_calls(self):
         recent = self.detail("tool", "Bash")["recent"]

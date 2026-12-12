@@ -38,7 +38,7 @@ export function tileText(s: LiveListSession, st: LiveState, now: number): string
  *  words. The drawn parts are hidden from it, since they read as glyphs (✕) run together with no separators.
  *  aria-pressed says whether it is pinned. */
 export function Wall({ sessions, now, pins, toggle }: { sessions: LiveListSession[]; now: number; pins: readonly string[]; toggle: (id: string) => void }) {
-  return <section className="walls" aria-label="Active sessions">{groupSessions(sessions, now).map(g => <div key={g.id} className="group">
+  return <section className="walls" aria-label="Active sessions">{groupSessions(sessions, now).map(g => <div key={g.id} className="group" data-group={g.id}>
     <h2>{g.label} · {g.sessions.length}</h2>
     <ul className="wall" role="list" aria-label={g.label}>{g.sessions.map(s => {
       const st = stateNow(s.state, now), share = s.context != null && s.window ? s.context / s.window : null, pinned = pins.includes(s.session_id);

@@ -40,11 +40,12 @@ const d20 = payload(days, i => (quiet(i) ? { calls: 0, errs: [] } : i === 12 || 
 
 const json = (body: unknown) => Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve(body) } as Response);
 const serve = (p: ErrorsPayload) => vi.stubGlobal("fetch", vi.fn((url: string) => json(url.startsWith("/api/errors") ? p : {})));
-const page = async (p: ErrorsPayload, search: string) => {
+const page = async (p: ErrorsPayload, search: string, breakdown = true) => {
   serve(p);
   history.replaceState(null, "", `/errors?${search}`);
   const { client } = renderPage(<ErrorsPage />);
   await screen.findByRole("heading", { level: 1, name: /failed tool calls/ });
+  if (breakdown) fireEvent.click(screen.getByRole("button", { name: "Break down by type" }));
   return client;
 };
 
@@ -93,7 +94,13 @@ const zoomTo = (startValue: number, endValue: number) => act(() => { chart().dis
 beforeEach(() => probeColors());
 
 it("draws both tracks and the marks on the frame, zooms both together, dims the other types, and swaps the drawing for the message", async () => {
-  const client = await page(d20, `range=30&at=${days[3]}`);
+  const client = await page(d20, `range=30&at=${days[3]}`, false);
+  const totals = () => paths().filter(p => tokenOf(p.getAttribute("fill")) === "var(--type-other)");
+  await waitFor(() => expect(totals()).toHaveLength(17));
+  expect(segments()).toHaveLength(0);
+  expect(selection()).toHaveLength(1);
+  const breakdown = screen.getByRole("button", { name: "Break down by type" });
+  fireEvent.click(breakdown);
   // The bars: 16 days of three types, day 15 of one, in the types' colors.
   await waitFor(() => expect(segments()).toHaveLength(49));
   expect(new Set(segments().map(s => s.token))).toEqual(new Set(LAYERS));
@@ -175,6 +182,12 @@ it("draws both tracks and the marks on the frame, zooms both together, dims the 
   expect(segments().filter(s => s.token === "var(--type-2)").every(s => s.o == null)).toBe(true);
   expect(fixLines().map(p => p.getAttribute("stroke-opacity"))).toEqual(["0.2", null, "0.2"]); // A's, B's, C's
   expect(fixLabels().map(t => t.getAttribute("fill-opacity"))).toEqual(["0.2", null, "0.2"]);
+
+  fireEvent.click(breakdown);
+  await waitFor(() => expect(totals()).toHaveLength(17));
+  expect(new Set(segments().map(s => s.token))).toEqual(new Set(["var(--type-2)"]));
+  expect(selection()).toHaveLength(1);
+  expect(location.search).toContain(`cat=${B}`);
 
   // A payload without errors: the message in place of the drawing, which is taken away.
   const drawing = plot();

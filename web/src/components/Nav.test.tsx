@@ -683,7 +683,9 @@ describe("Nav", () => {
           .toEqual(["Learn more, Troubleshooting and FAQ documentation, opens in a new tab", "https://nwidart.github.io/ai-ledger/reference/troubleshooting/", "_blank"]);
         expect(popup()!.lastElementChild).toBe(a);
         expect(popup()!.getAttribute("role")).toBeNull(); // a tooltip may hold no link
-        await userEvent.keyboard("{Tab}"); // Tab from the open button reaches it
+        await userEvent.keyboard("{Tab}");
+        expect(document.activeElement).toBe(screen.getByRole("checkbox", { name: "Since your last visit" }));
+        await userEvent.keyboard("{Tab}");
         expect(document.activeElement).toBe(a);
       });
 
@@ -691,7 +693,7 @@ describe("Nav", () => {
         ["a fresh ingest", () => json({ ...status, last_ingest: new Date().toISOString(), last_change: new Date().toISOString() })],
         ["Stale", () => json(status)],
         ["No ingest yet", () => json({ ...status, last_ingest: null, last_change: null, last_stats: null })],
-      ] as const)("shows none for %s, whose details stay a tooltip", async (_state, answer) => {
+      ] as const)("shows none for %s, keeping the briefing control reachable", async (_state, answer) => {
         vi.stubGlobal("fetch", vi.fn(answer));
         renderApp(<Nav />);
         await waitFor(() => expect(fetch).toHaveBeenCalled());
@@ -700,7 +702,7 @@ describe("Nav", () => {
         await open();
         expect(popup()!.textContent).toContain("Interval"); // the answer's details, not the first render's
         expect(learn()).toBeNull();
-        expect(popup()!.getAttribute("role")).toBe("tooltip");
+        expect(popup()!.getAttribute("role")).toBeNull();
       });
 
       it("goes when the app answers again", async () => {
@@ -742,12 +744,12 @@ describe("Nav", () => {
       ]);
       expect(popup()!.textContent).toContain("Ingest runs on its own. Refresh runs it now.");
       // Read as content right after the button, once it shows.
-      const tipRegion = fresh().querySelector("[role=tooltip]")!;
-      expect(tipRegion.textContent).toContain("1,234");
+      await userEvent.keyboard("{Tab}");
+      expect(document.activeElement).toBe(screen.getByRole("checkbox", { name: "Since your last visit" }));
       await userEvent.keyboard("{Escape}");
       expect(stateBtn().getAttribute("aria-expanded")).toBe("false");
       expect(document.activeElement).toBe(stateBtn());
-      await waitFor(() => expect(fresh().querySelector("[role=tooltip]")).toBeNull());
+      await waitFor(() => expect(popup()).toBeNull());
     });
 
     it("says a failed Refresh's error in the details, beside Retry", async () => {

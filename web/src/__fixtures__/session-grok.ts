@@ -17,7 +17,7 @@ export default {
   "source": "grok",
   "context_window": 256000,
   "first_compaction_ts": null,
-  "context_limit": null,
+  "context_limit": 256000,
   "active_s": 660,
   "runs": {
    "model_ms": 60000,

@@ -5,8 +5,8 @@
 :is(.pg-activity, .pg-cost, .pg-judgments) .legend .key { font-size: .75rem; padding: 3px 8px; display: inline-flex; gap: 6px; align-items: center; color: var(--text-secondary); }
 :is(.pg-activity, .pg-cost, .pg-judgments) .legend i { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
 :is(.pg-activity, .pg-cost, .pg-judgments) .legend i.line { width: 14px; height: 0; border-radius: 0; border-top: 2px solid var(--text-primary); }
-.pg-activity .legend i.line.fail { border-top-color: var(--critical); }
-.pg-activity .legend i.low { width: 8px; height: 8px; border-radius: 50%; border: 1.5px solid var(--critical); background: var(--surface-1); }
+.pg-activity .legend i.line.fail { border-top-color: var(--text-secondary); }
+.pg-activity .legend i.low { width: 8px; height: 8px; border-radius: 50%; border: 1.5px solid var(--text-secondary); background: var(--surface-1); }
 :is(.pg-activity, .pg-cost, .pg-judgments) .legend i.hatch { background: repeating-linear-gradient(135deg, var(--text-muted) 0 2px, transparent 2px 4px); border: 1px solid var(--text-muted); }
 :is(.pg-activity, .pg-cost, .pg-judgments) .tip i { width: 8px; height: 8px; border-radius: 2px; display: inline-block; margin-right: 6px; }
 :is(.pg-activity, .pg-cost, .pg-judgments) .tip .row { display: flex; gap: 16px; justify-content: space-between; }

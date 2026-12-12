@@ -17,24 +17,24 @@ export const KINDS: Kind[] = [
 ];
 
 /** What the cost chart stacks by: the project, the model or the agent (the session's source). */
-export type Stack = "project" | "model" | "source";
-export const STACKS: readonly Stack[] = ["project", "model", "source"];
-const PREFIX: Record<Stack, string> = { project: "p:", model: "m:", source: "s:" };
+export type Stack = "total" | "project" | "model" | "source";
+export const STACKS: readonly Stack[] = ["total", "project", "model", "source"];
+const PREFIX: Record<Stack, string> = { total: "", project: "p:", model: "m:", source: "s:" };
 /** The stacking in words, for titles and hints; label: its switch button. */
 export const STACK_WORD: Record<Stack, { label: string; noun: string }> = {
-  project: { label: "Project", noun: "project" }, model: { label: "Model", noun: "model" }, source: { label: "Agent", noun: "agent" },
+  total: { label: "Total", noun: "total" }, project: { label: "Project", noun: "project" }, model: { label: "Model", noun: "model" }, source: { label: "Agent", noun: "agent" },
 };
 /** The series that holds the rest of a stacking (a bare prefix). */
 export const isOther = (k: Kind): boolean => k.k.length === 2;
 
 /** One day of the view: its cost, unpriced requests, a value per series key (token kinds, plus the stacked series), and
  *  with Other stacked, the names inside it, costliest first. */
-export interface CostDay { day: string; cost: number; unpriced: number; v: Record<string, number>; other?: { name: string; cost: number }[] }
+export interface CostDay { day: string; cost: number; unknown: boolean; unpriced: number; v: Record<string, number>; other?: { name: string; cost: number }[] }
 
 type StackRows = Partial<Pick<UsagePayload, "daily_projects" | "daily_models" | "daily_sources">>;
 /** The per-day cost rows of a stacking, named (a project with no name is ""). */
 const stackRows = (d: StackRows, by: Stack): { day: string; name: string; cost: number }[] =>
-  (by === "project" ? (d.daily_projects ?? []).map(r => ({ ...r, name: r.project ?? "" }))
+  (by === "total" ? [] : by === "project" ? (d.daily_projects ?? []).map(r => ({ ...r, name: r.project ?? "" }))
     : by === "model" ? (d.daily_models ?? []).map(r => ({ ...r, name: r.model }))
       : (d.daily_sources ?? []).map(r => ({ ...r, name: r.source }))).map(r => ({ day: r.day, name: r.name, cost: r.cost || 0 }));
 
@@ -49,18 +49,20 @@ export function costDays(d: Pick<UsagePayload, "start" | "end" | "daily"> & Stac
   const named = new Set(tops.filter(t => !isOther(t)).map(t => t.k.slice(pre.length)));
   return dayRange(d.start || d.daily[0]?.day || d.end, d.end).map(day => {
     const r = have.get(day), pd = byDay.get(day), cost = r?.cost || 0;
+    const base = { day, cost, unknown: r?.cost === null, unpriced: r?.unpriced || 0 };
     const v: Record<string, number> = {
       input: r?.input || 0, text_out: (r?.output || 0) - (r?.thinking || 0), thinking: r?.thinking || 0,
       cache_read: r?.cache_read || 0, cache_5m: r?.cache_5m || 0, cache_1h: r?.cache_1h || 0,
     };
+    if (by === "total") return { ...base, v: { ...v, total: cost } };
     let sum = 0;
     for (const t of tops) if (!isOther(t)) { v[t.k] = pd?.get(t.k.slice(pre.length)) || 0; sum += v[t.k]!; }
-    if (!tops.some(isOther)) return { day, cost, unpriced: r?.unpriced || 0, v };
+    if (!tops.some(isOther)) return { ...base, v };
     const rest = cost - sum;
     v[pre] = rest < 1e-9 ? 0 : rest; // float leftovers of the subtraction are not a remainder; a real sub-cent cost is
     const other = [...(pd ?? [])].filter(([n, c]) => c > 0 && !named.has(n))
       .sort((a, b) => b[1] - a[1]).map(([n, c]) => ({ name: n ? (by === "model" ? n.replace(/^claude-/, "") : n) : "(no project)", cost: c }));
-    return { day, cost, unpriced: r?.unpriced || 0, v, other };
+    return { ...base, v, other };
   });
 }
 
@@ -68,6 +70,7 @@ export function costDays(d: Pick<UsagePayload, "start" | "end" | "daily"> & Stac
  *  grey for everyone else, so a color means the same project in every range; one project selected: just that project.
  *  model: the costliest models of the view, one series color each, then Other. source: one series per agent, no Other. */
 export function costKinds(d: Pick<UsagePayload, "project" | "by_project"> & StackRows, by: Stack = "project"): Kind[] {
+  if (by === "total") return [{ k: "total", label: "Total", c: "var(--text-secondary)" }];
   if (by === "model") return modelKinds(spend(stackRows(d, "model")));
   if (by === "source") return spend(stackRows(d, "source")).filter(r => r.v > 0)
     .map(r => ({ k: PREFIX.source + r.name, label: SOURCE_LABELS[r.name as Source] ?? r.name, c: SOURCE_COLORS[r.name as Source] ?? color(""), source: r.name as Source }));
@@ -126,17 +129,30 @@ export function gaugeFigures(d: Pick<UsagePayload, "run_rate" | "plans">): Gauge
 /** Agents by name, joined: "Claude Code + Codex". */
 export const agentNames = (ss: readonly Source[]): string => ss.map(s => SOURCE_LABELS[s]).join(" + ");
 
+/** Window costs and deltas use cents, with a sign even for movements smaller than one cent. */
+export function amount(n: number | null, signed = false): string {
+  if (n == null) return "Unknown";
+  const abs = Math.abs(n), sign = n < 0 ? "−" : signed && n > 0 ? "+" : "";
+  return sign + (abs && abs < .005 ? "<$0.01" : "$" + num(abs, 2));
+}
+
 /** The headline's comparison: "17.8× the previous 30 days" from 2× up, a percentage below; sr: the same, read aloud. */
 export function compareText(d: Pick<UsagePayload, "totals" | "previous" | "range">): { text: string; sr: string } | null {
   const t = d.totals, prev = d.previous;
-  if (!prev || !t.requests) return null;
-  if (t.cost == null) return { text: "no priced usage in this period", sr: "no priced usage in this period" };
+  if (!prev || !(t.requests || prev.requests)) return null;
+  const current = periodCost(t), prior = periodCost(prev);
+  if (current == null) return { text: "no priced usage in this period", sr: "no priced usage in this period" };
   const was = `the previous ${d.range} days`;
-  if (!((prev.cost ?? 0) > 0)) {
-    const none = `${prev.requests ? "no priced usage" : "nothing"} in ${was}`;
-    return { text: none, sr: none };
+  if (prior == null) {
+    const text = `no priced usage in ${was}`;
+    return { text, sr: text };
   }
-  const r = t.cost / prev.cost!;
+  if (prior <= 0 || current < 0) {
+    const base = prev.requests ? amount(prior) : "no usage";
+    const text = `${amount(current - prior, true)} vs ${base} in ${was}`;
+    return { text, sr: text };
+  }
+  const r = current / prior;
   if (Math.abs(r - 1) < .005) return { text: `flat vs ${was}`, sr: `flat versus ${was}` };
   if (r >= 2) return { text: `${mult(r)} ${was}`, sr: `${num(r, 1)} times ${was}` };
   const up = r > 1;

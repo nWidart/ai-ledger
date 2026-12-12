@@ -210,6 +210,7 @@ const SCENES = {
     await start("/errors?range=30");
     await h.wait(1800);
     await h.scrollTo(page.locator("#chartTitle"), 20);
+    await h.click(btn(page, "Break down by type"), { pause: 600 });
     await h.click(page.locator("#legend button"), { pause: 1500 });
     await h.click(page.locator("#legend button"), { pause: 800 });
     await h.scrollTo(page.locator("#catBody"));
