@@ -9,6 +9,11 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 - Prices for OpenAI `gpt-6.3-astra`, so Codex sessions on that model show an estimated cost.
 
+### Changed
+
+- Live shows how many sessions are waiting for you in Stream, Wall and Tree. On phones, Stream puts the latest matching event below an expandable session status row.
+- Limits shows the type and age of the account-wide usage reading beside each forecast, and pairs the remaining allowance with the time to reset.
+
 ## [0.10.0] - 2026-11-29
 
 ### Added

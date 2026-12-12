@@ -1,10 +1,15 @@
 /* Limits: the binding window as the heading, one card per open window, then past windows, with value in a drawer. */
-.pg-limits .top { margin-bottom: 20px; }
+.pg-limits .top { margin-bottom: var(--space-7); }
 .pg-limits .lede { margin: 0; max-width: 28ch; font-size: clamp(1.5rem, 3.6vw, 2.375rem); line-height: 1.15;
   font-weight: 400; letter-spacing: -.025em; text-wrap: balance; color: var(--text-secondary); }
 .pg-limits .lede:focus { outline: none; }
 .pg-limits .lede b, .pg-limits .lede .when { color: var(--text-primary); font-weight: 600; }
 .pg-limits .lede .then { display: block; font-size: .62em; margin-top: 6px; }
+.pg-limits .lead-reading { margin: var(--space-4) 0 0; font-size: var(--fs-md); color: var(--text-secondary); }
+.pg-limits .reading { color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+.pg-limits .reading > span:last-child { display: inline-block; }
+.pg-limits .reading:has(.est) { color: var(--warning-text); }
+.pg-limits .reading .est { color: inherit; border-color: currentColor; font-weight: 600; }
 .pg-limits .suggest { margin: 12px 0 0; font-size: .9375rem; color: var(--text-secondary); }
 .pg-limits .suggest b { color: var(--text-primary); }
 .pg-limits .fresh { list-style: none; padding: 0; margin: 12px 0 0; display: flex; flex-wrap: wrap; gap: 4px 18px; font-size: .78125rem; color: var(--text-muted); }
@@ -33,15 +38,21 @@
 /* Two cards a row, so four windows sit as a square rather than three and an orphan. */
 .pg-limits .lim-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
 @media (max-width: 56.25em) { .pg-limits .lim-grid { grid-template-columns: minmax(0, 1fr); } }
-.pg-limits .lim-card header { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.pg-limits .lim-card { container-type: inline-size; }
+.pg-limits .lim-card header { display: flex; justify-content: space-between; align-items: baseline; gap: var(--space-6); overflow-wrap: anywhere; }
 .pg-limits .lim-card h3 { margin: 0; font-size: .875rem; font-weight: 600; }
 .pg-limits .now-pct b { font-size: 1.5rem; font-weight: 600; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
 .pg-limits .now-pct { text-align: right; }
+.pg-limits .now-pct .reading { display: block; font-size: var(--fs-sm); }
+@container (max-width: 29rem) {
+  .pg-limits .lim-card header { display: block; }
+  .pg-limits .now-pct { text-align: left; }
+}
 .pg-limits .chip.est { border-style: dashed; }
-.pg-limits .lim-status { font-size: .8125rem; color: var(--text-secondary); white-space: nowrap; }
+.pg-limits .lim-status { font-size: var(--fs-sm); color: var(--text-secondary); text-wrap: pretty; }
 .pg-limits .lim-status.out { color: var(--critical-text); font-weight: 600; }
 /* The footer: headroom, pace and the top project in three columns; Details opens the rest under it. */
-.pg-limits .lim-foot { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 10px 0 0; border-top: 1px solid var(--border); }
+.pg-limits .lim-foot { display: grid; grid-template-columns: max-content repeat(2, minmax(0, 1fr)); margin: var(--space-5) 0 0; border-top: 1px solid var(--border); }
 .pg-limits .lim-foot > div { padding: 8px 10px 0; min-width: 0; }
 .pg-limits .lim-foot > div:first-child { padding-left: 0; }
 .pg-limits .lim-foot > div + div { border-left: 1px solid var(--border); }
@@ -52,9 +63,10 @@
 .pg-limits .lim-more { font-size: .78125rem; white-space: nowrap; }
 .pg-limits .lim-more::after { content: " ▾"; }
 .pg-limits .lim-more[aria-expanded="true"]::after { content: " ▴"; }
-@media (max-width: 30em) {
-  .pg-limits .lim-foot { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
-  .pg-limits .lim-foot > div:nth-child(3) { grid-column: 1 / -1; border-left: 0; padding-left: 0; border-top: 1px solid var(--border); margin-top: 8px; }
+@container (max-width: 31rem) {
+  .pg-limits .lim-foot { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .pg-limits .lim-foot > div:first-child { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-1) var(--space-4); padding-right: 0; }
+  .pg-limits .lim-foot > div:nth-child(2) { border-left: 0; padding-left: 0; }
 }
 .pg-limits .lim-details { margin-top: 10px; padding-top: 8px; border-top: 1px dashed var(--border); }
 .pg-limits .lim-details .scroll { margin-top: 10px; }

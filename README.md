@@ -26,6 +26,10 @@ The app serves on `http://127.0.0.1:8765/` and opens it in your browser. The fir
 
 Your data stays on your machine. The store keeps every transcript line, **including any secrets** that appeared in a session, so do not share it. See [Privacy and security](https://nwidart.github.io/ai-ledger/concepts/privacy-security/).
 
+**Live** counts sessions waiting for you. On a phone, the latest matching event sits below the session name. Tap the name to see the model, context and activity pulse.
+
+**Limits** shows whether your account-wide usage is measured or estimated and how old the reading is. Each window pairs the remaining allowance with its reset time.
+
 ## Documentation
 
 The [documentation site](https://nwidart.github.io/ai-ledger/) covers everything else:

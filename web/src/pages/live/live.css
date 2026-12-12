@@ -3,6 +3,9 @@
 .pg-live { max-width: 1400px; padding-top: 8px; }
 .pg-live .top { display: flex; flex-wrap: wrap; gap: 10px 12px; align-items: center; margin-bottom: 6px; position: relative; }
 .pg-live h1 { font-size: 1.375rem; letter-spacing: -.02em; margin: 0 6px 0 0; }
+.pg-live .live-heading { display: flex; align-items: baseline; gap: var(--space-3); }
+.pg-live .live-controls { display: flex; align-items: center; flex-wrap: wrap; gap: inherit; }
+.pg-live .waiting-count { color: var(--text-primary); font-size: var(--fs-md); font-weight: 600; }
 .pg-live .spacer { flex: 1; }
 .pg-live .conn { margin: 0; font-size: .75rem; color: var(--text-muted); white-space: nowrap; }
 /* Full text: the toggle keeps a warning tint while on, with the same box either way, and the warning opens over the page
@@ -29,6 +32,11 @@
 .pg-live .panel h2 { font-size: .71875rem; text-transform: uppercase; letter-spacing: .06em; font-weight: 600; color: var(--text-secondary); margin: 0 0 6px; }
 /* A state group's heading, in the rail and on the wall. */
 .pg-live .group h3, .pg-live .walls h2, .pg-live .trees h2 { font-size: .71875rem; font-weight: 600; color: var(--text-muted); margin: 0; }
+
+.pg-live .group:is([data-group=wait], [data-group=you]) > :is(h2,h3) { color: var(--text-primary); font-weight: 700; }
+.pg-live .group:is([data-group=wait], [data-group=you]) > :is(h2,h3)::before {
+  content: ""; display: inline-block; width: .25rem; height: .75em; margin-right: var(--space-3); border-radius: var(--radius-xs); background: var(--warning-text);
+}
 
 /* States: one color per state; inferred ones say so in words, not only in color. Ended is a square, and dashed where it
    frames a tile or the panel's box: a closed session, apart from the round green of your turn and the round gray of idle. */
@@ -280,7 +288,25 @@
 /* A phone: the rail is one row of entries that scrolls sideways inside itself, its group headings kept for screen readers,
    so the stream starts on the first screen and the page never scrolls sideways. */
 @media (max-width: 45em) {
-  .pg-live .grid { grid-template-columns: minmax(0, 1fr); }
+  .pg-live > .top { gap: var(--space-3) var(--space-5); }
+  .pg-live .live-heading { justify-content: space-between; flex-basis: 100%; }
+  .pg-live .live-controls:has(.chk) { flex: 1 0 auto; max-width: 100%; }
+  .pg-live .live-controls button { margin-left: auto; }
+  .pg-live .grid { grid-template-columns: minmax(0, 1fr); gap: var(--space-4); }
+  .pg-live .stream-head { padding: 0 var(--space-6); }
+  .pg-live .stream-head .status-heading { flex: 1; min-width: 0; margin: 0; }
+  .pg-live .stream-head .status-toggle { display: flex; align-items: center; gap: var(--space-3); min-height: 44px; width: 100%; border: 0;
+    padding: 0; background: none; text-align: left; color: var(--text-primary); cursor: pointer; }
+  .pg-live .status-name, .pg-live .status-toggle .state { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .pg-live .status-name { flex: 1; font-size: var(--fs-md); font-weight: 600; }
+  .pg-live .status-toggle .state { display: block; max-width: 50%; }
+  .pg-live .status-toggle .state i { margin-right: var(--space-2); }
+  .pg-live .session-meta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-4); padding: var(--space-4) var(--space-6) 0; font-size: var(--fs-sm); overflow-wrap: anywhere; }
+  .pg-live .session-meta > b { flex-basis: 100%; }
+  .pg-live .session-meta .chip { white-space: normal; }
+  .pg-live .latest { margin: 0; padding: var(--space-4) var(--space-6); background: var(--surface-2); color: var(--text-primary); font-size: var(--fs-md); }
+  .pg-live .latest > span:first-child { display: block; color: var(--text-secondary); font-size: var(--fs-xs); }
+  .pg-live .latest > span:last-child { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
   .pg-live .rail { display: flex; gap: 4px; overflow-x: auto; overscroll-behavior-x: contain; padding: 4px; min-width: 0; position: relative; }
   .pg-live .rail > h2, .pg-live .rail .group h3 { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   .pg-live .rail .group, .pg-live .rail ul { display: contents; }
