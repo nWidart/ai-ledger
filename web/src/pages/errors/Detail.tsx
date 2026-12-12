@@ -106,6 +106,9 @@ function TypeDetail({ cat }: { cat: string }) {
   }, [m, base]);
   // A linked example shows first; outside the current filters it gets its own note instead of joining the list.
   const focused = x.pinned, outside = !!focused && !base.includes(focused);
+  // An example permalink can keep this type open even under an arbitrary project query.
+  // Only a project from the payload can name the target of an agent task.
+  const promptProject = v.project && (m.projects.find(([name]) => name === v.project)?.[0] ?? "");
   const listFor = (s: string) => msg ? msgList(byMsg, s, outside ? undefined : focused, v.at ? v.gran : "range")
     : exList(base, groups, flat, s, outside ? undefined : focused, v.at ? v.gran : "range");
   const list = listFor(q);
@@ -181,7 +184,7 @@ function TypeDetail({ cat }: { cat: string }) {
       <HowMeasured what="incidents" docs="reference/glossary#errors">An incident is one agent retrying one tool with this error, each failure within {m.gap} minutes of the last and
         at most {m.maxOk} successful calls of that tool apart. {RECOVERED_NOTE}</HowMeasured></p> : null}
     <div className="fixbox"><div className="t">Potential fix</div><div>{c.fix}</div>
-      {c.snippet && <FixPrompt project={v.project} source={v.source} rule={c} />}
+      {c.snippet && <FixPrompt project={promptProject} source={v.source} rule={c} />}
       <div className="row fixact" aria-busy={busy || undefined}>
         {fixDay ? <><span className="chip fixed">✓ Fix applied {label(fixDay, true)}</span><button type="button" id="unfix" aria-busy={busy || undefined} onClick={undo}>Undo</button></>
           : <><label className="chk">Applied on <input type="date" id="fixDate" ref={date} defaultValue={m.lastDay} min={m.firstDay} max={m.lastDay} /></label><button type="button" id="fix" aria-busy={busy || undefined} onClick={mark}>Mark fix applied</button></>}

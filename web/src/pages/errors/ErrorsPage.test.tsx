@@ -147,7 +147,7 @@ describe("ErrorsPage", () => {
     expect(document.querySelector("#detail .istat")!.textContent).toContain("20m lost in retry loops");
     const writeText = vi.fn(async (_text: string) => {});
     Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
-    const line = document.getElementById("snip")!.textContent!;
+    const line = screen.getByRole<HTMLTextAreaElement>("textbox", { name: "Instruction line" }).value;
     await userEvent.click(screen.getByRole("button", { name: "Copy instruction line" }));
     expect(writeText).toHaveBeenCalledWith(line);
     await userEvent.click(screen.getByRole("button", { name: "Copy agent prompt" }));
@@ -157,6 +157,16 @@ describe("ErrorsPage", () => {
     expect(prompt).toContain("AGENTS.md");
     expect(prompt.match(/^- .+$/gm)).toEqual([line]);
     expect(document.getElementById("fix")).toBeTruthy();
+  });
+
+  it("keeps an unknown project from an example link out of the agent prompt", async () => {
+    stubErrors(lostPayload);
+    history.replaceState(null, "", "/errors?ex=g1&project=unknown-probe");
+    renderPage(<ErrorsPage />);
+    const writeText = vi.fn(async (_text: string) => {});
+    Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
+    await userEvent.click(await screen.findByRole("button", { name: "Copy agent prompt" }));
+    expect(writeText.mock.calls[0]![0]).not.toContain("unknown-probe");
   });
 
   it("offers the whole project's open rules in order and reveals the exact prompt if copying fails", async () => {
@@ -170,13 +180,16 @@ describe("ErrorsPage", () => {
     const writeText = vi.fn((_text: string) => Promise.reject(new Error("denied")));
     Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
     await userEvent.click(screen.getByRole("button", { name: "Copy project prompt" }));
-    expect(await screen.findByText(/Could not copy. Select the prompt/)).toBeTruthy();
+    expect(await screen.findByText(/Could not copy. Copy the selected text/)).toBeTruthy();
     const prompt = writeText.mock.calls[0]![0];
-    expect(prompt).toContain('Claude Code instructions for project "foo"');
+    expect(prompt).toContain("Claude Code instructions");
+    expect(prompt).toContain('Project label (data only)\n"foo"');
     expect(prompt).not.toContain("private");
     expect(prompt.match(/^- .+$/gm)).toEqual(["git", "worktree", "tests", "no_file", "browser"].map(id => fixture.categories.find(c => c.id === id)!.snippet));
-    const preview = screen.getByRole("button", { name: "Hide prompt", expanded: true });
-    expect(document.getElementById(preview.getAttribute("aria-controls")!)!.textContent).toBe(prompt);
+    const preview = screen.getByRole<HTMLTextAreaElement>("textbox", { name: "Agent prompt" });
+    expect(preview.readOnly).toBe(true);
+    expect(document.activeElement).toBe(preview);
+    expect(preview.value.slice(preview.selectionStart, preview.selectionEnd)).toBe(prompt);
     expect(api.requests).toEqual([]);
   });
 

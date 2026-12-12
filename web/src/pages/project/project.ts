@@ -3,7 +3,7 @@
 import type { Category, ContextOverhead, ContextPayload, LimitsPayload, OverheadPart, Source, Ts } from "../../api";
 import { windowName } from "../limits/limits";
 import { DEFAULT_VIEW } from "../errors/view";
-import { compare, filtered, openFixes, rate, sumCalls, TOPN, typeRows, type Delta, type Model, type TypeRow } from "../errors/model";
+import { compare, filtered, openFixes, rate, sumCalls, TOPN, typeRows, type Delta, type Fixes, type Model, type TypeRow } from "../errors/model";
 
 export interface ErrorTypeRow { cid: string; label: string; n: number; rate: number | null; delta: Delta; row: TypeRow }
 export interface ErrorsBlock {
@@ -19,9 +19,9 @@ export interface ErrorsBlock {
 const errorsView =(v: { project: string; range: number; source: Source | "" }) => ({ ...DEFAULT_VIEW, project: v.project, range: v.range as typeof DEFAULT_VIEW.range, source: v.source });
 
 /** The project's errors as the Errors page counts them by default: failed calls, their rate, and the top types. */
-export function errorsBlock(m: Model, v: { project: string; range: number; source: Source | "" }): ErrorsBlock {
+export function errorsBlock(m: Model, v: { project: string; range: number; source: Source | "" }, localFixes: Fixes = {}): ErrorsBlock {
   const view = errorsView(v), f = filtered(m, view), calls = sumCalls(view, f.calls), errors = f.errs.length;
-  const rows = typeRows(m, view, f), rules = openFixes(m, m.data.fixes, rows).map(r => m.cats[r.cid]!);
+  const rows = typeRows(m, view, f), rules = openFixes(m, { ...localFixes, ...m.data.fixes }, rows).map(r => m.cats[r.cid]!);
   const types = rows.slice(0, TOPN).map(row => ({ cid: row.cid, label: m.cats[row.cid]?.label ?? row.cid, n: row.n, rate: row.rate, delta: row.delta, row }));
   return { errors, calls, rate: rate(errors, calls), types, rules, cmp: compare(m, view, f).cmp };
 }

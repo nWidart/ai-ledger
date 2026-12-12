@@ -906,9 +906,13 @@ For a type with an instruction line, Errors SHALL offer the original line and a 
 - **WHEN** a user copies the agent prompt for a type without selecting a project
 - **THEN** the task targets the current project and contains only that type's rule
 
+#### Scenario: A linked example names an unknown project
+- **WHEN** a valid example link supplies a project absent from the store
+- **THEN** the agent prompt omits the supplied value and targets the current project
+
 #### Scenario: Clipboard denied
 - **WHEN** the clipboard refuses the agent prompt
-- **THEN** the page shows the prompt for manual copy and announces the failure
+- **THEN** the page selects the prompt in a labeled read-only field for manual copy and announces the failure
 
 ### Requirement: Copy open fixes for one project
 Where to start SHALL offer a single agent prompt for a selected project with open fixes. It SHALL include each unmuted, unmarked type with a rule once, in open-fix order over the full filtered range, before limiting the visible list. With no project or no open fixes there SHALL be no group action.

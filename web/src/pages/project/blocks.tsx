@@ -17,6 +17,7 @@ import { share } from "../context/context";
 import { TokenPairs } from "../cost/TokenPairs";
 import { FixPrompt } from "../errors/FixPrompt";
 import { makeModel } from "../errors/model";
+import { loadFixes } from "../errors/view";
 import { sharePct } from "../limits/limits";
 import { subjectAttrs } from "../../components/menu/subject";
 import { Toggletip } from "../../components/Toggletip";
@@ -196,7 +197,8 @@ function TopErrorTypes({ types, cmp, scope }: { types: TypeRow[]; cmp: string; s
 /** The project's failed calls, their rate and the top error types, as the Errors page counts them by default. */
 export function ErrorsBlock({ errors, scope }: { errors: ApiState<ErrorsPayload>; scope: Scope }) {
   const model = useMemo(() => (errors.data ? makeModel(errors.data) : undefined), [errors.data]);
-  const b = useMemo(() => (model ? errorsBlock(model, scope) : undefined), [model, scope.project, scope.range, scope.source]);
+  // Errors owns the import. Until it succeeds, honor the browser's markers here too.
+  const b = useMemo(() => (model ? errorsBlock(model, scope, loadFixes()) : undefined), [model, scope.project, scope.range, scope.source]);
   const state: ApiState<NonNullable<typeof b>> = { ...errors, data: b };
   return (
     <Block id="errors" title="Errors" page="Errors" href={errorsHref(scope.project, scope.range, undefined, { source: scope.source })} state={state}>
