@@ -255,7 +255,7 @@ A cache break's `expired` cause SHALL use the cache lifetime of its session's so
 - **THEN** the second turn is a cache break with cause `other`, not `expired`
 
 ### Requirement: Give data-driven tips
-The page SHALL show tips from a fixed set of rules, each with a severity, a title, its evidence, its advice and the sessions that match it. The rules and their thresholds SHALL be fixed in the app. A tip SHALL be shown only when its rule fires, and the page SHALL say when none fires. Tips SHALL show under the lede as one strip of short items, at most four before "Show N more", so the tabs and the first plotted mark of Starting context are on the first screen at 1440 × 900, expanded or not.
+The page SHALL show only triggered tips from fixed rules and thresholds, or say none fired. Each tip SHALL give severity, title, evidence, advice and matching sessions. The first SHALL show advice and session count immediately and link to any matches. A compact strip below the lede SHALL show up to four tips before "Show N more". Even expanded, it SHALL leave the tabs and first Starting context mark visible at 1440 × 900.
 
 #### Scenario: Nothing fires
 - **WHEN** no rule fires on the view
@@ -334,7 +334,7 @@ The frequent-compactions rule SHALL fire when a session in the view compacted 3 
 - **THEN** the advice says to start a new session between tasks and to compact before the context fills, and names neither `/clear` nor `/new`
 
 ### Requirement: Tip about sessions near the limit
-The near-limit rule SHALL fire, as critical, when a session in the view peaked at 80% or more of its window. The window is the session's stated one (Codex, or Grok after a compaction notice), else the price table's for its model; Activity uses only the price table's window for the peak model. Its evidence SHALL give the count of such sessions and the highest share, and its advice SHALL say to start the next task in a new session.
+The near-limit rule SHALL fire, as critical, when a session in the view peaked at 80% or more of its window. Context and Activity SHALL both use the session's positive stated window, else the price table's positive window for the peak model, else unknown. An unknown window SHALL never match. The evidence SHALL give the count of such sessions and the highest share, and the advice SHALL say to start the next task in a new session.
 
 #### Scenario: Session at 85%
 - **WHEN** a session peaked at 85% of a 200,000 window
@@ -342,7 +342,11 @@ The near-limit rule SHALL fire, as critical, when a session in the view peaked a
 
 #### Scenario: Stated window
 - **WHEN** a Codex session states a 258,400-token window and peaked at 90% of it
-- **THEN** the tip counts it against the stated window, not the price table's
+- **THEN** the tip and Activity both count it against the stated window even if the price table gives a different size
+
+#### Scenario: Unusable size
+- **WHEN** the stated size is zero and the peak model has no known window
+- **THEN** the session has no window share and does not trigger the tip
 
 ### Requirement: Tip about large tool results
 The large-results rule SHALL fire when a main-thread tool result in the view is 100,000 bytes or more, as a warning, or critical at 400,000 bytes or more. Its evidence SHALL give the count of such results, their total estimated tokens and the tools and MCP servers that produced them. Its advice SHALL name a remedy per tool: `Read` with offset and limit, shell output through `head`, `tail` or `grep`, search tools with a result cap, and a subagent for bulk reading.
@@ -498,7 +502,7 @@ The Context lede SHALL state the view's median starting context and, when known,
 - **THEN** the lede states 24,000 tokens and 12% of its window, and the Growth vitals show 9 sessions compacted of 40
 
 ### Requirement: Group the sections in three tabs
-Under the tips, the page SHALL show three tabs: Overhead and pressure (starting context, window grids, window pressure and the session map), Growth and bloat (growth, what fills context, largest tool results) and Cache health (cache use, cost by project, sessions where caching broke). The selected tab SHALL be kept in the URL, except the first, which is the default. The page SHALL show no section index.
+Below the tips, three tabs SHALL replace the section index. Overhead and pressure covers starting context, window grids, window pressure and the session map. Growth and bloat covers growth, context contents and largest tool results. Cache health covers cache use, project costs and sessions with broken caching. Phones SHALL show Start, Growth and Cache with the full description above the selected panel. The URL SHALL retain any nondefault tab. The first is default.
 
 #### Scenario: Open a tab from a link
 - **WHEN** the user opens `/context?range=30&tab=cache`
@@ -515,6 +519,10 @@ Under the tips, the page SHALL show three tabs: Overhead and pressure (starting 
 #### Scenario: Only the fragment changes
 - **WHEN** Growth and bloat is selected and the URL's fragment changes to `#pressure`
 - **THEN** Overhead and pressure is selected and the page scrolls to window pressure
+
+#### Scenario: Read a tab on a phone
+- **WHEN** the user selects Growth on a 320 pixel screen
+- **THEN** the three tabs fit together and the panel identifies Growth and bloat
 
 ### Requirement: Operate the tabs from the keyboard
 The tabs SHALL follow the WAI-ARIA tabs pattern. A tablist holds the tabs, and only the selected tab is a tab stop. The right and left arrow keys select the next and previous tab, wrapping. Home and End select the first and last. Selecting a tab moves focus to it, scrolls it into the strip on a narrow screen and shows its panel. Each tab controls its own panel, named by the tab; the selected panel takes focus after the tablist.

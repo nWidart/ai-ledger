@@ -73,11 +73,11 @@ A 100% grid line with its axis label and the reset time on the right edge SHALL 
 - **THEN** a 100% grid line with its axis label and the reset time frame the plot, and no chart key shows
 
 ### Requirement: Show headroom and pace
-Each open-window card SHALL show a three-column footer. Headroom SHALL give the percent left and the time to reset. Pace SHALL give the forecast's pace against the safe pace, per hour under a day, critical when above the safe pace; a window at its limit or without a forecast SHALL show none. Top SHALL give the top project and its share, or "–". Details SHALL give the usual and recent paces and whether the user is ahead of or behind the safe pace.
+Open-window footers SHALL have three fields. Headroom pairs percent left with labelled time to reset on one line, wrapping only to avoid overflow. Pace compares forecast and safe rates, hourly for windows under a day, and flags excess as critical. Omit pace at the limit or without a forecast. Top shows the leading project and share or “–”. Details SHALL give usual and recent paces and say whether the user is ahead of or behind safe pace.
 
 #### Scenario: Behind pace
 - **WHEN** Codex weekly is at 20% with 3.5 of 7 days left and a forecast pace of 10% a day
-- **THEN** its footer reads "80% left · 3d 12h" and "10%/d vs 22.9%/d safe", not in the critical style, and its Details say the user is behind pace
+- **THEN** its footer reads "80% left · resets in 3d 12h" and "10%/d vs 22.9%/d safe", not in the critical style, and its Details say the user is behind pace
 
 #### Scenario: Both paces
 - **WHEN** a weekly window's usual pace is 6.8% a day and it used 34% over its last day
@@ -544,3 +544,21 @@ A plan SHALL show its tier as text, not in a hover title, wherever Limits names 
 #### Scenario: Thirty days
 - **WHEN** the Past windows range is 30 days
 - **THEN** the drawer's hint reads "One point is 1% of a limit, over the last 30 days: the range set in Past windows.", and its How measured toggletip says cost is at API list prices and a model without a price has no points
+
+### Requirement: Pair forecasts with the age of their readings
+Limits SHALL label the account-wide scope and show the binding window's measured or estimated status and last reading age next to the lead, outside its two figures. Each open card SHALL show its own reading type and age alongside its forecast, using its own last snapshot and the response time. Missing readings SHALL be identified without inventing an age. Provider polling warnings SHALL remain visible.
+
+#### Scenario: Old estimate despite a recent poll
+- **WHEN** the binding window is estimated from a reading five hours old and a provider poll succeeded five minutes ago
+- **THEN** the lead and that card show estimated and the five-hour reading age beside the forecast
+
+#### Scenario: Other open windows
+- **WHEN** a second window is measured and a third has no reading
+- **THEN** the second card shows measured and its own age and the third says it has no reading
+
+### Requirement: Keep chart instructions in accessible help
+Chart navigation instructions SHALL be available from How measured and to keyboard users without a permanent paragraph.
+
+#### Scenario: Find chart controls
+- **WHEN** the user opens How measured by keyboard
+- **THEN** the help includes how to read a chart with the arrow keys
