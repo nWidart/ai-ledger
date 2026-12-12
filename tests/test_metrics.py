@@ -660,7 +660,7 @@ class MetricsTest(unittest.TestCase):
         c = self.con.cursor()
         store.insert(c, "tool_calls", ["tool_use_id", "session_id", "tool", "start_ts", "end_ts", "is_error", "category", "subagent"], [
             ("k1", "s2", "Bash", "2026-11-05 09:01:00", "2026-11-05 09:01:05", True, "y", True),
-            ("k2", "s2", "Bash", "2026-11-05 09:02:00", "2026-11-05 09:02:05", True, "y", False),
+            ("k2", "s2", "Bash", "2026-11-04 10:00:00", "2026-11-05 09:02:05", True, "y", False),
             ("k3", "s2", "Bash", "2026-11-05 09:03:00", "2026-11-05 09:03:05", False, None, False)])
         try:
             p = metrics.errors_payload(c)
@@ -668,7 +668,8 @@ class MetricsTest(unittest.TestCase):
             # The counts agree with the error list they summarize.
             self.assertEqual(sum(r[3] for r in p["error_days"]), len(p["errors"]))
             # Calls per day and project: all of them, then the subagent ones among them.
-            self.assertEqual(p["calls"], [["2026-11-04", "foo", 10, 0, "claude"], ["2026-11-05", "foo", 3, 1, "claude"]])
+            self.assertEqual(p["calls"], [["2026-11-04", "foo", 11, 0, "claude"], ["2026-11-05", "foo", 2, 1, "claude"]])
+            self.assertEqual(next(e for e in p["errors"] if e["id"] == "k2")["start_day"], "2026-11-04")
         finally:
             c.execute("DELETE FROM tool_calls WHERE tool_use_id IN ('k1', 'k2', 'k3')")
 

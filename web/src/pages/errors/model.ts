@@ -405,7 +405,10 @@ export function beforeAfter(m: Model, v: View, cat: string, fixDay: Day) {
   const errors = m.errors.filter(e => e.c === cat && inScope(v, e.p, e.src) && (v.sub || !e.sub));
   const side = (name: string, start: number, end: number) => {
     const from = offset(start), to = offset(end);
-    const errs = errors.filter(e => e.d >= from && e.d <= to);
+    const errs = errors.filter(e => {
+      const day = e.start_day === undefined ? e.d : e.start_day;
+      return day != null && day >= from && day <= to;
+    });
     const c = sumCalls(v, calls.filter(row => row[0] >= from && row[0] <= to));
     const groups = incidentsOf(m, errs).sort(byWeight);
     const repeated = groups.filter(g => g.errs.length > 1).length;

@@ -18,7 +18,7 @@ Where to start SHALL list every recorded fix, newest first, in a table "Applied 
 
 ### Requirement: Compare matched periods around a marker
 
-"Did the fix help?" SHALL compare equally many calendar days immediately before and after the marker, excluding the marked day and today. Each period SHALL be at most 14 days, shortened to the available days from the first scoped call and through yesterday. Only project, source and subagent filters SHALL apply.
+"Did the fix help?" SHALL compare equally many calendar days immediately before and after the marker, excluding the marked day and today. Each period SHALL be at most 14 days, shortened to the available days from the first scoped call and through yesterday. Only project, source and subagent filters SHALL apply. Both calls and failures SHALL count by the call’s start day, excluding records without a start time.
 
 #### Scenario: A recent marker
 
