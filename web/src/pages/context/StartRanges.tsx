@@ -46,13 +46,13 @@ export function StartRanges({ starting: s }: { starting: Starting }) {
   const max = Math.max(s.p90 ?? 0, ...s.by_project.map(p => p.p90), START_LARGE_TOKENS) * 1.08;
   const columns = useMemo((): Column<StartRow>[] => [
     { id: "project", header: "Project", cellProps: () => ({ className: "name" }), cell: r => r.whole ? "Whole view" : <Proj project={r.project} button={!!r.project} /> },
+    figure("median", "Median", r => r.median),
     // The cell is the track on the row's own td: a whole view with no range leaves a bare td.
     { id: "range", header: null, th: () => <th scope="col" className="rng-head">10th to 90th percentile
       <span className="scale" aria-hidden="true"><span>0</span><span>dashed: {short(START_LARGE_TOKENS)}</span><span>{short(Math.round(max))}</span></span></th>,
     cellProps: r => r.median != null && r.p10 != null && r.p90 != null ? RANGE_CELL : {},
     cell: r => r.median != null && r.p10 != null && r.p90 != null
       ? <RangeTrack p10={r.p10} p90={r.p90} median={r.median} max={max} fill={r.whole ? "var(--text-muted)" : color(r.project)} /> : null },
-    figure("median", "Median", r => r.median),
     figure("p10", "10th percentile", r => r.p10),
     figure("p90", "90th percentile", r => r.p90),
     { id: "share", header: "Share of window", align: "num",

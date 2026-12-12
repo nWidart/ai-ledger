@@ -29,7 +29,7 @@ function payload(rows: Row[], { today = rows.at(-1)![0], labels = {} as Record<s
 }
 const model = (p: ErrorsPayload, o: Partial<View> = {}, fixes: Fixes = {}) => {
   const m = makeModel(p), v = { ...DEFAULT_VIEW, ...o }, f = filtered(m, v);
-  return rateModel(m, v, f, viewTypes(m, v, f), fixes);
+  return rateModel(m, v, f, viewTypes(m, v, f), fixes, true);
 };
 const idleDays = (from: string, to: string): Row[] => dayRange(from, to).map(d => [d, 0, {}]);
 

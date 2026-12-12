@@ -92,10 +92,21 @@ describe("chart by project", () => {
   it("names the stacked projects in the legend, draws the view's buckets in that stack, and draws plain bars for one project or when no project has a hue", async () => {
     const legend = () => [...document.querySelectorAll("#work .legend .key")].map(k => k.textContent);
     panel(many);
+    const split = screen.getByRole("button", { name: "By project", pressed: false });
+    expect(legend()).toEqual(["Commits", "Errors per 100 calls (lower track)"]);
+    await userEvent.click(split);
+    expect(split.getAttribute("aria-pressed")).toBe("true");
     expect(legend()).toEqual(["a", "c", "e", "g", "Other (3)", "Errors per 100 calls (lower track)"]);
     // The option handed to the wrapper: two buckets of five kinds (each data row is [bucket, total, ...values]).
     const stack = (await series()).find(s => s.id === "stack")!.data as number[][];
     expect(stack.map(r => r.length - 2)).toEqual([5, 5]);
+    act(() => chart().focus());
+    fireEvent.keyDown(chart(), { key: "Home" });
+    expect(sr()).toContain("Commits by project:");
+    expect(sr()).toContain("a 7");
+    expect(screen.getByRole("tooltip").textContent).toContain("Other (3)");
+    await userEvent.click(split);
+    expect(legend()).toEqual(["Commits", "Errors per 100 calls (lower track)"]);
     cleanup();
     const rows = workBuckets(many);
     expect(workKinds({ ...many, project: "a" }, rows, "commits")).toEqual([]);
@@ -110,7 +121,9 @@ describe("chart by project", () => {
     setOrder([]);
     panel(many);
     expect([...document.querySelectorAll("#work .legend .key")].map(k => k.textContent)).toEqual(["Commits", "Errors per 100 calls (lower track)"]);
+    expect(screen.queryByRole("button", { name: "By project" })).toBeNull();
     act(() => setOrder(["a", "c", "e", "g"]));
+    await userEvent.click(screen.getByRole("button", { name: "By project" }));
     expect([...document.querySelectorAll("#work .legend .key")].map(k => k.textContent)).toEqual(["a", "c", "e", "g", "Other (3)", "Errors per 100 calls (lower track)"]);
     expect(((await series()).find(s => s.id === "stack")!.data as number[][])[0]!.length - 2).toBe(5);
   });
@@ -127,6 +140,8 @@ describe("work data table", () => {
   it("lists each day with the measure by project, its total and the error rate", async () => {
     panel(many);
     await open();
+    expect(table().getAllByRole("columnheader").map(h => h.textContent)).toEqual(["Day", "Commits", "Errors per 100 calls"]);
+    await userEvent.click(screen.getByRole("button", { name: "By project" }));
     expect(screen.getByRole("table", { name: "Commits by project and errors per 100 tool calls per day" })).toBeTruthy();
     expect(table().getAllByRole("columnheader").map(h => h.textContent)).toEqual(["Day", "a", "c", "e", "g", "Other (3)", "Total", "Errors per 100 calls"]);
     const rows = table().getAllByRole("row").slice(1), first = workBuckets(many)[0]!;
@@ -489,7 +504,8 @@ describe("zoom", () => {
     expect(await slider()).toHaveLength(1);
     expect(chart().style.height).toBe("244px");
     expect(chart().getAttribute("aria-label")).toContain("and plus and minus to zoom.");
-    expect(hint()).toContain("Plus and minus zoom.");
+    await userEvent.click(screen.getByRole("button", { name: "How measured: work per day" }));
+    expect(hint()).toContain("plus and minus to zoom.");
   });
 
   it("zooms in by plus, says the days shown, and keeps the data table to every day", async () => {

@@ -106,7 +106,7 @@ describe("card header and footer", () => {
   });
 
   it("gives headroom as the percent left and the time to reset", () => {
-    expect(headroom(win({ current: 20, resets_at: "2026-11-09T12:00:00.000Z" }), "2026-11-06T00:00:00.000Z")).toBe("80% left · 3d 12h");
+    expect(headroom(win({ current: 20, resets_at: "2026-11-09T12:00:00.000Z" }), "2026-11-06T00:00:00.000Z")).toBe("80% left · resets in 3d 12h");
   });
 
   it("compares the forecast's pace with the safe pace, per day or per hour, and has none at the limit or without a forecast", () => {

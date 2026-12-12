@@ -24,18 +24,31 @@ const limitsView = (v: View): View => ({ ...v, project: "" });
 /** That view in words for banners and status lines: "Codex, last 30 days". */
 const limitsName = (v: View) => [v.source && SOURCE_LABELS[v.source], v.range ? `last ${v.range} days` : "all time"].filter(Boolean).join(", ");
 
+/** A provider may have polled since this particular window was read. Use the window's
+ *  snapshot for both forecasts and keep provider diagnostics separate. */
+function Reading({ w, now }: { w: LimitWindow; now: string }) {
+  const age = w.last_snapshot && span(Date.parse(now) - Date.parse(w.last_snapshot));
+  return <span className="reading">
+    {w.current == null ? "No reading yet" : <>
+      {w.measured ? "measured" : <span className="chip est">estimated</span>}
+      {" · "}<span>{age ? `last read ${age} ago` : "no reading yet"}</span>
+    </>}
+  </span>;
+}
+
 /** The heading answers "will I run out?" in at most two figures: a window already at its limit and until when, the window that
  *  stops the user first with its percent now and when it runs out, or the fullest one with its percent at reset (or now). */
 function Lede({ d }: { d: LimitsPayload }) {
   const w = bindingWindow(d);
   if (!w) return <h1 className="lede" id="lede" tabIndex={-1}>No plan limits seen yet.</h1>;
   const f = w.forecast;
-  return <h1 className="lede" id="lede" tabIndex={-1} aria-live="polite">{w.at_limit
+  return <><h1 className="lede" id="lede" tabIndex={-1} aria-live="polite" aria-describedby="lead-reading">{w.at_limit
     ? <><b>{windowName(w)}</b> is at its limit until <span className="when">{whenDay(w.resets_at)}</span>.</>
     : d.binding!.runs_out && f?.hits_at
     ? <><b>{windowName(w)}</b>, at {num(w.current)}% now, runs out <span className="when">{whenDay(f.hits_at)}</span>.</>
     : <>No limit runs out at the current pace. <span className="then">Fullest: <b>{windowName(w)}</b>{f?.at_reset != null
-      ? <>, about {resetPct(f.at_reset)}% at reset.</> : <>, at {num(w.current)}% now.</>}</span></>}</h1>;
+      ? <>, about {resetPct(f.at_reset)}% at reset.</> : <>, at {num(w.current)}% now.</>}</span></>}</h1>
+    <p className="lead-reading" id="lead-reading">Account-wide · <Reading w={w} now={d.now} /></p></>;
 }
 
 /** Per provider: when the limits were last read and how long ago, measured or estimated, and what is wrong with the readings. */
@@ -125,8 +138,9 @@ function WindowCard({ w, d, recent }: { w: LimitWindow; d: LimitsPayload; recent
     <section className="panel lim-card" aria-label={windowName(w)}>
       <header>
         <h3>{windowName(w)}{w.plan && <span className="muted"> · {planName(w.plan)}</span>}</h3>
-        <div className="now-pct"><b>{w.current == null ? "–" : `${num(w.current)}%`}</b>{!w.measured && <> <span className="chip est">estimated</span></>}
-          {" "}<span className={"lim-status" + (st.out ? " out" : "")}>{st.out && <span aria-hidden="true">▲ </span>}{st.text}</span></div>
+        <div className="now-pct"><b>{w.current == null ? "–" : `${num(w.current)}%`}</b>
+          {" "}<span className={"lim-status" + (st.out ? " out" : "")}>{st.out && <span aria-hidden="true">▲ </span>}{st.text}</span>
+          <Reading w={w} now={d.now} /></div>
       </header>
       <LimitChart w={w} now={d.now} events={d.events} recent={recent} />
       <dl className="lim-foot">
@@ -247,7 +261,7 @@ function PastWindows({ d }: { d: LimitsPayload }) {
         <RangeFilter />
       </div>
       {strips.length > 0 ? <div className="hs">
-        <p className="hint">One bar per closed window, oldest left, as tall as its final percent. Pick one to see its curve.</p>
+        <p className="hint">Pick a bar to see a past window. Oldest first.</p>
         {strips.map(s => <HistoryStrip key={s.key} strip={s} unused={d.unused} selected={selected} refs={refs} onPick={k => setSelected(selected === k ? null : k)} />)}
         <ul className="lim-key hs-key" aria-label="Bar key">
           <li><i className="hk hit" />hit its limit</li><li><i className="hk early" />ended early</li><li><i className="hk est" />estimated</li>
@@ -302,6 +316,7 @@ function Value({ d, range }: { d: LimitsPayload; range: number }) {
 function HowForecast() {
   return (
     <HowMeasured what="forecasts" docs="reference/glossary#limits">
+      <span className="tt-p">Point at a chart or focus it and use the Left and Right arrow keys. Home and End go to the first and last points. Escape clears the reading.</span>
       <span className="tt-p">Forecasts run halfway between your usual pace and the window's own over its last seventh (a weekly window's last day);
         the shaded cone is the likely range and covers both. The dashed straight line runs from now to 100% at the reset: the pace that
         would use the window exactly. A curve steeper than it runs hot. The cone turns amber when its high edge reaches 100% before
@@ -345,7 +360,7 @@ export function LimitsPage() {
       {d && <>
         <div className="sect-head sect" id="windows">
           <h2>Open windows</h2>
-          <p className="hint">Now, for the whole account. Hover or focus a chart for the value at a time.<HowForecast /></p>
+          <p className="hint">Account-wide usage.<HowForecast /></p>
           {canRecent && <button type="button" className="lim-toggle" aria-pressed={recent} onClick={() => setRecent(!recent)}>Last 24 h pace</button>}
         </div>
         <section className="lim-grid" aria-label="Open windows">

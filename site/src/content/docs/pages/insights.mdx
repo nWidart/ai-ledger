@@ -44,11 +44,13 @@ In page order, when the view has analysed sessions.
 
 ### Heading and sub line
 
-**Shows** the view's answer. The heading counts only the fully achieved sessions, not the mostly achieved ones. It reads "**117 of 150** analysed sessions fully achieved their goal; **tooling** caused the most friction." It names the friction family reported most often when the family holds two or more labels, else the most counted label as written, or "no friction reported". The sub line names the view, as "all projects, last 30 days, Claude Code sessions", and says the figures are model-judged: a model's reading of each session, not a measurement. Its How measured toggletip says which figures come from facets, which are counted or measured, why the view has no source filter, and gives the counting rule above.
+The **Claude Code only** label and **model-judged** tag identify whose sessions and whose assessment you’re reading. The heading counts sessions the model judged fully achieved. It names the most reported friction family, or the individual label when the family holds only one. **How measured** explains which figures come from the transcript.
 
 ### Coverage note
 
-**Shows** how much of the view `/insights` has analysed: "**150 of 400 Claude Code sessions** in this view analysed (38%). Each /insights run in Claude Code analyses more. The newest analysis was written Sat, Nov 7, 2:00 PM. Coverage by project and run." When analysed sessions have no transcript in the store, the first sentence adds "; N more have facets but no transcript". When none is missing, it reads "Every Claude Code session in this view with a transcript is analysed."
+**Transcript coverage** counts how many stored Claude Code transcripts have a judgment. For example, if 150 of 400 have one, coverage is 38%. The note also gives the latest analysis time in the store.
+
+The heading counts all judgments in the view. If two more judgments have no stored transcript, the heading counts 152 judged sessions and the line below it identifies those two. Coverage stays at 150 of 400. Even if no transcripts remain, you can still read the outcomes. The automated session filter can also affect the two totals differently.
 
 **Controls** The last words link to the Coverage drawer.
 

@@ -26,7 +26,20 @@ The app serves on `http://127.0.0.1:8765/` and opens it in your browser. The fir
 
 Your data stays on your machine. The store keeps every transcript line, **including any secrets** that appeared in a session, so do not share it. See [Privacy and security](https://nwidart.github.io/ai-ledger/concepts/privacy-security/).
 
+## Reviewing your work
+
+- **Live** counts sessions waiting for you. On a phone, tap the session name above the latest event for model, context and activity details.
+- **Limits** pairs the forecast with the age and source of each account-wide reading. Check what remains and when it resets.
+- **Activity** shows the work trend. Select the comparison under the headline to see which projects gained or lost commits. Choose a day to inspect its sessions, or follow a finding below the chart. **Judgments** separates Claude Code’s ratings from transcript coverage.
+- **Project overview** beside the project picker compares periods. **Context** opens the sessions behind its first recommendation.
+- On [Cost](https://nwidart.github.io/ai-ledger/pages/cost/#explain-this-change), select **Explain this change** to see which projects raised or lowered the estimate. Expand a project to inspect sessions from either period.
+- **Errors** suggests the fix with the most retry time at stake. Choose **View incidents** to inspect failures or **Change** to see which types moved the rate. After marking a fix, use **Did the fix help?** to compare equal periods. The comparison flags small samples and cannot establish cause.
+
+For an optional [return briefing](https://nwidart.github.io/ai-ledger/concepts/how-it-works/#since-your-last-visit), open the status beside **Refresh** and select **Since your last visit**. The first visit saves a baseline in this browser. On return, you’ll see links for more sessions waiting for you, repeated failures, new limit warnings or a substantial change in estimated 24-hour cost. If nothing qualifies, the briefing stays hidden.
+
 ## Documentation
+
+Activity and Context flag a session when its peak reaches 80% of its [context window](https://nwidart.github.io/ai-ledger/concepts/windows/). Both use the recorded window first, then the peak model's default. Activity counts test and build runs with a known pass or failure, even when the end time is missing.
 
 The [documentation site](https://nwidart.github.io/ai-ledger/) covers everything else:
 

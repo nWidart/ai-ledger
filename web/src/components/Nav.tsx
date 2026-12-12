@@ -7,6 +7,7 @@ import { num, plural } from "../format";
 import { alertKey, alertText, peakText } from "../pages/limits/limits";
 import { openPalette, shortcutHint, shortcutKeys } from "./palette/store";
 import { freshLabel, useFlash, useRefresh, type RefreshState } from "./refresh";
+import { setBriefing, useBriefingSetting } from "./briefing";
 import { ProjectDot } from "./ProjectDot";
 import { Toggletip } from "./Toggletip";
 import { DocsLink } from "./DocsLink";
@@ -43,6 +44,7 @@ const every = (s: number) => s >= 60 && s % 60 === 0 ? `every ${s / 60} min` : `
 
 /** The freshness toggletip's details: what the short label stands for, in full. */
 function IngestDetails({ st }: { st: RefreshState }) {
+  const setting = useBriefingSetting(), [failed, setFailed] = useState(false);
   return <>
     {st.kind === "offline" && <p className="appnav-fresh-note">The app did not answer its status request.</p>}
     {st.kind === "retry" && <p className="appnav-fresh-note">Refresh failed.</p>}
@@ -55,6 +57,14 @@ function IngestDetails({ st }: { st: RefreshState }) {
       {st.error && <><dt>Error</dt><dd className="appnav-fresh-err">{st.error}</dd></>}
     </dl>}
     <p className="appnav-fresh-foot">Ingest runs on its own. Refresh runs it now.</p>
+    <label className="chk appnav-briefing">
+      <input type="checkbox" checked={setting === "on"} disabled={setting === "blocked"}
+        onChange={e => setFailed(!setBriefing(e.target.checked))} aria-describedby="briefing-note" />
+      Since your last visit
+    </label>
+    <span id="briefing-note" className="tt-p">{setting === "blocked" || failed
+      ? "Browser storage unavailable. Could not save your choice."
+      : "Show important changes when you return. Saves the time and summary figures in this browser."}</span>
   </>;
 }
 
@@ -225,7 +235,7 @@ export function Nav() {
             {st.retry && <span className="lbl">Retry</span>}
           </button>
           {/* A failed ingest or an app that does not answer ends the details with a link to the troubleshooting page. */}
-          <Toggletip className="appnav-state" name={`Ingest status: ${label}`} docs={st.kind === "failed" || st.kind === "offline" ? "reference/troubleshooting" : undefined} label={<>
+          <Toggletip interactive className="appnav-state" name={`Ingest status: ${label}`} docs={st.kind === "failed" || st.kind === "offline" ? "reference/troubleshooting" : undefined} label={<>
             {flash && <span className="appnav-flash" aria-hidden="true">+{flash.n.toLocaleString()} line{flash.n === 1 ? "" : "s"}</span>}
             {/* Stale keeps its word on phones, where the time goes: color is never the only signal. */}
             {st.kind === "stale" ? <span className="appnav-time appnav-stale">{label.replace(/ · .*/, "")}<span className="appnav-at">{label.slice(label.indexOf(" · "))}</span></span>

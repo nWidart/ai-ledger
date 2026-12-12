@@ -34,7 +34,9 @@ Terms such as automated session, calibrated window, points and counted use are i
 
 ## Filters
 
-The heading is the project's name. The shared [filters](/ai-ledger/everywhere/filters/) are in the scope bar above it, with no Brief link: this is the page Brief opens. Every figure follows them, except where a block below says otherwise.
+Under the project name, select the change in commits to compare commits, prompts and sessions in the current and previous periods. The comparison appears when the project has activity and a previous period is available. **All** has no previous period.
+
+The shared [filters](/ai-ledger/everywhere/filters/) sit above the heading. Every figure follows them, except where a block below says otherwise.
 
 | Control | Values |
 | --- | --- |
@@ -53,9 +55,9 @@ The heading, the filters and every block show at once, without waiting for any r
 
 ### Activity
 
-<ThemedImage dark={activity} light={activityLight} alt="The Project page's Activity block for atlas-api: eight figures of the project's activity." />
+<ThemedImage dark={activity} light={activityLight} alt="Activity for atlas-api shows 314 prompts, 63 commits and 29 active days above five supporting figures." />
 
-**Shows** a line, "Last N days, from the range filter" (or "All time"). Then eight figures, each equal to the same figure on [Activity](/ai-ledger/pages/activity/) for the project and view. They are not the project sheet's eight figures.
+**Prompts**, **commits** and **active days** come first. The five rows below them use the same figures as [Activity](/ai-ledger/pages/activity/) for this project and range.
 
 **Figures**
 
@@ -243,7 +245,7 @@ The Project page shows the session sheet and the tool, MCP server and skill shee
 
 The Project page has no tab. Open it in one of four ways:
 
-- Select **Brief →** at the end of the scope bar, once a project filter is set. The link reads "Brief, \<project> project page" for a screen reader.
+- Select **Project overview** beside the project picker after choosing a project. On a smaller screen the link reads **Overview**.
 - Choose **Open project page** in the project sheet. The sheet closes and the page opens with the same range, source and automated filters.
 - Choose **Open project page** in the [context menu](/ai-ledger/everywhere/context-menu/) of a project or a session.
 - Use the [command palette](/ai-ledger/everywhere/command-palette/): `>project` with a project set, or `><project>` with a project's name to open its page directly.

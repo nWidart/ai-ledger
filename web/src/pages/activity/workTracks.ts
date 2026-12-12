@@ -18,8 +18,7 @@ import { failRate, METRICS, monday, workBuckets, workKinds, workStack, type Work
 type Series = Exclude<NonNullable<EChartsOption["series"]>, readonly unknown[]>;
 
 /** The plain bars' color, and the rate line's (the tooltip keys it too). */
-const BAR = "var(--series-1)";
-export const FAIL = "var(--critical)";
+export const WORK_INK = "var(--text-secondary)";
 
 /** The days of a view: a week bar it cuts short is partial. */
 export interface WorkView { start: string | null; end: string }
@@ -50,6 +49,7 @@ export interface WorkModel {
   span: WorkView;
   /** Every bucket of the view from the first with a session, with zeros for idle ones. */
   buckets: DailyWorkRow[];
+  canSplit: boolean;
   /** Stacked by project; else plain bars of one kind. */
   stacked: boolean;
   /** The bars' kinds, bottom first: the projects and Other when stacked, else the measure's one plain kind. */
@@ -86,12 +86,12 @@ export interface WorkModel {
 }
 
 /** The work chart's figures for a view, a measure and a selection. */
-export function workModel(d: UsagePayload, metric: WorkMetric, selected: WorkPick | null): WorkModel {
+export function workModel(d: UsagePayload, metric: WorkMetric, selected: WorkPick | null, byProject = false): WorkModel {
   const week = d.work_bucket === "week";
   const buckets = workBuckets(d);
-  const projects = workKinds(d, buckets, metric), stacked = projects.length > 0;
+  const projects = workKinds(d, buckets, metric), stacked = byProject && projects.length > 0;
   const M = METRICS.find(x => x.k === metric)!;
-  const kinds = stacked ? projects : [{ k: metric, label: M.label, c: BAR }];
+  const kinds = stacked ? projects : [{ k: metric, label: M.label, c: WORK_INK }];
   const stack = stacked ? workStack(buckets, d.work_projects, projects, metric) : [];
   const values = buckets.map((p, i) => (stacked ? kinds.map(k => stack[i]?.[k.k] ?? 0) : [p[metric]]));
   const totals = buckets.map(p => p[metric]);
@@ -101,7 +101,7 @@ export function workModel(d: UsagePayload, metric: WorkMetric, selected: WorkPic
   const peak = buckets.length ? totals.reduce((b, t, i) => (t > totals[b]! ? i : b), 0) : null;
   const at = selected && selected.week === week ? buckets.findIndex(p => p.day === selected.day) : -1;
   return {
-    metric, week, span: { start: d.start, end: d.end }, buckets, stacked, kinds, values, totals, rates,
+    metric, week, span: { start: d.start, end: d.end }, buckets, canSplit: projects.length > 0, stacked, kinds, values, totals, rates,
     drawn: rates.map(v => (v == null ? null : Math.min(v, rate.top))), low, hasRate, hasLow: low.some(Boolean), rate, peak,
     axis: niceMax(Math.max(...totals, 0), niceStep), zoom: buckets.length >= ZOOM_FROM, selected: at < 0 ? null : at,
     keys: buckets.map(p => p.day),
@@ -137,7 +137,7 @@ export function workOption(m: WorkModel, env: ChartEnv): EChartsOption {
   series.push(stackSeries({ kinds: m.kinds, values: m.values, hatched: () => false, env, ...bars }));
   // The dots over the line: hollow on a low bucket, solid on a point no line reaches in the days shown.
   if (m.hasRate) {
-    const rate = { data: m.drawn, color: FAIL, ...trackAxes(1) };
+    const rate = { data: m.drawn, color: WORK_INK, ...trackAxes(1) };
     series.push(lineSeries(env, { id: "rate", ...rate }), lineDots(env, { id: "rate-dots", ...rate, hollow: i => m.low[i]! }));
   }
   // The label keeps inside the plot, and a plot narrower than its text draws none (pointLabel), as on Cost.

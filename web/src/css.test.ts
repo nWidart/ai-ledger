@@ -43,7 +43,7 @@ describe("stylesheets respect the browser text size", () => {
 // The raw values in use before the scales in theme.css existed. Values may be removed as the roll-out to the tokens proceeds,
 // never added: new CSS takes a --fs-*, --radius-* or --space-* token. A value no stylesheet uses any more must leave its list.
 const FONT_SIZES = [
-  ".45em", ".5625rem", ".625rem", ".62em", ".65625rem", ".6875rem", ".71875rem", ".75rem", ".78125rem", ".8125rem", ".84375rem",
+  ".5625rem", ".625rem", ".62em", ".65625rem", ".6875rem", ".71875rem", ".75rem", ".78125rem", ".8125rem", ".84375rem",
   ".875rem", ".8em", ".90625rem", ".9375rem", "1.0625rem", "1.125rem", "1.1875rem", "1.25rem", "1.3125rem", "1.375rem", "1.5rem",
   "1.75rem", "1.875rem", "1rem", "2.125rem", "clamp(1.5rem, 2.6vw, 2.25rem)", "clamp(1.5rem, 3.6vw, 2.375rem)",
   "clamp(1.5rem, 4vw, 2.5rem)", "clamp(1.625rem, 4.2vw, 2.375rem)", "clamp(1.625rem, 4.2vw, 2.625rem)",

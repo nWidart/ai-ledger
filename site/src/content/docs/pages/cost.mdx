@@ -4,9 +4,9 @@ description: Estimated spend at API list prices, per project, model and session,
 spec: [cost-dashboard]
 ---
 
-Cost answers three questions: what did this period cost, where did the spend go, and why did it change? Every figure is an estimate. It applies API list prices to the tokens in your transcripts, except for Grok, whose requests use the cost Grok reported; it is not a bill. See [Cost estimates](/ai-ledger/concepts/cost-estimates/) for what the estimate includes and leaves out, and [Supported agents](/ai-ledger/concepts/supported-agents/) for how the agents differ.
+Use Cost to compare estimated spend across periods, identify the projects behind a change and inspect individual sessions. AI Ledger uses a reported cost when available. Otherwise, it estimates the request’s cost from token counts and the model’s configured rates. See [Cost estimates](/ai-ledger/concepts/cost-estimates/) for what the estimate includes and [Supported agents](/ai-ledger/concepts/supported-agents/) for how the agents differ.
 
-The page follows the filters in the [scope bar](/ai-ledger/everywhere/filters/#scope-bar) under the navigation. Every figure below describes the selected project, time range and source.
+The estimate follows your project, time range, source and automation settings in the [scope bar](/ai-ledger/everywhere/filters/#scope-bar). The plan gauge always uses the current calendar month.
 
 import ThemedImage from "../../../components/ThemedImage.astro";
 import tokens from "../../../assets/shots/cost-tokens.png";
@@ -43,22 +43,12 @@ The page reads top to bottom: the heading with the plan gauge beside it, the dai
 
 ### Overview
 
-<ThemedImage dark={overview} light={overviewLight} alt="Cost's heading with the estimated cost and its change, the filters, and the plan gauge with the month so far, the pace and the plan tick." />
+<ThemedImage dark={overview} light={overviewLight} alt="All agents over 30 days beside the Codex-only monthly projection and plan price." />
 
-**Shows** the heading, which answers "what did this period cost, and how does that compare?" in two figures:
+The heading names the estimated cost, the selected agents and the time range. If you select one project, the heading includes its name. For **All**, it gives the first day of recorded usage.
 
-> $3,429 estimated cost 17.8× the previous 30 days
-
-**Figures**
-
-- The estimated cost of the view. With one project selected, the heading adds "on" and the project. With the All range, it adds "since" and the first day with spend.
-- The comparison with the previous period of equal length:
-  - from 2× up, a multiple: "17.8× the previous 30 days";
-  - below 2×, a percentage: "+35% vs the previous 30 days" or "−12% vs the previous 30 days";
-  - "flat vs the previous 30 days" when the two costs are within half a percent;
-  - "nothing in the previous 30 days" or "no priced usage in the previous 30 days" when the previous period has no cost to divide by;
-  - "no priced usage in this period" when no request of the view has a price.
-  - The All range shows no comparison.
+- A comparison shows a multiple when the estimate doubles or more, a percentage for smaller changes and “flat” for changes under half a percent.
+- If the previous period cost $0.00 or had no requests, the comparison shows a dollar change. A period with requests but no prices shows “no priced usage” and has no numeric change.
 - A line gives the dates of both windows: "Oct 22 – Nov 20, 2026 vs Sep 22 – Oct 21, 2026". A "thin history" chip marks a previous window with prompts on fewer than half as many days as this one, since its change then says little. For All: "All time" and the dates.
 - With no requests in the view, the heading reads "No agent usage in the last 30 days." (or "yet" for All).
 
@@ -66,45 +56,56 @@ The page reads top to bottom: the heading with the plan gauge beside it, the dai
 
 - each window's dates and how many of its days had prompts, and the previous window's cost;
 - the sessions (and projects), the tokens and the requests;
-- "Cost is estimated at API list prices" (and "leaves out unpriced models" when some are unpriced);
+- which costs come from the agent, when model rates apply and whether any requests are unpriced;
 - how the gauge's pace and plan multiple are computed, when the gauge shows.
+
+### Explain this change
+
+Select **Explain this change** or the comparison next to it. The first line shows the previous estimate, the current estimate and the net change. The summary names up to two projects in each direction. AI Ledger calculates it locally from the same data as the heading.
+
+**Increases** and **Decreases** rank projects by the size of their change, largest first. For example, a new project that costs $12 adds $12. A project that cost $5 and had no requests this period offsets $5 of that increase. The net increase is $7. AI Ledger calculates totals before rounding, so displayed rows can differ from a subtotal by a cent.
+
+Expand a project to compare its two estimates and see up to three sessions per period, costliest first. The amounts cover only requests in that period. Select a session to inspect its full history without changing your filters.
+
+**Unknown change** means at least one period contains only unpriced requests for that project. The explanation counts excluded requests separately and shows how much the known amounts contribute to the net. Choose **All** to see lifetime usage without a comparison.
 
 ### Plan gauge
 
-The gauge sits beside the heading; the filters are in the scope bar above. It measures the calendar month, not the range, so it reads the same for every range, All included.
+Read the agent names above the gauge before comparing it with the heading. For example, **All agents · Last 30 days** includes every selected agent, while **Codex only · This month** compares Codex usage in the current calendar month with its subscription price. The projection estimates usage value. Your bill may differ.
 
 **Figures**
 
 - **So far**: the cost this month up to yesterday, as a solid bar.
 - **On pace for**: the projection for the month, as a lighter bar that extends it. The projection is the cost so far plus the mean daily cost of the last 7 complete days times the days left, today included.
-- **Plan**: a tick at the monthly price of the plans in the view, named in the gauge's title ("This month vs plan ($200/mo, Claude Max 20x)").
+- **Plan**: a tick at the monthly price of the plans in the view, named under the gauge's title.
 - **N× plan**: the pace divided by the plan's monthly price, as a badge. A multiple below 1 shows as such ("0.6× plan").
 
 **Rules**
 
 - The gauge follows the project, source and automated filters.
-- Only the agents with a known plan count. When another agent without a plan also spent this month, the gauge says whose use it counts ("Codex use only").
+- Only the agents with a known plan count. The gauge names the agents it counts.
 - Without a known plan, or when no agent with a plan spent this month, the gauge shows the cost so far and the pace of the whole view, with no tick and no multiple.
 - The gauge is not shown without 7 complete days of history or without a priced request among them.
 - It states no savings. Set plan prices in [Configuration](/ai-ledger/reference/configuration/).
 
 ### Banners
 
-- **Unpriced models** appears when some model has no price. It lists each model with its tokens. Their tokens are counted; their cost is unknown and left out of totals. To price one, add it to the user prices file, whose full path the banner names, in the shape of the packaged `prices.json`. The next page load uses it, with no rebuild. A Grok model is never listed: a Grok request costs what Grok reported. See [Reported cost](/ai-ledger/concepts/cost-estimates/#reported-cost).
+- **Unpriced models** appears when some model has no price. It lists each model with its tokens. Their tokens are counted; their cost is unknown and left out of totals. Expand **How to add prices** to find the full path of the user prices file. Add the model there in the shape of the packaged `prices.json`. The next page load uses it, with no rebuild. A Grok model is never listed: a Grok request costs what Grok reported. See [Reported cost](/ai-ledger/concepts/cost-estimates/#reported-cost).
 - **Prices file ignored** appears when the user prices file cannot be used. It names the file and the reason. Packaged prices apply until it is fixed. See [Configuration](/ai-ledger/reference/configuration/).
 
 A "+?" chip beside a cost means the figure leaves out some requests from unpriced models. A screen reader reads "plus an unknown cost for N requests from unpriced models", and its hover text shows the count.
 
 ### Estimated cost per day
 
-<ThemedImage dark={spend} light={spendLight} alt="Cost's Estimated cost per day chart: one bar per day, stacked by project, with the 7-day average line." />
+<ThemedImage dark={spend} light={spendLight} alt="Daily estimates in one color, with the seven-day average and a hatched bar for today." />
 
 **Shows** the chart of the view, one bar per day. The title reads "Estimated cost per day", with " by model" or " by agent" for those stackings, or "Tokens per day" for the Tokens measure.
 
 **Figures**
 
-- **Cost measure.** Each bar is stacked by the chosen **Stack by** value:
-  - **Project** (the default): the projects that have a color of their own (the busiest of all time), by spend in the view, then Other in grey. With one project selected, one series.
+- **Cost measure.** Choose what each bar shows under **Stack by**.
+  - **Total** starts the chart with one color for all usage. Its legend key identifies the bars separately from the average line. The data table shows the day and its total.
+  - **Project** gives the busiest projects their own colors and groups the rest under Other. Selecting one project leaves one series.
   - **Model**: the models that cost the most in the view, up to six series colors, then Other, labeled without the `claude-` prefix.
   - **Agent**: one series per agent (Claude Code, Codex, Grok), no Other.
   - A day's total is the same in every stacking.
@@ -116,14 +117,15 @@ A "+?" chip beside a cost means the figure leaves out some requests from unprice
 
 **Controls**
 
-- **Stack by** (Project, Model, Agent) switches the stacking. It shows only on the Cost measure. The choice is kept in the browser.
+- **Chart help** lists the keyboard controls and explains the selected view. The keyboard and data table work with help closed.
+- **Stack by** (Total, Project, Model, Agent) switches the stacking. It shows only on the Cost measure. The choice is kept in the browser.
 - **Scale** (Volume, Share) switches the Tokens measure between the day's tokens and each kind's share of them. Volume is the default. It shows only on the Tokens measure, and the choice is kept in the browser.
 - **Cost, Tokens** switch the measure. Cost is the default. The choice is kept in the browser.
 - On the Cost measure, a project key in the legend filters the page to that project, an agent key filters to that agent, and the same key again (shown with ✕) clears the filter. Model keys, Other and the average line only name a series; they do not filter or toggle.
 - On the Tokens measure, a legend key hides or shows a kind. The hidden kinds are kept in the browser. When every kind is hidden, a note offers "Show every kind".
 - Select a day, or focus the chart, use the arrow keys (Home and End jump to the ends) and press Enter, to select that day. The Most expensive sessions drawer opens with every session active that day and its cost on that day, costliest first, so the costs add up to the bar.
 - **Zoom.** In a view of 14 days or more, a slider sits under the day labels. Drag it, or its handles, to narrow the days the chart draws. With the chart focused, plus (or `=`) halves the days shown and minus doubles them, around the day you are reading, down to 7 days and up to every day. While the chart is zoomed, a **Show all days** button beside the legend shows every day again and returns focus to the chart. After each change the chart says which days are shown, for a screen reader. The arrow keys, Home and End still reach every day: when one reads a day outside the days shown, they move to include it, and the chart says the day and then the days shown. Views shorter than 14 days have no slider and no zoom keys. Zooming changes nothing else: the range, the totals, the other sections and the URL stay as they are, and the data table still lists every day. The value axis and the 7-day average stay those of the whole view. The zoom resets when the view changes: the range, project, source, Include automated sessions, stacking, measure or scale. The zoom stays on its days when the view's first day moves, because a range moves on a day at midnight or older days arrive; the day you are reading stays read, and the focus stays on **Show all days**. A zoom at the old end of a range loses the day that leaves. A zoom that has no day left, or now holds every day, ends, and the chart says "Showing all 30 days." once, with the count of the view. The zoom also stays when new data arrives and when you hide or show a token kind; the day you are reading stays read too. A screen reader hears that day again only when you read it with the keyboard and its figures changed.
-- **Show data table** opens a named table: one row per day, one column per series of the current stacking, and a total. It is closed on every page load.
+- **Show data table** opens one row per day with its total and a column for each series in the selected breakdown. The table starts closed.
 
 ### Project spend and change
 

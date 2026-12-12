@@ -120,6 +120,8 @@
 .appnav-fresh-dl .appnav-fresh-err { color: var(--critical-text); overflow-wrap: anywhere; }
 .appnav-fresh-note { margin: 0 0 6px; color: var(--text-primary); font-weight: 500; }
 .appnav-fresh-foot { margin: 6px 0 0; padding-top: 6px; border-top: 1px solid var(--border); color: var(--text-muted); }
+.appnav-fresh label.appnav-briefing { margin: 8px 0 2px; color: var(--text-primary); font-weight: 600; cursor: pointer; }
+.appnav-briefing input { margin: 0; }
 /* High contrast: the theme's border colors are dropped, so the group and its line take the system text color; the flash, the
    pill and the badge keep a frame (their tints and rings are dropped). A pill in alert is drawn in the system's reverse colors,
    so it still differs from a quiet one. */

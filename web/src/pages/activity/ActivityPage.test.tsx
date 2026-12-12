@@ -40,7 +40,7 @@ const noDay = (day: string, days: 1 | 7 = 1): DayView => ({ day, days, start: da
 const selectedTab = () => screen.getAllByRole("tab").find(t => t.getAttribute("aria-selected") === "true")?.textContent;
 /** Activates a workbench tab by its name, as a click does. */
 const openTab = (name: string) => userEvent.click(screen.getByRole("tab", { name }));
-/** The line under the lede: prompts interrupted, turns and tool calls per prompt. */
+/** The line under the vitals: prompts interrupted, turns and tool calls per prompt. */
 const interrupted = () => document.getElementById("interrupted")!;
 /** The vitals' labels, in order. */
 const labels = () => [...document.querySelectorAll("#vitals .vital .l")].map(l => l.firstChild!.textContent);
@@ -81,7 +81,7 @@ describe("work per day", () => {
 const prior = (p: Partial<Previous> | null): UsagePayload => ({ ...usage, previous: p && { ...usage.previous, ...p } });
 const vital = (label: string) => within(document.getElementById("vitals")!).getByText(label);
 const worse = (el: HTMLElement) => !!el.querySelector(".bad");
-const change = /(up|down) from|unchanged|NaN|Infinity/;
+const change = /(up|down) from|unchanged|the previous|NaN|Infinity/i;
 
 describe("change against the previous period", () => {
   // Now: 60 errors per 100 calls, 1 of 2 test runs passed (50%), 1 of 3 prompts interrupted (33.3%), 8.3% of tokens from
@@ -128,10 +128,14 @@ describe("change against the previous period", () => {
   });
 
   it("shows the headline's commits, sessions and active days against the period before", async () => {
-    serve(prior({ commits: 4, sessions: 1, active_days: 3 }));
+    serve(prior({ commits: 4, commit_projects: [{ project: "gone", commits: 4 }], sessions: 1, active_days: 3 }));
     at();
     renderApp(<ActivityPage />);
-    expect((await loaded()).textContent).toBe("1 commit from 3 prompts, down from 4 commits");
+    expect((await loaded()).textContent).toBe("1 commit from 3 prompts 3 fewer commits than the previous 30 days");
+    await userEvent.click(within(await loaded()).getByRole("button"));
+    const breakdown = screen.getByRole("table", { name: /Commits by project/ });
+    expect([...breakdown.querySelectorAll("tbody tr, tfoot tr")].map(r => r.textContent)).toEqual(["gone40−4", "foo01+1", "Total41−3"]);
+    expect(within(breakdown).getByRole("link").getAttribute("href")).toContain("project=foo");
     const [v, note] = [vital("Sessions").closest(".vital")!.querySelector(".v")!, vital("Sessions").closest(".vital")!.querySelector(".d")!];
     expect(v.textContent).toBe("2");
     expect(vital("Sessions").textContent).toBe("Sessions, up from 1 session");
@@ -408,12 +412,12 @@ describe("workbench tabs", () => {
 });
 
 describe("work panel", () => {
-  it("orders the interrupted line, attention, the work chart, the vitals, then the tabs", async () => {
+  it("orders the headline, chart, findings, vitals including interruptions, then tabs", async () => {
     serve(usage);
     at();
     renderApp(<ActivityPage />);
     await loaded();
-    const order = ["interrupted", "attention", "work", "vitals", "workbench"].map(id => document.getElementById(id)!);
+    const order = ["lede", "work", "attention", "vitals", "interrupted", "workbench"].map(id => document.getElementById(id)!);
     order.slice(1).forEach((el, i) => expect(order[i]!.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy());
   });
 });
@@ -577,7 +581,7 @@ describe("ActivityPage", () => {
     at();
     renderApp(<ActivityPage />);
     const lede = await loaded();
-    expect(lede.textContent).toBe("1 commit from 3 prompts, up from 0 commits");
+    expect(lede.textContent).toBe("1 commit from 3 prompts 1 more commit than the previous 30 days");
     const before = document.querySelector(".top")!.textContent! + document.getElementById("attention")!.textContent!;
     expect(before).not.toMatch(/\$|cost/i);
   });
@@ -606,7 +610,7 @@ describe("ActivityPage", () => {
     await waitFor(() => expect(fetched()).toContain("/api/sessions?range=30&source=codex"));
     expect(fetched()).toContain("/api/usage?range=30&source=codex");
     // The lede counts down from the figure shown before to the new one.
-    expect((await screen.findByRole("heading", { level: 1, name: /^0 commits/ })).textContent).toBe("0 commits from 1 prompt, unchanged");
+    expect((await screen.findByRole("heading", { level: 1, name: /^0 commits/ })).textContent).toBe("0 commits from 1 prompt Unchanged from the previous 30 days");
   });
 
   it("pages the sessions table: Show more appends the next page and focuses its first new row", async () => {
@@ -724,8 +728,20 @@ describe("ActivityPage", () => {
     expect(document.querySelector("#sessions tbody")!.hasAttribute("inert")).toBe(false);
   });
 
+  it.each([0, 1])("compares %i commits against previous work without any current model requests", async commits => {
+    serve({ ...prior({ commits: 4, commit_projects: [{ project: "foo", commits: 4 }] }),
+      totals: { ...usage.totals, requests: 0, prompts: 0, calls: commits, commits },
+      work_projects: commits ? usage.work_projects : [] });
+    at();
+    renderApp(<ActivityPage />);
+    const heading = await loaded();
+    await userEvent.click(within(heading).getByRole("button", { name: new RegExp(`${4 - commits} fewer commits`) }));
+    const table = screen.getByRole("table", { name: /Commits by project/ });
+    expect(table.querySelector("tbody tr")!.textContent).toBe(`foo4${commits}−${4 - commits}`);
+  });
+
   it("names no agent when nothing happened in the range with every source", async () => {
-    const none: UsagePayload = { ...usage, totals: { ...usage.totals, requests: 0 } };
+    const none: UsagePayload = { ...prior({ commits: 0, commit_projects: [] }), totals: { ...usage.totals, requests: 0, prompts: 0, calls: 0, commits: 0 }, work_projects: [] };
     serve(none);
     at();
     renderApp(<ActivityPage />);
@@ -738,12 +754,11 @@ describe("ActivityPage", () => {
     at();
     renderApp(<ActivityPage />);
     await loaded();
-    const loops = (await attention().findByText("3 error loops")).closest("li")!;
-    expect(loops.className).toBe("crit");
-    expect(attention().getByText("● Act")).toBeTruthy();
-    expect(attention().getByText("1 session").closest("li")!.textContent).toMatch(/reached 80%\+ of the context window/);
-    expect(attention().getByText("1 failed test run").closest("li")!.textContent).toMatch(/of 2/);
-    await userEvent.click(within(loops).getByRole("button", { name: "See loops" }));
+    // A partial preview cannot establish a common project or tool.
+    expect(attention().getByText("3 error loops")).toBeTruthy();
+    const more = attention().getByText("2 more findings");
+    expect(more.parentElement).toHaveProperty("open", false);
+    await userEvent.click(attention().getByRole("button", { name: "See loops" }));
     expect(selectedTab()).toBe("Loops and tests");
     // The payload carries the newest loops only: the list counts them all and says so.
     const list = document.getElementById("loops")!;
@@ -753,7 +768,11 @@ describe("ActivityPage", () => {
     const sess = [...list.querySelectorAll<HTMLElement>("tbody button[data-session]")];
     expect(sess.length).toBeGreaterThan(0);
     for (const b of sess) expect(b.getAttribute("data-subject")).toBe(`session:${b.dataset.session}`);
-    await userEvent.click(attention().getByRole("button", { name: "See it" }));
+    await userEvent.click(more);
+    expect(more.parentElement).toHaveProperty("open", true);
+    expect(attention().getByText(/at least 80% of the window/)).toBeTruthy();
+    expect(attention().getByText(/Out of 2 test or build runs/)).toBeTruthy();
+    await userEvent.click(attention().getByRole("button", { name: "See sessions" }));
     expect(selectedTab()).toBe("Sessions");
     expect(screen.getByRole("checkbox", { name: "Near context limit only" })).toHaveProperty("checked", true);
     await waitFor(() => expect(fetched()).toContain("/api/sessions?range=30&near=1"));
@@ -1091,6 +1110,7 @@ describe("ActivityPage", () => {
     expect(sr()).toBe("");
     select();
     expect(sr()).toBe(SELECTED); // a new selection, not "still selected"
+    await userEvent.click(attention().getByText(/more findings/));
     await userEvent.click(attention().getByRole("button", { name: "See tests" }));
     expect(location.search).toBe("?range=30&tab=loops");
     expect(sr()).toBe("");
@@ -1107,6 +1127,7 @@ describe("ActivityPage", () => {
     expect(location.search).toBe("?range=30&tab=loops");
     expect(screen.getByRole("heading", { level: 3, name: /^Failed test runs/ }).textContent).not.toMatch(/week|Nov 2/);
     act(() => setSearch({ week: "2026-11-02" }));
+    await userEvent.click(attention().getByText(/more findings/));
     await userEvent.click(attention().getByRole("button", { name: "See tests" }));
     expect(location.search).toBe("?range=30&tab=loops");
   });
@@ -1188,6 +1209,7 @@ describe("ActivityPage", () => {
     at();
     renderApp(<ActivityPage />);
     await loaded();
+    await userEvent.click(attention().getByText(/more findings/));
     await userEvent.click(attention().getByRole("button", { name: "See tests" }));
     const list = document.getElementById("tests")!;
     expect(selectedTab()).toBe("Loops and tests");
@@ -1197,7 +1219,7 @@ describe("ActivityPage", () => {
     expect(row.getByText("npm test")).toBeTruthy();
     // The session button is the session's subject for the context menu, as every other session link is.
     expect(row.getByRole("button", { name: "Fix upload" }).getAttribute("data-subject")).toBe("session:s1");
-    expect(row.getByRole("link", { name: "Open in Errors" }).getAttribute("href")).toBe("/errors?project=bar&range=30&source=codex&ex=t9");
+    expect(within(row.getByRole("rowheader")).getByRole("link", { name: "Open in Errors" }).getAttribute("href")).toBe("/errors?project=bar&range=30&source=codex&ex=t9");
   });
 
   it("previews the five newest loops and failed runs, and shows all of them in place", async () => {
@@ -1228,9 +1250,12 @@ describe("ActivityPage", () => {
     renderApp(<ActivityPage />);
     await loaded();
     await openTab("Loops and tests");
+    expect(attention().getByText("1 error loop in foo")).toBeTruthy();
+    expect(attention().getByText(/Edit failed at least three times/)).toBeTruthy();
     const drawer = within(document.getElementById("loops")!);
     const cell = drawer.getByRole("button", { name: "Fix flaky upload test" });
     expect(cell.getAttribute("title")).toBe("Fix flaky upload test");
+    expect(within(cell.closest("th")!).getByRole("link", { name: "Open in Errors" }).getAttribute("href")).toBe("/errors?project=foo&range=30&ex=t01");
     expect(cell.nextElementSibling!.textContent).toBe("#" + first!.session_id.slice(0, 8));
     await userEvent.click(cell);
     expect(location.search).toContain("session=" + first!.session_id);
@@ -1242,8 +1267,7 @@ describe("ActivityPage", () => {
     renderApp(<ActivityPage />);
     await loaded();
     expect(await attention().findByText("Nothing needs attention")).toBeTruthy();
-    expect(attention().getByText(/No error loops, sessions near the context limit, flaky tools or failed tests/)).toBeTruthy();
-    expect(attention().getByText("✓ Good")).toBeTruthy();
+    expect(attention().queryByRole("button")).toBeNull();
   });
 
   it("puts flaky tools first when asked", async () => {
@@ -1253,15 +1277,15 @@ describe("ActivityPage", () => {
     renderApp(<ActivityPage />);
     await loaded();
     await openTab("Tools and MCP");
-    const item = (await attention().findByText("1 tool")).closest("li")!;
-    expect(item.textContent).toMatch(/worst WebFetch \(25%\)/);
+    expect(attention().getByText("WebFetch").parentElement!.textContent).toContain("WebFetch had the highest failure rate (25%)");
+    expect(attention().queryByText(/more finding/)).toBeNull();
     const first = () => document.querySelector("#tools tbody tr :is(th, td)")!.textContent;
     expect(first()).toBe("Edit");
     // A chosen sort gives way to flaky tools first.
     const failed = within(document.getElementById("tools")!).getByRole("button", { name: "Failed" });
     await userEvent.click(failed); await userEvent.click(failed);
     expect(first()).toBe("Skill");
-    await userEvent.click(within(item).getByRole("button", { name: "See tools" }));
+    await userEvent.click(attention().getByRole("button", { name: "See tools" }));
     expect(first()).toBe("WebFetch");
     expect(document.querySelector("#tools th[aria-sort]")).toBeNull();
   });
@@ -1584,7 +1608,8 @@ describe("Sessions sort by several columns", () => {
     };
     await visit();
     await twoKeys();
-    await user.click(attention().getByRole("button", { name: "See it" }));
+    await user.click(attention().getByText(/more findings/));
+    await user.click(attention().getByRole("button", { name: "See sessions" }));
     await waitFor(() => expect(lastSessionsUrl()).toBe("/api/sessions?range=30&near=1"));
     expect(marks()).toEqual([]);
     expect(document.querySelector("#sessions th[aria-sort]")).toBeNull();

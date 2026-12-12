@@ -4,7 +4,7 @@
 .filters-project { display: inline-flex; align-items: center; gap: 4px; min-width: 0; max-width: 100%; }
 .filters-project .pick-project { flex: 0 1 15rem; }
 .filters-auto { display: inline-flex; align-items: center; gap: 2px; flex: none; }
-/* Brief: the link to the selected project's page. */
+/* Project overview: the link to the selected project's page. */
 .filters-brief { flex: none; display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; font-size: .8125rem; font-weight: 500;
   text-decoration: none; color: var(--accent-ink); padding: 6px 8px; border-radius: 8px; }
 .filters-brief:hover { background: var(--accent-soft); }

@@ -579,9 +579,12 @@ class MeasuredTest(InsightsCase):
         self.con.execute("UPDATE requests SET model = 'm-unknown' WHERE session_id = ?", [unpriced])
         self.con.execute("UPDATE sessions SET peak_model = 'm-unknown' WHERE session_id = ?", [unpriced])
         orphan = self.add(3, dict(buggy_code=1), stored=False)  # no transcript: no figures
+        stated = self.add(4, {}, requests=[(0, 1_000_000)], peak=800)
+        self.con.execute("UPDATE sessions SET context_window = 2000 WHERE session_id = ?", [stated])
         self.ingest()
         got = {s["session_id"]: (s["in_store"], s["cost"], s["errors"], s["context_share"]) for s in self.payload()["sessions"]}
-        self.assertEqual(got, {sid: (True, 3.0, 2, 0.8), unpriced: (True, None, 0, None), orphan: (False, None, None, None)})
+        self.assertEqual(got, {sid: (True, 3.0, 2, 0.8), unpriced: (True, None, 0, None), orphan: (False, None, None, None),
+                               stated: (True, 1.0, 0, 0.4)})
 
     def test_figures_cover_the_whole_session_whatever_the_range(self):
         sid = self.add(1, {}, requests=[(0, 1_000_000)])

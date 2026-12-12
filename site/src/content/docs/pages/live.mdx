@@ -46,7 +46,7 @@ Live keeps one update connection while the tab shows. Pinning, unpinning, switch
 
 In a background tab, Live stops its requests and timers. When you return, it fetches what it missed and resumes. A page you paused stays paused.
 
-The tab title carries the number of sessions that need you, as in `(2) Live · AI Ledger`. Sessions that need you are those in **approval?** and **your turn**. With none, the title has no count.
+The count beside **Live** tells you how many sessions in this view may need approval (**approval?**) or are waiting for your next prompt (**your turn**). These groups come first in Stream, Wall and Tree. The tab title shows the same count, as in `(2) Live · AI Ledger`. Both counts disappear when no session needs you.
 
 On every page, the **Live** tab in the navigation carries the same kind of count as a badge: the sessions in **approval?** and **your turn**, over every project and every agent, with automated sessions left out. It shows nothing at 0 and "9+" above nine, and it follows the navigation's status check, about once a minute and when you return to the tab. Live's own list is filtered and updates every second, so the two can differ for a moment.
 
@@ -78,6 +78,10 @@ A session's title comes from the newest custom title (Claude Code `/rename`), el
 <ThemedImage dark={stream} light={streamLight} alt="Live's session stream: a prompt, the reply, tool calls, a subagent lane and a failed npm test." />
 
 **Shows** the selected session as a log of its events in order, newest at the bottom. The head shows the session's title as a heading (the project when there is no title), then the project, git branch, source and model, and a [**Session sheet**](/ai-ledger/everywhere/sheets/#session-sheet) link. The status strip under it shows the state. The link opens the session's sheet over Live: the stream keeps updating under it, and Close or Back returns to it. On Live the URL names the sheet as `sheet`, because `session` names the session the stream follows: `/live?session=abc&sheet=abc`. The time column shows the clock time, with the date for an event not from today.
+
+**On a phone**, look just below the session name and state for **Latest**. It summarises the newest event that matches your filters, including activity in a subagent lane. Prompts and replies show a word count here. The log below keeps its usual order.
+
+Tap the session name or focus it and press Enter or Space to see the full title, project, branch, source, model and status strip with the activity pulse. Select it again to collapse the details. Each new selection starts collapsed. You can open **Session sheet** either way.
 
 When older events are not shown, the stream says so and links to the session sheet, which holds the whole session. A session with state your turn ends the stream with "waiting for your next prompt".
 

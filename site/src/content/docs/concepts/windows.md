@@ -22,9 +22,9 @@ To turn tokens into a share of the window, AI Ledger needs the window's size:
 - Claude Code states none, so its sessions use the window the price table gives the model.
 - A session with neither has no share; the Context page counts how many sessions in the view have a known window.
 
-A session at 80% or more of its window counts as **near the limit**.
+Activity and Context count a session as **near the limit** when its peak reaches 80% of its window. Both pages, Judgments and the session sheet use the recorded window first, then the price table's window for the model that reached the peak. Only positive sizes count. Without a known window or a measured peak, a session has no share and stays out of the near-limit list.
 
-The pages do not all resolve the window the same way. Context and Live use the window the session states, then the price table. Activity's near-limit count and its sessions table use only the price table's window for the session's peak model, so a session whose model has no window there never counts as near the limit on Activity.
+For example, a session that peaks at 80,000 tokens in a recorded 100,000-token window qualifies even if the price table lists 200,000 tokens for that model.
 
 ### Where you see it
 

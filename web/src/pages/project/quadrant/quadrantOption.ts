@@ -3,7 +3,7 @@
 // and types only from the runtime: this module stays out of the ECharts chunk's way. Both series are custom, already
 // registered: nothing is added to the ECharts chunk.
 import type { CustomSeriesOption, EChartsOption, XAXisComponentOption, YAXisComponentOption } from "../../../components/echart/echarts";
-import { baseOption } from "../../../components/echart/option";
+import { baseOption, labelWidth } from "../../../components/echart/option";
 import type { ChartEnv } from "../../../components/echart/tokens";
 import { num } from "../../../format";
 import { CALLS_NAME, COST_NAME, costLabel, type FitAxis, type QuadrantFit } from "./quadrant";
@@ -44,6 +44,14 @@ function logAxis(env: ChartEnv, a: FitAxis, { name, gap, shift = 0, zero, format
  *  forced colors. */
 export function quadrantOption(fit: QuadrantFit, env: ChartEnv, hue: string): EChartsOption {
   const base = baseOption(env), { ink } = env, s = env.textScale;
+  // Keep the upper cost label visible even if several powers of ten crowd it at large text sizes.
+  const { min, max } = fit.x;
+  const ceiling = labelWidth(env, costLabel(max));
+  const tick = (v: number) => {
+    const label = costLabel(v);
+    const gap = fit.plot.w * (Math.log(max) - Math.log(v)) / (Math.log(max) - Math.log(min));
+    return v < max * (1 - 1e-9) && !atMin(v, fit.x) && gap < (labelWidth(env, label) + ceiling) / 2 + 2 ? "" : label;
+  };
   const dot = env.forced ? ink.text : env.color(hue);
   const guides: CustomSeriesOption = {
     type: "custom",
@@ -101,7 +109,7 @@ export function quadrantOption(fit: QuadrantFit, env: ChartEnv, hue: string): EC
     // The fit's plot, exactly: with outerBoundsMode "none" ECharts maps a value to the fit's pixel. Top and height, not
     // bottom: the box's height is rounded, the plot's is not.
     grid: { left: fit.plot.x, top: fit.plot.y, width: fit.plot.w, height: fit.plot.h, outerBoundsMode: "none" },
-    xAxis: logAxis(env, fit.x, { name: COST_NAME, gap: 26 * s, shift: fit.costNameShift, zero: "$0", format: costLabel }),
+    xAxis: logAxis(env, fit.x, { name: COST_NAME, gap: 26 * s, shift: fit.costNameShift, zero: "$0", format: tick }),
     yAxis: { ...logAxis(env, fit.y, { name: CALLS_NAME, gap: fit.nameGap, zero: "0", format: v => num(v) }), nameRotate: 90 },
     series: [guides, dots],
   };

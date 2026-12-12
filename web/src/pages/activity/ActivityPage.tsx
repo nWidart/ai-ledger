@@ -4,10 +4,10 @@ import { setOrder } from "../../colors";
 import { motion, useCountUp } from "../../components/chart";
 import { agentName, viewName } from "../../components/Filters";
 import { useScopeProjects } from "../../components/ScopeBar";
-import { InsightCard, type Insight, type InsightItem } from "../../components/InsightCard";
 import { ProjectDot } from "../../components/ProjectDot";
 import type { SortBy } from "../../components/Sort";
 import { appLink, errorsHref } from "../../components/sheets/session";
+import { CommitChanges } from "./CommitChanges";
 import { Vs } from "../../components/sheets/ToolSheet";
 import { DocsLink } from "../../components/DocsLink";
 import { PageSkeleton } from "../../components/PageSkeleton";
@@ -47,39 +47,65 @@ const setSess = (f: Pick<SessFilter, "q" | "near">) => setSearch({ q: f.q, near:
 const setTab = (t: WorkTab) => setSearch({ tab: t === "sessions" ? null : t }, { push: false });
 
 /** Ways to act on what needs attention: each opens the detail that explains it. */
-export interface AttentionActs { loops: () => void; near: () => void; flaky: () => void; tests: () => void }
-/** Needs attention: error loops, sessions near the context limit, flaky tools and failed test runs, or that there are none. */
-export function attentionInsight(d: UsagePayload, go: AttentionActs): Insight {
-  const t = d.totals, items: InsightItem[] = [];
-  if (t.error_loops) items.push({ crit: true, body: <><b>{plural(t.error_loops, "error loop")}</b>: a tool failed 3+ times in a row.</>, act: { label: "See loops", run: go.loops } });
-  if (d.near_limit.length) items.push({ body: <><b>{plural(d.near_limit.length, "session")}</b> reached 80%+ of the context window.</>,
-    act: { label: d.near_limit.length === 1 ? "See it" : "See them", run: go.near } });
-  const flaky = flakyTools(d.tools), worst = flaky.slice().sort((a, b) => (b.failure_rate ?? 0) - (a.failure_rate ?? 0))[0];
-  if (worst) items.push({ body: <><b>{plural(flaky.length, "tool")}</b> fail over 10% of calls, worst <span title={worst.tool}>{shortTool(worst.tool)}</span> ({pct(worst.failure_rate)}).</>,
-    act: { label: "See tools", run: go.flaky } });
-  if (t.tests_failed) items.push({ body: <><b>{plural(t.tests_failed, "failed test run")}</b> of {num(t.test_runs)}.</>, act: { label: "See tests", run: go.tests } });
-  return { sev: items.some(i => i.crit) ? "critical" : items.length ? "warn" : "good", k: "Needs attention", items,
-    t: items.length ? plural(items.length, "thing") + " to look at" : "Nothing needs attention",
-    b: items.length ? "" : "No error loops, sessions near the context limit, flaky tools or failed tests in this range." };
+interface AttentionActs { loops: () => void; near: () => void; flaky: () => void; tests: () => void }
+interface Finding { title: ReactNode; detail: ReactNode; action: string; run: () => void }
+
+function Attention({ d, go }: { d: UsagePayload; go: AttentionActs }) {
+  const t = d.totals, items: Finding[] = [];
+  if (t.error_loops) {
+    // The preview can be capped. Only describe a common project or tool when every loop is accounted for.
+    const loops = d.error_loops, first = loops.length === t.error_loops ? loops[0] : undefined;
+    const project = first && loops.every(l => l.project === first.project) ? first.project : null;
+    const tool = first && loops.every(l => l.tool === first.tool) ? shortTool(first.tool) : null;
+    items.push({ title: <>{plural(t.error_loops, "error loop")}{project && <> in {project}</>}</>,
+      detail: <>{tool ?? "A tool"} failed at least three times in a row{t.error_loops > 1 ? " in each loop" : ""}.</>, action: "See loops", run: go.loops });
+  }
+  if (d.near_limit.length) items.push({ title: <>{plural(d.near_limit.length, "session")} near the context limit</>,
+    detail: "Context reached at least 80% of the window.", action: "See sessions", run: go.near });
+  const flaky = flakyTools(d.tools), worst = flaky.sort((a, b) => (b.failure_rate ?? 0) - (a.failure_rate ?? 0))[0];
+  if (worst) items.push({ title: <>{plural(flaky.length, "tool")} failed on over 10% of calls</>,
+    detail: <><span title={worst.tool}>{shortTool(worst.tool)}</span> had the highest failure rate ({pct(worst.failure_rate)}) among tools with at least 20 calls.</>,
+    action: "See tools", run: go.flaky });
+  if (t.tests_failed) items.push({ title: plural(t.tests_failed, "failed test run"),
+    detail: <>Out of {plural(t.test_runs, "test or build run")}.</>, action: "See tests", run: go.tests });
+
+  const [first, ...others] = items;
+  const row = (item: Finding) => <div className="finding" key={item.action}>
+    <div><strong>{item.title}</strong><div className="hint">{item.detail}</div></div>
+    <button type="button" onClick={item.run}>{item.action}</button>
+  </div>;
+  return <section className="sect" id="attention" aria-label="Needs attention">
+    {first ? row(first) : <strong>Nothing needs attention</strong>}
+    {others.length > 0 && <details>
+      <summary>{plural(others.length, "more finding")}</summary>
+      {others.map(row)}
+    </details>}
+  </section>;
 }
 
 /** The heading answers "what got done?": commits from prompts, two figures; sessions and active days are the Sessions vital's.
  *  No cost here; that is Cost's. */
 function Lede({ d, before }: { d: UsagePayload; before: UsagePayload | undefined }) {
+  const [expanded, setExpanded] = useState(false);
   const t = d.totals, p = d.previous, commits = useCountUp(t.commits, before?.totals.commits);
+  const showWork = !!(t.requests || t.prompts || t.calls || t.commits || p?.commits);
+  const delta = p ? t.commits - p.commits : 0;
+  const change = delta ? `${plural(Math.abs(delta), delta > 0 ? "more commit" : "fewer commit")} than` : "Unchanged from";
   const where = d.project ? <> <span className="unit">on <span className="proj"><ProjectDot project={d.project} />{d.project}</span></span></> : null;
   const since = d.range ? "" : ` since ${dayLabel(firstWorkDay(d) ?? d.end, true)}`;
-  return <h1 className="lede" id="lede" aria-live="polite" tabIndex={-1}>{t.requests
+  return <><h1 className="lede" id="lede" aria-live="polite" tabIndex={-1}>{showWork
     ? <><span className="amt">{plural(commits, "commit")}</span> <span className="unit">from {plural(t.prompts, "prompt")}</span>{where}{since}
-      <span className="chg"><Vs cur={t.commits} prev={p?.commits} fmt={n => plural(n, "commit")} /></span></>
-    : <>No {agentName(d.source)} activity{where} {d.range ? `in the last ${d.range} days` : "yet"}.</>}</h1>;
+      {p && <span className="chg"> <button type="button" className="movement-toggle" aria-expanded={expanded}
+        title="Compare commits by project" onClick={() => setExpanded(!expanded)}>{change} the previous {d.range} days</button></span>}</>
+    : <>No {agentName(d.source)} activity{where} {d.range ? `in the last ${d.range} days` : "yet"}.</>}</h1>
+    {expanded && showWork && p && <CommitChanges d={d} previous={p} />}</>;
 }
 
 /** a / b, or null when there is nothing to divide by (a previous period with no calls, say). */
 const ratio = (a: number, b: number) => (b ? a / b : null);
 const tokS = (n: number) => `${num(n)} tok/s`;
 
-/** Under the lede: how often the user stopped the agent, and how much it did per prompt. */
+/** In Work health: how often the user stopped the agent, and how much it did per prompt. */
 function Interrupted({ d }: { d: UsagePayload }) {
   const t = d.totals, p = d.previous;
   return <p className="sub" id="interrupted">{pct(t.interruption_rate, 1)} of prompts interrupted ({num(t.interrupted)} of {num(t.prompts)})<Vs cur={t.interruption_rate} prev={p && ratio(p.interrupted, p.prompts)}
@@ -107,7 +133,7 @@ export function SpeedSpark({ trend }: { trend: UsagePayload["speed_trend"] }) {
   const y = (v: number) => H - 2 - (max > min ? (v - min) / (max - min) : .5) * (H - 4);
   const pts = trend.map((r, i) => `${(i / (trend.length - 1) * W).toFixed(1)},${y(r.output_per_s).toFixed(1)}`).join(" ");
   return <svg className="spark" viewBox={`0 0 ${W} ${H}`} width={W} height={H} aria-hidden="true">
-    <polyline points={pts} fill="none" stroke="var(--series-1)" strokeWidth="1.5" strokeLinejoin="round" strokeLinecap="round" /></svg>;
+    <polyline points={pts} fill="none" stroke="var(--text-secondary)" strokeWidth="1.5" strokeLinejoin="round" strokeLinecap="round" /></svg>;
 }
 
 /** Where a vital leads: a tab (a button), or a page (a link). */
@@ -146,6 +172,7 @@ function Vitals({ d, go }: { d: UsagePayload; go: { sessions: () => void; tests:
           : <button key={x.l} type="button" className="vital" onClick={x.to.run}>{body}</button>;
       })}
     </div>
+    <Interrupted d={d} />
     {codexOnly && <p className="vitals-note">Output speed: Codex transcripts record no model time.</p>}
   </section>;
 }
@@ -248,7 +275,7 @@ function Overview({ views }: { views: ReactNode }) {
     setGoal(null);
   }, [goal, tab]);
 
-  const { slow, grow, before, wrap, retryBtn } = useLanding(data, url, loading, error, ":scope > :is(.insights, .panel, .vitals-wrap, .workbench)");
+  const { slow, grow, before, wrap, retryBtn } = useLanding(data, url, loading, error, ":scope > :is(#attention, .panel, .vitals-wrap, .workbench)");
   // The attention actions and the vitals show the table in the order they promise.
   const acts = {
     loops: () => go("loops", "loops-h"),
@@ -306,16 +333,15 @@ function Overview({ views }: { views: ReactNode }) {
       {views}
       {first ? <PageSkeleton title="Loading activity…" /> : <>
         <header className="top sect" id="overview">
-          <div>{d ? <Lede d={d} before={before} /> : <h1 className="lede" id="lede" tabIndex={-1}>Activity could not be loaded.</h1>}
-            {d && has && <Interrupted d={d} />}</div>
+          <div>{d ? <Lede d={d} before={before} /> : <h1 className="lede" id="lede" tabIndex={-1}>Activity could not be loaded.</h1>}</div>
         </header>
       </>}
       {error && <div className="banner" role="alert"><b>Could not load {viewName(want)} ({error.message}).{d ? ` Still showing ${viewName(d)}.` : ""}</b>{" "}
         <button type="button" className="linkish" ref={retryBtn} onClick={retry}>Retry</button>{" "}<DocsLink docs="reference/troubleshooting">Troubleshooting</DocsLink></div>}
       <p className="pending">{loading && d ? `Loading ${viewName(want)}…` : ""}</p>
       {d && <>
-        {has && <section className="insights sect" id="attention" aria-label="What needs attention"><InsightCard insight={attentionInsight(d, acts)} primary /></section>}
         <WorkPanel d={d} metric={metric} onMetric={setMetric} selected={sel && { day: sel.day, week: sel.days === 7 }} onPick={current ? pick : undefined} onClear={clear} />
+        {has && <Attention key={url} d={d} go={acts} />}
         {has && <Vitals d={d} go={toVital} />}
         <Workbench tab={tab} onTab={setTab} note={note}>
           {tab === "sessions" && <SessionsPanel view={{ project: d.project, range: d.range, automated: d.automated, source: d.source }} asked={want} filter={sess}

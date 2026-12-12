@@ -135,18 +135,18 @@ describe("Filters", () => {
   });
 });
 
-describe("Filters Brief link and clear button", () => {
-  const link = () => screen.queryByRole("link", { name: "Brief, foo project page" });
+describe("Filters overview link and clear button", () => {
+  const link = () => screen.queryByRole("link", { name: "Project overview for foo" });
   const clear = () => screen.queryByRole("button", { name: "Clear project filter" });
 
-  it("links the project to its page with the range and source kept, after the other filters", async () => {
+  it("links the project to its page with the range and source kept, beside the picker", async () => {
     history.replaceState(null, "", "/errors?project=foo&range=7&source=codex&session=s1");
     renderApp(<Filters projects={["foo"]} automated />);
     const a = link()!;
     expect(a.getAttribute("href")).toBe("/project?project=foo&range=7&source=codex");
-    expect(a.textContent).toBe("Brief→");
+    expect(a.textContent).toBe("Project overview→");
     expect(a.className).toContain("filters-brief");
-    expect(screen.getByRole("group", { name: "Filters" }).lastElementChild).toBe(a);
+    expect(clear()!.parentElement!.nextElementSibling).toBe(a);
     expect(clear()!.getAttribute("title")).toBe("Show all projects");
     await userEvent.click(a);
     await waitFor(() => expect(location.pathname).toBe("/project"));

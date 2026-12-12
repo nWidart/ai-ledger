@@ -142,8 +142,16 @@ describe("ErrorsPage", () => {
     expect(picks.slice(0, 3).map(p => [p.getAttribute("data-c"), p.querySelector(".phead .muted")!.textContent])).toEqual([
       ["git", "3 errors · 20m lost"], ["worktree", "4 errors · 1m lost"], ["tests", "1 error · 1m lost"]]);
     expect(picks[3]!.querySelector(".phead .muted")!.textContent).toBe("1 error");
-    await userEvent.click(picks[0] as HTMLElement);
+    const lead = document.querySelector(".lead-fix")!;
+    expect(lead.textContent).toContain("3 errors · 20m lost in retries");
+    expect(lead.compareDocumentPosition(chartBox()) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    await userEvent.click(lead.querySelector("button")!);
+    expect(document.activeElement?.id).toBe("exHead");
+    expect([...document.querySelectorAll("#exList .inc")].map(el => el.id)).toEqual(["inc-2", "inc-1"]);
     expect(document.querySelector("#detail .istat")!.textContent).toContain("20m lost in retry loops");
+    await userEvent.click(screen.getByRole("button", { name: "Close detail" }));
+    await userEvent.click(document.querySelector("#detail .pick")!);
+    expect(document.activeElement?.id).toBe("detailTitle");
   });
 
   describe("applied fixes scorecard", () => {
@@ -160,15 +168,14 @@ describe("ErrorsPage", () => {
       expect(document.body.textContent).not.toContain("live in this browser");
     });
 
-    it("lists every recorded fix, newest first, with the rate before and since and the gated verdict, and opens a type from its row", async () => {
+    it("lists every recorded fix, newest first, with matched rates and the result, and opens a type from its row", async () => {
       serve({ x: "2026-11-04", gone: "2026-10-01" });
       await page();
       const table = screen.getByRole("table", { name: "Applied fixes" });
-      expect(within(table).getAllByRole("columnheader").map(h => h.textContent)).toEqual(["Type", "Before", "Since", "Verdict"]);
+      expect(within(table).getAllByRole("columnheader").map(h => h.textContent)).toEqual(["Type", "Before", "After", "Result"]);
       const rows = [...table.querySelectorAll("tbody tr")].map(r => [...r.children].map(c => c.textContent));
-      // x: no call before its day, so the model gives no verdict; gone has no errors and no row in the view, and still has its line.
-      expect(rows).toEqual([["x · Nov 4", "–", "60.00%", "No calls before this date"], ["gone · Oct 1", "–", "0.00%", "No calls before this date"]]);
-      expect(table.querySelector('tr[data-c="gone"] button')).toBeNull(); // nothing to open: no error of it in the view
+      expect(rows).toEqual([["x · Nov 4Compare", "–", "–", "Insufficient data"], ["gone · Oct 1Compare", "–", "–", "Insufficient data"]]);
+      expect(within(table).queryByRole("button", { name: "gone" })).toBeNull();
       // A row with errors in the view is its type's subject for the context menu, as the type table's rows are; gone's is none, as
       // its Open on Errors would open nothing.
       expect([...table.querySelectorAll("tbody tr")].map(r => r.getAttribute("data-subject"))).toEqual(["category:x", null]);
@@ -184,20 +191,26 @@ describe("ErrorsPage", () => {
       expect(document.querySelectorAll('#detail .pick[data-c="x"]')).toHaveLength(0);
     });
 
-    // Before the Nov 4 fix: 20 errors of x in 1,000 calls on Oct 20 (2.00%), so the verdict waits for 250 calls since (5 errors at the old
-    // rate), more than the 200 floor. Since: the fixture's 6 errors of x on Nov 4, over `since` calls.
-    it.each([
-      [100, "6.00%", "Not enough calls yet"], // 100 of the 250 calls the gate needs: no verdict, even with a higher rate
-      [250, "2.40%", "Rate higher"], // exactly enough
-      [600, "1.00%", "Rate lower"],
-    ] as const)("gates the verdict on the calls since the fix: %i calls since", async (since, rate, verdict) => {
-      const old = Array.from({ length: 20 }, (_, i) => ({ ...fixture.errors[0]!, id: `old${i}`, ts: "2026-10-20T10:00:00.000Z", d: "2026-10-20", n: null }));
-      const api = serve({ x: "2026-11-04" });
-      api.payload = { ...withErrors([...old, ...fixture.errors]), calls: [["2026-10-20", "foo", 1000, 0, "claude"], ["2026-11-04", "foo", since, 0, "claude"]] };
-      history.replaceState(null, "", "/errors?range=30");
-      await page();
-      const rows = [...screen.getByRole("table", { name: "Applied fixes" }).querySelectorAll("tbody tr")].map(r => [...r.children].map(c => c.textContent));
-      expect(rows).toEqual([["x · Nov 4", "2.00%", rate, verdict]]);
+    it("opens incidents on both sides of an old fix outside the chart, including a muted type", async () => {
+      const api = serve({ git: "2026-11-01" }, null, ["git"]);
+      api.payload = { ...lostPayload, today: "2026-11-20" };
+      history.replaceState(null, "", "/errors?range=7&noise=0");
+      localStorage.setItem("claude-errors-mode", "flat");
+      renderPage(<ErrorsPage />);
+      const table = await screen.findByRole("table", { name: "Applied fixes" });
+      expect([...table.querySelectorAll("td")].map(c => c.textContent)).toEqual(["20.00%", "10.00%", "Insufficient data"]);
+      await userEvent.click(within(table).getByRole("button", { name: /^Compare periods for/ }));
+      expect(document.activeElement?.id).toBe("fixOutcome");
+      expect(document.querySelector(".ba")?.textContent).toContain("1 repeated");
+      for (const [i, id] of ["g2", "g1"].entries()) {
+        const links = document.querySelectorAll(".period-links")[i]!;
+        await userEvent.click(links.querySelector("summary")!);
+        await userEvent.click(links.querySelector("a")!);
+        await waitFor(() => expect(document.activeElement?.id).toBe("ex-" + id));
+        expect(document.querySelector("#exList .inc-h")?.getAttribute("aria-expanded")).toBe("true");
+        expect(location.search).toBe("?range=0&ex=" + id);
+        expect(document.getElementById("outside")).toBeNull();
+      }
     });
   });
 
@@ -212,8 +225,8 @@ describe("ErrorsPage", () => {
     await userEvent.click(within(document.getElementById("catBody")!).getByRole("button", { name: "x" }));
     const d = document.getElementById("detail")!;
     expect(d.querySelector(".chip.fixed")?.textContent).toBe("✓ Fix applied Nov 4, 2026");
-    expect([...d.querySelectorAll(".ba .v")].map(x => x.textContent)).toEqual(["No calls", "60.00%"]);
-    expect(d.querySelector(".fixout")?.textContent).toBe("No calls before this date No tool calls before Nov 4 to compare with; pick the day the fix went in.");
+    expect(d.querySelector(".ba")).toBeNull();
+    expect(d.querySelector(".fixout")?.textContent).toBe("Insufficient data No call history before this marker.");
     expect(document.activeElement?.id).toBe("detailTitle");
     expect(location.search).toBe("?range=30&cat=x");
     expect(localStorage.getItem("claude-errors-fixes")).toBeNull();
@@ -1538,6 +1551,7 @@ describe("ErrorsPage bucket selection", () => {
   it("opens a type chosen in the chart legend over the bucket: kept when the type has errors in it, else cleared, and the page says so", async () => {
     await open("?range=30&at=2026-11-04", split);
     expect(rows()).toEqual([["x", "4"]]);
+    await userEvent.click(screen.getByRole("button", { name: "Break down by type" }));
     await userEvent.click(within(document.getElementById("legend")!).getByRole("button", { name: /^x/ }));
     expect(hashOf()).toEqual({ range: "30", at: "2026-11-04", cat: "x" });
     expect(live()).toBe("");
@@ -1649,6 +1663,7 @@ describe("ErrorsPage bucket selection", () => {
     const six: ErrorsPayload = { ...two, errors: two.errors.map(e => ({ ...e, c: ty[ids.indexOf(e.id)]!, d: e.id === "t08" ? "2026-11-03" : "2026-11-04" })),
       error_days: ty.map(c => [c === "f" ? "2026-11-03" : "2026-11-04", "foo", c, 1, 0, "claude"] as ErrorsPayload["error_days"][number]) };
     await open("?range=30&cat=f", six);
+    await userEvent.click(screen.getByRole("button", { name: "Break down by type" }));
     // The legend has a button per layer of the stack.
     expect(document.querySelector('#legend button[data-c="f"]')).toBeTruthy();
     keys();
@@ -1749,6 +1764,7 @@ describe("ErrorsPage rate chart zoom", () => {
     await userEvent.keyboard(" ");
     expect(location.search).toBe("?range=90");
     expect(chartSaid()).toBe("Selection cleared: the table and detail cover the whole range.");
+    await userEvent.click(screen.getByRole("button", { name: "Break down by type" }));
     await userEvent.click(within(document.getElementById("legend")!).getByRole("button", { name: /^x/ }));
     await waitFor(() => expect(location.search).toContain("cat=x"));
     expect(await days()).toEqual(zoomed);
@@ -1912,18 +1928,18 @@ describe("ErrorsPage tool and agent breakdown", () => {
   });
 
   it("keeps the fix marker per type, whatever the tool filter: the box, Undo and Mark write and show the same", async () => {
-    await open("?range=30&cat=x&etool=Edit", mix, { x: "2026-11-04" });
+    await open("?range=30&cat=x&etool=Edit", { ...mix, today: "2026-11-06" }, { x: "2026-11-04" });
     const d = document.getElementById("detail")!;
     expect(d.querySelector(".chip.fixed")?.textContent).toBe("✓ Fix applied Nov 4, 2026");
-    // The before and after rate counts the whole type, not the selected tool's errors.
+    // The comparison excludes the marker day, even with a tool filter.
     const ba = [...d.querySelectorAll(".ba .l")].map(x => x.textContent).filter(t => /error/.test(t ?? ""));
-    expect(ba).toEqual(["2 errors · 10 calls", "3 errors · 15 calls"]); // Edit alone would be 2 and 2
+    expect(ba).toEqual(["2 errors · 10 calls", "0 errors · 0 calls"]); // The marked day is excluded.
     await userEvent.click(screen.getByRole("button", { name: "Undo" }));
     await waitFor(() => expect(screen.getByRole("button", { name: "Mark fix applied" })).toBeTruthy());
     expect(hashOf().etool).toBe("Edit");
     await userEvent.click(screen.getByRole("button", { name: "Mark fix applied" }));
     const posts = vi.mocked(fetch).mock.calls.filter(c => c[0] === "/api/errors/fix").map(c => JSON.parse((c[1] as RequestInit).body as string));
-    expect(posts).toEqual([{ category: "x", day: null }, { category: "x", day: "2026-11-05" }]);
+    expect(posts).toEqual([{ category: "x", day: null }, { category: "x", day: "2026-11-06" }]);
     expect(hashOf().etool).toBe("Edit");
   });
 });
@@ -2052,6 +2068,21 @@ describe("type table: sort and filter", () => {
     expect(tableFocus()).toBe(document.querySelector('#catBody button[data-c="worktree"]'));
   });
 
+  it("explains the rate with both call volumes, including types that disappeared, and opens current evidence", async () => {
+    const data = sortData();
+    data.calls[1]![2] = 2000;
+    data.error_days.push([PREV, "foo", "x", 5, 0, "claude"]);
+    await open("?range=30", data);
+    await userEvent.click(screen.getByRole("button", { name: /Explain error rate change/ }));
+    const movements = screen.getByRole("table", { name: /Failed calls by type/ });
+    const rows = [...movements.querySelectorAll("tbody tr")];
+    expect(rows.slice(0, 2).map(r => r.querySelector("td:last-child")!.textContent)).toEqual(["−1.35", "−0.50"]);
+    expect(rows[1]!.querySelector("button")).toBeNull();
+    expect(movements.querySelector("tfoot td:last-child")!.textContent).toBe("−2.25");
+    await userEvent.click(within(movements).getByRole("button", { name: "git" }));
+    expect(location.search).toContain("cat=git");
+  });
+
   it("shows the rates behind a change on demand, from the keyboard, without opening the row", async () => {
     await open();
     const chg = (c: string) => within(document.querySelector<HTMLElement>(`#catBody tr[data-c="${c}"] .c-change`)!).getByRole("button");
@@ -2070,6 +2101,7 @@ describe("type table: sort and filter", () => {
   it("says why a change shows –, on demand", async () => {
     history.replaceState(null, "", "/errors?range=30");
     await page(); // the fixture: 10 calls, too few to compare
+    expect(screen.queryByRole("button", { name: /Explain error rate change/ })).toBeNull();
     const btn = within(document.querySelector<HTMLElement>('#catBody tr[data-c="x"] .c-change')!).getByRole("button", { name: "Change: –" });
     await userEvent.click(btn);
     expect(within(btn.closest("td")!).getByRole("tooltip").textContent).toBe("Fewer than 200 tool calls in the 30 days before");
@@ -2664,6 +2696,7 @@ describe("controls where they act", () => {
     expect(within(tools as HTMLElement).getByRole("checkbox", { name: "Hide noise and muted" })).toBe(noise);
     await userEvent.click(within(tools as HTMLElement).getByRole("button", { name: "About hiding noise and muted types" }));
     expect(screen.getByText("Leaves out harness errors, user rejections and the types you muted", { selector: "[role=tooltip]" })).toBeTruthy();
+    await userEvent.click(screen.getByRole("button", { name: "Break down by type" }));
     // What the toggle filters: the type's count and rate in the table, its legend count, and the chart's day.
     const counts = () => [document.querySelector('#catBody tr[data-c="x"] .c-count')!.textContent, document.querySelector('#catBody tr[data-c="x"] .c-rate')!.textContent,
       document.querySelector('#legend [data-c="x"] em')!.textContent];

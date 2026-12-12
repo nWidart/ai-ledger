@@ -31,7 +31,7 @@ describe("project matrix", () => {
   const p = (project: string, cost: number | null, extra: Partial<ProjectRow> = {}): ProjectRow =>
     ({ ...base, project, cost, commits: 4, cost_per_commit: cost == null ? null : cost / 4, prompts: 20, unpriced: 0, ...extra });
   const ch = (project: string, cost: number | null, prev_cost: number | null, isNew = false) =>
-    ({ project, cost, prev_cost, delta: cost == null || prev_cost == null ? null : cost - prev_cost, new: isNew });
+    ({ project, cost, prev_cost, current: null, prior: null, delta: cost == null || prev_cost == null ? null : cost - prev_cost, new: isNew });
   const d = (rows: ProjectRow[], changes: ReturnType<typeof ch>[]) => ({ ...usage, by_project: rows, changes,
     totals: { ...usage.totals, cost: rows.reduce((a, r) => a + (r.cost ?? 0), 0) },
     daily_projects: [{ day: "2026-11-04", project: "a", cost: 3, tokens: 1 }, { day: "2026-10-08", project: "a", cost: 1, tokens: 1 }] });

@@ -360,6 +360,7 @@ export async function errors(h) {
       Object.entries(strokes).map(([k, x]) => `${sysName[k] ?? `NOT A SYSTEM COLOR rgb(${k})`} ${x.n}x, e.g. ${x.e}`).join("; "));
     await c.shot(page, "forced-colors-selected");
     // A type selected: its segments dimmed keep their edge.
+    await page.getByRole("button", { name: "Break down by type" }).click();
     await page.locator("#legend button").nth(1).click();
     const dim = await until(() => ev(page, () => window.errfit.dimmed()), x => x.length > 0);
     line("forced colors, a type selected: each dimmed segment keeps a visible edge", dim.length > 0 && dim.every(x => x.stroke !== "none" && x.so >= .99 && x.sw > 0),
@@ -685,7 +686,9 @@ export async function errors(h) {
     const handles = () => ev(page, () => window.chartfit.handles().map(x => Math.round(x.l)).join(","));
     const zoomed = await handles();
     await page.keyboard.press("Escape");
-    const btn = page.locator("#legend button").nth(1);
+    await page.getByRole("button", { name: "Break down by type" }).click();
+    // Select the marked type explicitly. The ranking of the demo types varies with the day.
+    const btn = page.locator('#legend button[data-c="tests"]');
     const cat = await btn.getAttribute("data-c"), name = (await btn.locator("span").textContent()) ?? "";
     await btn.click();
     const tc = await ev(page, () => window.chartfit.tri(getComputedStyle(document.querySelector("#legend button[aria-pressed=true] .sw")).backgroundColor));
@@ -881,6 +884,7 @@ export async function errors(h) {
   {
     const ring = page => ev(page, () => { const e = document.activeElement, s = getComputedStyle(e); return { id: e.id, visible: e.matches(":focus-visible"), style: s.outlineStyle, width: parseFloat(s.outlineWidth), offset: s.outlineOffset, color: window.chartfit.tri(s.outlineColor) }; });
     const page = await c.open("focus ring");
+    await page.getByRole("button", { name: "Break down by type" }).click();
     await page.locator("#legend button").last().focus();
     await page.keyboard.press("Tab");
     const chartRing = await ring(page);
@@ -949,6 +953,7 @@ export async function errors(h) {
       await away(page);
       await on.labelsFit(page, what, true);
       // The long type selected from the legend: its title.
+      await page.getByRole("button", { name: "Break down by type" }).click();
       await page.locator('#legend button[data-c="tests"]').click();
       await until(() => ev(page, () => window.chartfit.texts().some(x => x.text.startsWith("Bash exit"))), Boolean);
       await on.shot(page, `${what.includes("32px") ? "weeks-32px" : "narrow"}-type`);
@@ -1093,7 +1098,7 @@ export async function errors(h) {
   await c.motion();
   await c.motionOnce([
     ["a theme change", page => c.theme(page, "dark")],
-    ["a type from the legend", async page => { await page.locator("#legend button").nth(1).click(); await sleep(300); }],
+    ["a type from the legend", async page => { await page.getByRole("button", { name: "Break down by type" }).click(); await page.locator("#legend button").nth(1).click(); await sleep(300); }],
     ["a zoom out", async page => {
       await box(page).focus();
       await page.keyboard.press("+");

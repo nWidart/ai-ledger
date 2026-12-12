@@ -192,12 +192,16 @@ def error_marks(cur):
 def errors_payload(cur, last_ingest=None, today=None):
     """The JSON shape the Errors page reads (the same shape the old static page read). today anchors its ranges, as in usage()."""
     errs = rows(cur, f"""
-        SELECT t.tool_use_id AS id, t.end_ts AS ts, {day('t.end_ts')} AS d, coalesce(s.project, '(unknown)') AS p, t.session_id AS s,
+        SELECT t.tool_use_id AS id, t.end_ts AS ts, {day('t.end_ts')} AS d, {day('t.start_ts')} AS start_day,
+               coalesce(s.project, '(unknown)') AS p, t.session_id AS s,
                t.tool AS t, t.category AS c, left(t.input_summary, 400) AS i, t.error AS e, coalesce(t.followup, '') AS r,
                CASE WHEN t.subagent THEN 1 ELSE 0 END AS sub, coalesce(s.source, 'claude') AS src
         FROM tool_calls t LEFT JOIN sessions s USING (session_id)
         WHERE t.is_error AND t.end_ts IS NOT NULL ORDER BY t.end_ts""")
     for e in errs:
+        # Fix comparisons use call starts. Only send exceptions to the usual same-day finish.
+        if e["start_day"] == e["d"]:
+            del e["start_day"]
         e["ts"] = iso(e["ts"])
         e["e"] = e["e"] or ""
     inc, of = incidents(cur)
@@ -307,6 +311,13 @@ def price_cte(prices):
     return sql, params
 
 
+# Sessions with their effective context window. A source can state a different size from the peak model's default,
+# even for a model missing from the price CTE. The store starts the peak at zero until it measures a prompt.
+SESSIONS_WITH_WINDOW = """(SELECT s.* REPLACE (nullif(s.peak_context, 0) AS peak_context),
+                                 CASE WHEN s.context_window > 0 THEN s.context_window WHEN p.context > 0 THEN p.context END AS context_limit
+                          FROM sessions s LEFT JOIN price p ON p.model = s.peak_model)"""
+
+
 # The price columns of each kind (base tier, long-prompt tier, fast-mode tier).
 _RATE = dict(input=("p_in", "l_in", "f_in"), output=("p_out", "l_out", "f_out"), cache_read=("p_cr", "l_cr", "f_cr"),
              cache_5m=("p_5m", "l_5m", "f_5m"), cache_1h=("p_1h", "l_1h", "f_1h"))
@@ -376,6 +387,23 @@ def view(project, range_days, prices, today, automated=False, source="", user_pr
     fp = sp + [start, start]
     W = lambda ts: f"{sql} AND (CAST(? AS DATE) IS NULL OR {ts} >= {day_start('CAST(? AS DATE)')})"
     return start, pcte, pparams, fp, W, requests_cte(pcte, W("r.ts")), pparams + fp
+
+
+def briefing(cur, now, prices=None):
+    """Global visit snapshot, at naive UTC now. The second latest failure tells the browser which types repeated
+    after its last visit without asking when that was. Only labels from the built-in rules can reach the briefing."""
+    labels = {r["id"]: r["label"] for r in RULES if r["id"] not in ("infra", "user_denied", "other")}
+    repeated = cur.execute("""
+        SELECT category, max(end_ts, 2)[2] AS second_last FROM tool_calls
+        WHERE is_error AND end_ts <= ? AND category NOT IN (SELECT category FROM error_marks WHERE muted)
+        GROUP BY category HAVING count(*) >= 2 ORDER BY second_last DESC, category""", [now]).fetchall()
+    # Cost's default scope and rates. A quiet day is zero, a partial estimate cannot support a comparison.
+    pcte, pp = price_cte(load_prices() if prices is None else prices)
+    sql, sp = scope("", False)
+    rq = requests_cte(pcte, f"{sql} AND r.ts > ? AND r.ts <= ?")
+    cost, = cur.execute(f"{rq} SELECT CASE WHEN count(cost) = count(*) THEN coalesce(sum(cost), 0) END FROM rq",
+                        pp + sp + [now - timedelta(days=1), now]).fetchone()
+    return dict(at=iso(now), cost_24h=cost, repeated=[dict(id=c, label=labels[c], second_last=iso(ts)) for c, ts in repeated if c in labels])
 
 
 RUN_RATE_DAYS = 7  # the complete days whose mean cost projects the rest of the month
@@ -462,7 +490,7 @@ def usage_payload(cur, project, range_days, session, prices, today, automated, s
     bucket = "week" if first and (today - date.fromisoformat(first)).days > WEEKLY_AFTER_DAYS else "day"
     by = week if bucket == "week" else day
 
-    sess = sessions(cur, rq, rp, W, fp, prices)
+    sess = sessions(cur, rq, rp, W, fp)
     sessions_by_id = {x["session_id"]: x for x in sess}
     for lp in loops:
         if lp["session_id"] in sessions_by_id:
@@ -470,10 +498,11 @@ def usage_payload(cur, project, range_days, session, prices, today, automated, s
     by_project = projects(cur, rq, rp, W, fp, loops)
     recent = sorted(sess, key=lambda x: x["first_ts"] or "", reverse=True)[:300]
     top = sorted(sess, key=lambda x: -(x["cost"] or 0))[:50]
-    # One lookup over both lists (they share rows). The fallback to the first prompt scans raw lines per session: for one
-    # project (the Project page names each sessions row) every row may take it; over all projects only top_sessions may,
-    # and the other sessions rows take a stored title or None.
-    titles.with_titles(cur, recent + top, prompts=True if project else [x["session_id"] for x in top])
+    previous, earlier = previous_period(cur, project, range_days, prices, today, automated, source, af["projects"])
+    changes = project_changes(by_project, previous, sess, earlier)
+    evidence = [s for c in changes or [] for side in (c["current"], c["prior"]) if side for s in side["sessions"]]
+    # One title lookup. Keep the expensive first-prompt fallback limited to the same recent/top sessions as before.
+    titles.with_titles(cur, recent + top + evidence, prompts=[x["session_id"] for x in (recent + top if project else top)])
 
     per = lambda a, b: a / b if b else None
     totals = dict(
@@ -499,14 +528,13 @@ def usage_payload(cur, project, range_days, session, prices, today, automated, s
                error_loops=titles.with_titles(cur, loops[:50]), failed_tests=titles.with_titles(cur, failed_tests),
                sessions=recent, top_sessions=top,
                near_limit=sorted((x for x in sess if x["near_limit"]), key=lambda x: -x["context_share"]),
-               previous=previous_period(cur, project, range_days, prices, today, automated, source, af["projects"]))
-    out["changes"] = project_changes(by_project, out["previous"])
+               previous=previous, changes=changes)
     out["run_rate"] = run_rate(cur, project, prices, today, automated, source, af["projects"])
     out["prices_file"] = prices_file()
     out["plans"] = view_plans(cur, source)
     out["automated_file"] = af
     if session:
-        out["session"] = session_detail(cur, session, requests_cte(pcte, "r.session_id = ?"), pparams + [session], prices)
+        out["session"] = session_detail(cur, session, pcte, pparams)
     return out
 
 
@@ -525,13 +553,17 @@ def failed_test_runs(cur, W, fp):
     return out
 
 
+# A result can lack an end time. Count the non-null outcomes so only passes and failures enter the pass rate.
+TEST_COUNTS = """count(test_passed) FILTER (WHERE is_test) AS test_runs,
+        count(*) FILTER (WHERE is_test AND test_passed) AS tests_passed,
+        count(*) FILTER (WHERE is_test AND NOT test_passed) AS tests_failed"""
+
+
 def call_totals(cur, W, fp):
     """Tool call counts over the filter W (params fp): calls, errors, commits (a passing commit), test runs and outcomes."""
     return rows(cur, f"""SELECT count(*) AS calls, count(*) FILTER (WHERE is_error) AS errors,
         count(*) FILTER (WHERE is_commit AND test_passed) AS commits,
-        count(*) FILTER (WHERE is_test AND end_ts IS NOT NULL) AS test_runs,
-        count(*) FILTER (WHERE is_test AND test_passed) AS tests_passed,
-        count(*) FILTER (WHERE is_test AND NOT test_passed) AS tests_failed,
+        {TEST_COUNTS},
         count(*) FILTER (WHERE NOT t.subagent) AS main_calls
         FROM tool_calls t JOIN sessions s USING (session_id) WHERE {W('coalesce(t.start_ts, t.end_ts)')}""", fp)[0]
 
@@ -627,10 +659,10 @@ def previous_dates(range_days, today):
 
 def previous_period(cur, project, range_days, prices, today, automated=False, source="", user_projects=None):
     """The equal-length period just before the view (same scope()), for the headline comparison and its sparkline.
-    None for the all-time view, which has nothing before it."""
+    Also return its scoped session rows for cost evidence. All time has no previous window."""
     dates = previous_dates(range_days, today)
     if dates is None:
-        return None
+        return None, []
     start, end = dates
     pcte, pparams = price_cte(prices)
     sql, sp = scope(project, automated, source, user_projects)
@@ -640,13 +672,16 @@ def previous_period(cur, project, range_days, prices, today, automated=False, so
     tot = rows(cur, f"""{rq} SELECT coalesce(sum(tokens), 0) AS tokens, sum(cost) AS cost, count(*) AS requests,
         count(DISTINCT session_id) AS sessions, coalesce(sum(tokens) FILTER (WHERE subagent), 0) AS sub_tokens FROM rq""", p)[0]
     calls = call_totals(cur, W, fp)
-    sess = sessions(cur, rq, p, W, fp, prices)
+    sess = sessions(cur, rq, p, W, fp)
     daily = rows(cur, f"{rq} SELECT {day('ts')} AS day, sum(cost) AS cost, sum(tokens) AS tokens FROM rq GROUP BY 1 ORDER BY 1", p)
     by_project = rows(cur, f"{rq} SELECT project, sum(cost) AS cost, sum(tokens) AS tokens, count(*) AS requests FROM rq GROUP BY 1", p)
-    return dict(tot, **prompt_totals(cur, W, fp), **{k: calls[k] for k in ("calls", "errors", "commits", "test_runs", "tests_passed")},
+    # A commit can fall inside the period even when its session's requests do not.
+    commit_projects = rows(cur, f"""SELECT s.project, count(*) AS commits FROM tool_calls t JOIN sessions s USING (session_id)
+        WHERE {W('coalesce(t.start_ts, t.end_ts)')} AND t.is_commit AND t.test_passed GROUP BY 1 ORDER BY 1""", fp)
+    return dict(tot, commit_projects=commit_projects, **prompt_totals(cur, W, fp), **{k: calls[k] for k in ("calls", "errors", "commits", "test_runs", "tests_passed")},
                 median_session_seconds=median([x["duration_s"] for x in sess if x["duration_s"] is not None]),
                 output_per_s=timing(cur, rq, p)["output_per_s"],
-                start=start.isoformat(), end=end.isoformat(), daily=daily, by_project=by_project)
+                start=start.isoformat(), end=end.isoformat(), daily=daily, by_project=by_project), sess
 
 
 SUBJECTS = dict(tool="t.tool", mcp="t.mcp_server", skill="t.skill")  # what an inspector kind matches its name against
@@ -712,9 +747,7 @@ def tool_detail(cur, kind, name, project="", range_days=0, today=None, automated
     loops = [lp for lp in error_loops(cur, W, fp) if lp["first_id"] in failed]
     shell = None
     if kind == "tool" and name in SHELL_TOOLS:
-        shell = rows(cur, f"""SELECT count(*) FILTER (WHERE t.is_test AND t.end_ts IS NOT NULL) AS test_runs,
-            count(*) FILTER (WHERE t.is_test AND t.test_passed) AS tests_passed,
-            count(*) FILTER (WHERE t.is_test AND NOT t.test_passed) AS tests_failed,
+        shell = rows(cur, f"""SELECT {TEST_COUNTS},
             count(*) FILTER (WHERE t.is_commit AND t.test_passed) AS commits FROM {tc}""", p)[0]
         shell["pass_rate"] = per(shell["tests_passed"], shell["test_runs"])
     recent = rows(cur, f"""SELECT t.tool_use_id AS id, {ts} AS ts, t.session_id, s.project, coalesce(s.source, 'claude') AS source,
@@ -761,7 +794,20 @@ def palette(cur, project="", range_days=0, today=None, automated=False, source="
                 categories=[dict(id=c, label=labels.get(c, c), errors=n) for c, n in cats])
 
 
-def project_changes(by_project, previous):
+def cost_evidence(sess):
+    """Reuse the window's session costs before the recent/top cuts. Keep the payload bounded per project."""
+    groups = {}
+    for row in sess:
+        groups.setdefault(row["project"], []).append(row)
+    result = {}
+    for project, group in groups.items():
+        group.sort(key=lambda s: (s["cost"] is None, -(s["cost"] or 0), s["session_id"]))
+        result[project] = dict(unpriced=sum(s["unpriced"] for s in group),
+                               sessions=[dict(session_id=s["session_id"], cost=s["cost"]) for s in group[:3]])
+    return result
+
+
+def project_changes(by_project, previous, sess, earlier):
     """Each project's estimated-cost change against the previous period, biggest move first, for the "what changed" chart.
     new: the project had no requests at all in the previous period. Projects active only before the view count too (cost 0 now).
     A period whose requests were all on unpriced models has an unknown (None) cost, and then the delta is None too; those
@@ -770,10 +816,12 @@ def project_changes(by_project, previous):
         return None
     now = {r["project"]: r for r in by_project}
     before = {r["project"]: r for r in previous["by_project"]}
+    current, prior = cost_evidence(sess), cost_evidence(earlier)
     out = []
     for name in now.keys() | before.keys():
         c, b = (now[name]["cost"] if name in now else 0), (before[name]["cost"] if name in before else 0)
-        out.append(dict(project=name, cost=c, prev_cost=b, delta=None if c is None or b is None else c - b, new=name not in before))
+        out.append(dict(project=name, cost=c, prev_cost=b, delta=None if c is None or b is None else c - b, new=name not in before,
+                        current=current.get(name), prior=prior.get(name)))
     return sorted(out, key=lambda r: (-abs(r["delta"] if r["delta"] is not None else r["cost"] or r["prev_cost"] or 0), r["project"] or ""))
 
 
@@ -828,7 +876,7 @@ def session_list(cur, project="", range_days=0, q="", near=False, offset=0, limi
     on = None
     if day:
         _, on, W, fp, rq, rp = on_day(day, start, today, pcte, pparams, W, fp, days or 1)
-    sess = sessions(cur, rq, rp, W, fp, prices, on)
+    sess = sessions(cur, rq, rp, W, fp, on)
     q = q.strip().lower()
     hits = [x for x in sess if not near or x["near_limit"]]
     named = titles.titles(cur, [x["session_id"] for x in hits]) if q else {}
@@ -976,7 +1024,7 @@ def timing(cur, rq, rp):
                 output_per_s=speed(t["output"], t["model_ms"]), session_sources=srcs)
 
 
-def sessions(cur, rq, rp, W, fp, prices, on=None):
+def sessions(cur, rq, rp, W, fp, on=None):
     """Sessions with requests in the view; every count is limited to the view's range. duration_s is the whole session's
     active time (active_cte), or that of the local days from on[0] to on[1] alone."""
     rs = rows(cur, f"""{rq}, agg AS (
@@ -985,8 +1033,7 @@ def sessions(cur, rq, rp, W, fp, prices, on=None):
           FROM rq GROUP BY 1),
         tc AS (SELECT session_id, count(*) AS tool_calls, count(*) FILTER (WHERE is_error) AS errors,
                  count(*) FILTER (WHERE is_commit AND test_passed) AS commits,
-                 count(*) FILTER (WHERE is_test AND test_passed) AS tests_passed,
-                 count(*) FILTER (WHERE is_test AND NOT test_passed) AS tests_failed
+                 {TEST_COUNTS}
                FROM tool_calls t JOIN sessions s USING (session_id) WHERE {W('coalesce(t.start_ts, t.end_ts)')} GROUP BY 1),
         pr AS (SELECT session_id, count(*) AS prompts, count(*) FILTER (WHERE interrupted) AS interrupted
                FROM prompts p JOIN sessions s USING (session_id) WHERE {W('p.ts')} GROUP BY 1),
@@ -995,13 +1042,11 @@ def sessions(cur, rq, rp, W, fp, prices, on=None):
                s.compactions, s.peak_context, s.peak_model, agg.requests, agg.tokens, agg.cost, agg.unpriced, agg.thinking_ms,
                coalesce(tc.tool_calls, 0) AS tool_calls, coalesce(tc.errors, 0) AS errors, coalesce(tc.commits, 0) AS commits,
                coalesce(tc.tests_passed, 0) AS tests_passed, coalesce(tc.tests_failed, 0) AS tests_failed,
-               coalesce(pr.prompts, 0) AS prompts, coalesce(pr.interrupted, 0) AS interrupted
-        FROM agg JOIN sessions s USING (session_id) LEFT JOIN tc USING (session_id) LEFT JOIN pr USING (session_id)
+               coalesce(pr.prompts, 0) AS prompts, coalesce(pr.interrupted, 0) AS interrupted,
+               s.context_limit, s.peak_context / s.context_limit AS context_share
+        FROM agg JOIN {SESSIONS_WITH_WINDOW} s USING (session_id) LEFT JOIN tc USING (session_id) LEFT JOIN pr USING (session_id)
         LEFT JOIN act USING (session_id)""", rp + fp + fp + (list(on) if on else []))
     for r in rs:
-        limit = (prices.get(r["peak_model"]) or {}).get("context")
-        r["context_limit"] = limit
-        r["context_share"] = r["peak_context"] / limit if limit and r["peak_context"] else None
         r["near_limit"] = bool(r["context_share"] and r["context_share"] >= NEAR_LIMIT)
         r["tokens_per_prompt"] = r["tokens"] / r["prompts"] if r["prompts"] else None
         r["error_loops"] = 0
@@ -1047,19 +1092,20 @@ def session(cur, sid, prices=None):
     pcte, pparams = price_cte(prices)
     cur.execute("BEGIN")
     try:
-        return session_detail(cur, sid, requests_cte(pcte, "r.session_id = ?"), pparams + [sid], prices)
+        return session_detail(cur, sid, pcte, pparams)
     finally:
         cur.execute("ROLLBACK")
 
 
-def session_detail(cur, sid, allq, p, prices):
+def session_detail(cur, sid, pcte, pparams):
     """The drill-in ignores the page filters: it shows the whole session."""
-    info = rows(cur, "SELECT * FROM sessions WHERE session_id = ?", [sid])
+    p = pparams + [sid]
+    info = rows(cur, f"WITH {pcte} SELECT * FROM {SESSIONS_WITH_WINDOW} WHERE session_id = ?", p)
     if not info:
         return None
     info = info[0]
     info["first_ts"], info["last_ts"] = iso(info["first_ts"]), iso(info["last_ts"])
-    info["context_limit"] = (prices.get(info["peak_model"]) or {}).get("context")
+    allq = requests_cte(pcte, "r.session_id = ?")
     info["active_s"] = (cur.execute(f"WITH {active_cte('?')} SELECT active_s FROM act", [sid, sid]).fetchone() or (None,))[0]
     # Its runs' figures (runs_cte), None without a run: every Codex session. A Grok run states no tool time or lines: None.
     run = rows(cur, f"WITH {runs_cte('?')} SELECT * FROM runs", [sid])

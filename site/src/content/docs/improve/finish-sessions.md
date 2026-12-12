@@ -29,7 +29,7 @@ Two families point to other playbooks first:
 
 Find the friction that stops the most sessions, and read what the model wrote about it.
 
-1. Read the coverage note at the top, such as "150 of 400 Claude Code sessions in this view analysed (38%)" (an example). The figures cover only the analysed sessions. If the last week has no analysis, run `/insights` in Claude Code, select **Refresh** in the app's navigation bar, and read the page again.
+1. Read the coverage note at the top, such as "150 of 400 stored transcripts analysed (38%)" (an example). Use the heading for the number of judged sessions. Some judgments can outlast their transcripts. If the last week has no analysis, run `/insights` in Claude Code, select **Refresh** in the app's navigation bar, and read the page again.
 2. In **Friction categories**, select **Reports**: families then come most reported first. Read the first family and its sessions. Then select **Cost**: the family on top is the one the costliest sessions reported, which is the one to fix first when the two differ. The cost is that of the whole sessions, not of the friction alone. Select **N labels** under a family to read the labels as `/insights` wrote them. The app groups labels into families by keyword: **misunderstood request**, **wrong approach**, **tooling**, **buggy code**, **excessive changes**, **rejected action** and **slow**. A label that matches no family is a row of its own.
 3. Select the family's row. The session list under **Analysed sessions** keeps the sessions with that friction, and a chip reads "Friction family: …". Set **Sort** to **Outcome**: the sessions that did not reach their goal come first.
 4. On the first five cards, open **Friction detail** and read the model's words. Note what went wrong in each: what the agent did, and what you wanted.
@@ -117,7 +117,7 @@ After 14 days of work, run `/insights` in Claude Code, select **Refresh**, and r
 | The weeks that start after your change | **Outcome trend** | A larger fully and mostly achieved part than in the weeks before it. The view counts a session by its start time, so these weeks hold only sessions you started after the change. |
 | The family you worked on | **Friction categories**, by **Reports**, at **14d** | No longer first, or reported fewer times than half of your note at **30d**. The half is a rule of thumb: 14 days are about half of 30. |
 | **Fully or mostly achieved** | **Outcomes at a glance**, at **14d** | A higher share than your note. |
-| **Not achieved** and **Dissatisfied** | **Outcomes at a glance**, at **14d** | A lower share of the analysed sessions (the count in the view's heading and coverage note) than in your note. |
+| **Not achieved** and **Dissatisfied** | **Outcomes at a glance**, at **14d** | A lower share of the analysed sessions (the total in the view's heading) than in your note. |
 
 If a figure did not move:
 

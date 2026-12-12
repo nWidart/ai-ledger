@@ -296,6 +296,7 @@ describe("LivePage", () => {
     o.list = { ...list, sessions: [sess("r", "tool", at), sess("i", "idle", at)] };
     FakeSource.last!.notify(null);
     await waitFor(() => expect(document.title).toBe("Live · AI Ledger"));
+    expect(document.querySelector(".live-heading")!.textContent).toBe("Live");
     o.list = { ...list, sessions: [sess("y", "you", at)] };
     FakeSource.last!.notify(null);
     await waitFor(() => expect(document.title).toBe("(1) Live · AI Ledger"));
@@ -346,6 +347,29 @@ describe("LivePage", () => {
     const other = await stream();
     expect(await within(other).findByRole("button", { name: /^exec_command/ })).toBeTruthy();
     expect(within(other).getAllByRole("heading", { level: 2 }).map(h => h.textContent)).toEqual([codex.project]);
+  });
+
+  it("keeps the filtered latest event under the phone disclosure, including calls inside lanes", async () => {
+    const media = matchMedia("(max-width: 45em)");
+    vi.spyOn(window, "matchMedia").mockImplementation(q => ({ ...media, matches: q === media.media }));
+    show("?session=s1", { session: () => laned(30) });
+    const main = await stream(), log = within(main).getByRole("log");
+    const toggle = within(main).getByRole("button", { name: /Session status for Fast ingest/ });
+    expect(toggle.getAttribute("aria-expanded")).toBe("false");
+    expect(within(main).queryByRole("group", { name: "Session status" })).toBeNull();
+    expect(within(main).getByRole("link", { name: "Session sheet" })).toBeTruthy();
+    const latest = () => main.querySelector(".latest")!.textContent;
+    expect(latest()).toContain("Grep passed · g30");
+    toggle.focus();
+    await userEvent.keyboard("{Enter}");
+    expect(strip().querySelector(".pulse")).toBeTruthy();
+    expect(main.querySelector(".session-meta")!.textContent).toContain(s1.model);
+    await userEvent.keyboard(" ");
+    expect(toggle.getAttribute("aria-expanded")).toBe("false");
+    expect(document.activeElement).toBe(toggle);
+    expect(within(main).getByRole("log")).toBe(log);
+    await userEvent.click(check("Main thread only"));
+    expect(latest()).toContain("Bash running");
   });
 
   it("follows the URL's session, and still shows one that is no longer active", async () => {
@@ -1444,6 +1468,7 @@ describe("LivePage", () => {
   it("counts in the rail's footer the sessions that need the user as the tab title does, apart from the working ones", async () => {
     show("", { app: true }); // one approval wait, one your turn, two thinking, one idle and one ended
     const rail = await screen.findByRole("region", { name: "Active sessions" });
+    expect(document.querySelector(".live-heading")!.textContent).toContain("2 waiting for you");
     expect(rail.querySelector(".foot")!.textContent).toMatch(/^8 sessions working · 2 waiting for you · /);
     expect(document.title).toBe("(2) Live · AI Ledger");
   });
