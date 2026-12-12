@@ -1421,11 +1421,11 @@ No page SHALL keep more than two bars stuck to the top of the window: the naviga
 - **THEN** the type header sticks right under the scope bar, and the example bar right under the type header
 
 ### Requirement: Collapse the scope bar on narrow screens
-On a narrow screen the scope bar SHALL be one row: a Filters button, named with how many of the page's filters are off their default and showing that count, then, with a project picked, the project and its Brief link. The button SHALL open the page's filters over the page, so nothing on it moves. A filter change SHALL keep them open and focus on the control; Escape SHALL close them and return focus to the button.
+On a narrow screen the scope bar SHALL be one row: a Filters button, named with how many of the page's filters are off their default and showing that count, then the applicable time range even at its default, and, with a project picked, the project and its overview link where available. The button SHALL open the page's filters over the page, so nothing on it moves. A filter change SHALL keep them open and focus on the control; Escape SHALL close them and return focus to the button.
 
 #### Scenario: A phone with filters set
 - **WHEN** the user views Cost for `foo` and the last 7 days on a phone 390px wide
-- **THEN** the bar is one row, no taller than the navigation, with "Filters" showing 2, `foo` and Brief, and the page does not scroll sideways
+- **THEN** the bar is one row, no taller than the navigation, with "Filters" showing 2, 7d, `foo` and Overview, and the page does not scroll sideways
 
 #### Scenario: Change the range
 - **WHEN** the user opens Filters on a phone and picks 7d
@@ -1440,11 +1440,11 @@ On a narrow screen the scope bar SHALL be one row: a Filters button, named with 
 - **THEN** the button says one filter is set: Limits shows only the source
 
 ### Requirement: Keep one keyboard order through the bars
-On every page Tab SHALL reach the navigation, then the scope bar's controls in this order: project, clear project, range, source, automated, Brief, then the page. Skip to content SHALL still move focus to the page heading. Changing a filter SHALL keep focus on the control that changed it.
+With the filters expanded in the wide bar, Tab SHALL reach the navigation, then the scope bar's controls in this order: project, clear project, Project overview, range, source, automated, then the page. Skip to content SHALL still move focus to the page heading. Changing a filter SHALL keep focus on the control that changed it.
 
 #### Scenario: Cost
 - **WHEN** the user tabs past the navigation's last control on Cost with a project picked
-- **THEN** focus moves to the project picker, and Brief is the bar's last stop before the page
+- **THEN** focus moves to the project picker, then Clear project filter and Project overview before the range
 
 #### Scenario: Limits
 - **WHEN** the user tabs past the navigation's last control on Limits

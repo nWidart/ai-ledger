@@ -255,7 +255,7 @@ A cache break's `expired` cause SHALL use the cache lifetime of its session's so
 - **THEN** the second turn is a cache break with cause `other`, not `expired`
 
 ### Requirement: Give data-driven tips
-The page SHALL show tips from a fixed set of rules, each with a severity, a title, its evidence, its advice and the sessions that match it. The rules and their thresholds SHALL be fixed in the app. A tip SHALL be shown only when its rule fires, and the page SHALL say when none fires. Tips SHALL show under the lede as one strip of short items, at most four before "Show N more", so the tabs and the first plotted mark of Starting context are on the first screen at 1440 × 900, expanded or not.
+The page SHALL show only triggered tips from fixed rules and thresholds, or say none fired. Each tip SHALL give severity, title, evidence, advice and matching sessions. The first SHALL show advice and session count immediately and link to any matches. A compact strip below the lede SHALL show up to four tips before "Show N more". Even expanded, it SHALL leave the tabs and first Starting context mark visible at 1440 × 900.
 
 #### Scenario: Nothing fires
 - **WHEN** no rule fires on the view
@@ -498,7 +498,7 @@ The Context lede SHALL state the view's median starting context and, when known,
 - **THEN** the lede states 24,000 tokens and 12% of its window, and the Growth vitals show 9 sessions compacted of 40
 
 ### Requirement: Group the sections in three tabs
-Under the tips, the page SHALL show three tabs: Overhead and pressure (starting context, window grids, window pressure and the session map), Growth and bloat (growth, what fills context, largest tool results) and Cache health (cache use, cost by project, sessions where caching broke). The selected tab SHALL be kept in the URL, except the first, which is the default. The page SHALL show no section index.
+Below the tips, three tabs SHALL replace the section index. Overhead and pressure covers starting context, window grids, window pressure and the session map. Growth and bloat covers growth, context contents and largest tool results. Cache health covers cache use, project costs and sessions with broken caching. Phones SHALL show Start, Growth and Cache with the full description above the selected panel. The URL SHALL retain any nondefault tab. The first is default.
 
 #### Scenario: Open a tab from a link
 - **WHEN** the user opens `/context?range=30&tab=cache`
@@ -515,6 +515,10 @@ Under the tips, the page SHALL show three tabs: Overhead and pressure (starting 
 #### Scenario: Only the fragment changes
 - **WHEN** Growth and bloat is selected and the URL's fragment changes to `#pressure`
 - **THEN** Overhead and pressure is selected and the page scrolls to window pressure
+
+#### Scenario: Read a tab on a phone
+- **WHEN** the user selects Growth on a 320 pixel screen
+- **THEN** the three tabs fit together and the panel identifies Growth and bloat
 
 ### Requirement: Operate the tabs from the keyboard
 The tabs SHALL follow the WAI-ARIA tabs pattern. A tablist holds the tabs, and only the selected tab is a tab stop. The right and left arrow keys select the next and previous tab, wrapping. Home and End select the first and last. Selecting a tab moves focus to it, scrolls it into the strip on a narrow screen and shows its panel. Each tab controls its own panel, named by the tab; the selected panel takes focus after the tablist.
