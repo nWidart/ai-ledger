@@ -192,12 +192,16 @@ def error_marks(cur):
 def errors_payload(cur, last_ingest=None, today=None):
     """The JSON shape the Errors page reads (the same shape the old static page read). today anchors its ranges, as in usage()."""
     errs = rows(cur, f"""
-        SELECT t.tool_use_id AS id, t.end_ts AS ts, {day('t.end_ts')} AS d, coalesce(s.project, '(unknown)') AS p, t.session_id AS s,
+        SELECT t.tool_use_id AS id, t.end_ts AS ts, {day('t.end_ts')} AS d, {day('t.start_ts')} AS start_day,
+               coalesce(s.project, '(unknown)') AS p, t.session_id AS s,
                t.tool AS t, t.category AS c, left(t.input_summary, 400) AS i, t.error AS e, coalesce(t.followup, '') AS r,
                CASE WHEN t.subagent THEN 1 ELSE 0 END AS sub, coalesce(s.source, 'claude') AS src
         FROM tool_calls t LEFT JOIN sessions s USING (session_id)
         WHERE t.is_error AND t.end_ts IS NOT NULL ORDER BY t.end_ts""")
     for e in errs:
+        # Fix comparisons use call starts. Only send exceptions to the usual same-day finish.
+        if e["start_day"] == e["d"]:
+            del e["start_day"]
         e["ts"] = iso(e["ts"])
         e["e"] = e["e"] or ""
     inc, of = incidents(cur)

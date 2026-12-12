@@ -407,7 +407,7 @@ describe("summary and fixes", () => {
     const mm = makeModel({ ...lostPayload, today: "2026-11-06",
       calls: [...lostPayload.calls, ["2026-10-01", "foo", 80, 80, "claude"], ["2026-10-28", "bar", 77, 0, "claude"],
         ["2026-10-30", "foo", 50, 0, "codex"], ["2026-11-01", "foo", 200, 0, "claude"], ["2026-11-06", "foo", 500, 0, "claude"]],
-      errors: [...lostPayload.errors, ...["2026-11-01", "2026-11-06"].map(d => ({ ...lostPayload.errors[5]!, d })),
+      errors: [...lostPayload.errors, { ...lostPayload.errors[5]!, start_day: null }, ...["2026-11-01", "2026-11-06"].map(d => ({ ...lostPayload.errors[5]!, d })),
         { ...lostPayload.errors[5]!, sub: 1 }, { ...lostPayload.errors[5]!, p: "bar" }, { ...lostPayload.errors[5]!, src: "codex" }] });
     const scoped = v({ project: "foo", source: "claude", sub: false, range: 7, tool: "Edit", at: "2026-11-05" });
     const result = beforeAfter(mm, scoped, "git", "2026-11-01");
@@ -420,7 +420,9 @@ describe("summary and fixes", () => {
   it("requires volume on both sides, a baseline and enough exposure after at the old rate", () => {
     const result = (a: number, b: number, n: number, after = 0) => beforeAfter(makeModel({ ...fixture,
       calls: [["2026-11-02", "foo", a + 1, 1, "claude"], ["2026-11-04", "foo", b + 1, 1, "claude"]],
-      errors: [...Array.from({ length: n }, () => ({ ...fixture.errors[0]!, d: "2026-11-02", n: null })), ...fixture.errors.slice(0, after)] }),
+      errors: [...Array.from({ length: n }, () => ({ ...fixture.errors[0]!, d: "2026-11-02", n: null })),
+        // The last call on the 4th finished today.
+        ...fixture.errors.slice(0, after).map((e, i) => i ? e : { ...e, d: "2026-11-05", start_day: "2026-11-04" })] }),
     v({ sub: false }), "x", "2026-11-03");
     expect(result(199, 1000, 5).why).toContain("200 calls before");
     expect(result(200, 1000, 4).why).toContain("5 errors before");
@@ -428,7 +430,7 @@ describe("summary and fixes", () => {
     expect(result(1000, 249, 20)).toMatchObject({ why: "Need at least 250 calls after the fix.", verdict: ["Insufficient data", "warn"] });
     expect(result(1000, 250, 20).verdict[0]).toBe("Rate lower");
     expect(result(1000, 250, 20, 6).verdict[0]).toBe("Rate higher");
-    expect(result(200, 200, 5, 5).verdict[0]).toBe("Rate unchanged");
+    expect(result(200, 200, 5, 5)).toMatchObject({ after: { e: 5 }, verdict: ["Rate unchanged", "warn"] });
   });
   it("counts the open types with a fix as Where to start lists them: a muted type is not one", () => {
     const p: ErrorsPayload = { ...fixture, errors: fixture.errors.map(e => ({ ...e, c: "worktree" })) }, mm = makeModel(p), vv = v();

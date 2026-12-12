@@ -197,7 +197,10 @@ export interface PromptPayload { text: string }
 
 export interface Category { id: string; label: string; why: string; fix: string; snippet: string }
 /** One failed call. p project, s session, t tool, c category, i input, e error, r followup, d day, n incident index, src source. */
-export interface ErrorRow { id: string; ts: Ts; p: string; s: string; t: string; c: string | null; i: string; e: string; r: string; sub: 0 | 1; src: Source; d: Day; n: number | null }
+export interface ErrorRow { id: string; ts: Ts; p: string; s: string; t: string; c: string | null; i: string; e: string; r: string; sub: 0 | 1; src: Source; d: Day; n: number | null;
+  /** Omitted for calls ending on their start day. Null means no recorded start. */
+  start_day?: Day | null;
+}
 export type Outcome = "recovered" | "failed_again" | "gave_up";
 export interface Incident {
   s: string; t: string; c: string | null; p: string; sub: 0 | 1; first: Ts | null; last: Ts | null; ok: number; outcome: Outcome;

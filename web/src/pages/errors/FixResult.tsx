@@ -64,7 +64,7 @@ function Comparison({ result, name }: { result: Result; name?: string }) {
     <p className="fixout"><span className={"out " + verdict[1]}>{verdict[0]}</span>{" "}
       {why ?? "A change in rate alone cannot show what caused it."}</p>
     <div className="muted xs">{days > 0 && `${plural(days, "day")} each side · `}{scope}
-      <HowMeasured what="fix outcomes">Up to 14 complete days on each side, skipping the marked day and today. The range, selected bucket and tool do not apply.
+      <HowMeasured what="fix outcomes">Up to 14 complete days on each side, skipping the marked day and today. Calls and failures count on the day the call started. The range, selected bucket and tool do not apply.
         Each side needs 200 calls, with at least 5 errors before and enough calls after to expect 5 at the earlier rate.
         Repeated means at least two failures in one incident during the period. Time lost counts each incident in full.</HowMeasured>
     </div>

@@ -156,7 +156,7 @@ The panel says "Nothing open with a known fix" and "Nothing is rising in this ra
 
 #### Did the fix help?
 
-Compare equal numbers of complete days immediately before and after a marker, up to 14 days per side. The marker has no time of day, so the comparison skips that day. It skips today too. For a Nov 4 marker viewed on Nov 7 with enough history, the periods are Nov 2–3 and Nov 5–6. The earlier period can go back only to the first recorded call in scope.
+Compare equal numbers of complete days immediately before and after a marker, up to 14 days per side. Each call and its failure count on the day the call started, even if it ended after midnight. Calls without a start time are excluded. The marker has no time of day, so the comparison skips that day. It skips today too. For a Nov 4 marker viewed on Nov 7 with enough history, the periods are Nov 2–3 and Nov 5–6. The earlier period can go back only to the first recorded call in scope.
 
 Only the project, source and subagent filters apply. Each side gives the type's errors, total tool calls and errors per 100 calls. A dash means no calls. **Repeated** counts incidents with at least two failures in that period. Time lost counts each incident's full span once. Choose **View incidents** on either side, then follow a link to the failure in its incident. This opens All time and shows the type even if you had hidden it.
 
