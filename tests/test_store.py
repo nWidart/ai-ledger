@@ -78,7 +78,7 @@ class ErrorMarksTest(StoreCase):
         self.assertEqual(self.marks(), [("never-marked", None), ("x", None), ("y", date(2026, 11, 3))])
         store.set_error_fix(cur, "x", date(2026, 11, 6))  # a mark after an undo works
         self.assertEqual(self.marks()[1], ("x", date(2026, 11, 6)))
-        self.assertEqual(metrics.error_fixes(cur), {"x": "2026-11-06", "y": "2026-11-03"})
+        self.assertEqual(metrics.error_marks(cur)["fixes"], {"x": "2026-11-06", "y": "2026-11-03"})
 
     def test_import_adds_only_a_type_the_store_has_not_decided(self):
         cur = self.con.cursor()
@@ -116,7 +116,7 @@ class ErrorMarksTest(StoreCase):
         store.set_error_muted(cur, "y", False)  # an unmute keeps the fix day, and the row
         store.set_error_muted(cur, "z", False)
         self.assertEqual(self.muted(), [("x", None, True), ("y", date(2026, 11, 1), False), ("z", None, False)])
-        self.assertEqual(metrics.error_marks(cur), {"fixes": {"y": "2026-11-01"}, "muted": ["x"]})
+        self.assertEqual(metrics.error_marks(cur), {"fixes": {"y": "2026-11-01"}, "muted": ["x"], "undone": ["x"]})
 
     def test_import_adds_the_marker_of_a_type_that_is_only_muted(self):
         cur = self.con.cursor()
@@ -158,7 +158,7 @@ class ErrorMarksTest(StoreCase):
         self.assertEqual(self.decided(), [("a", True), ("b", True)])  # no muted column: a row without a fix day is an undo
         self.assertEqual(self.muted(), [("a", date(2026, 11, 4), False), ("b", None, False)])
         store.set_error_muted(self.con.cursor(), "a", True)  # the new column takes a mute
-        self.assertEqual(metrics.error_marks(self.con.cursor()), {"fixes": {"a": "2026-11-04"}, "muted": ["a"]})
+        self.assertEqual(metrics.error_marks(self.con.cursor()), {"fixes": {"a": "2026-11-04"}, "muted": ["a"], "undone": ["b"]})
 
     def test_a_store_with_three_columns_backfills_fix_decided_once(self):
         self.old_store("CREATE TABLE error_marks (category VARCHAR PRIMARY KEY, fixed_on DATE, muted BOOLEAN DEFAULT false)",

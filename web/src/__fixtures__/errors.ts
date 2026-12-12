@@ -363,6 +363,7 @@ export default {
  ],
  "fixes": {},
  "muted": [],
+ "undone": [],
  "incident_gap_minutes": 10,
  "incident_max_ok": 2
 } satisfies ErrorsPayload;

@@ -643,5 +643,5 @@ The Project page's Errors block SHALL offer the same previewable agent prompt as
 - **THEN** the block offers a prompt with the sixth type's rule
 
 #### Scenario: The browser still holds a fix marker
-- **WHEN** a user opens Project before Errors has imported a valid browser fix marker
-- **THEN** the project prompt omits that type and leaves the marker for Errors to import
+- **WHEN** a user opens Project before Errors has imported two valid browser markers and the store has undone one of them
+- **THEN** the project prompt includes the undone type, omits the undecided type with a browser marker and leaves both markers for Errors to import

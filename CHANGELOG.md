@@ -7,7 +7,7 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
-- Errors can copy a prompt for a coding agent to apply one instruction line. Both Errors and Project can group all open fixes for a project into one prompt.
+- Errors can copy a prompt for a coding agent to apply one instruction line. Both Errors and Project can group open fixes for a project into one prompt. Project names and transcript examples stay out of the prompt.
 - Cost now explains the headline change with ranked project increases and decreases, unpriced requests and links to sessions in both periods. The daily chart starts with a single total, and the monthly projection names the agents it covers.
 - **Since your last visit** is an optional local briefing with links to waiting sessions, repeated failures, limit alerts and significant changes in estimated 24-hour cost. Turn it on in the status beside **Refresh**.
 - Errors highlights the open fix costing the most retry time and links to its incidents. **Did the fix help?** compares equal periods around each recorded fix, flags small samples and links to incidents on either side. **Break down by type** switches the chart from totals to colored type layers.

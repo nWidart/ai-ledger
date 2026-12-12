@@ -80,7 +80,7 @@ The page SHALL NOT time a fix write out, because a long ingest may hold the stor
 - **THEN** "Saving…" shows beside the marker and goes when the write is answered, and the status region said "Saving the fix marker…" and then "Fix marked."
 
 ### Requirement: Write a fix marker
-The app SHALL store a fix marker through `POST /api/errors/fix` with `{"category": string, "day": "YYYY-MM-DD" | null}` (null takes the day off, keeping the type's row and its muted flag), and SHALL answer with every mark: `{"fixes": {type: day}, "muted": [type]}`. `GET /api/errors/marks` SHALL answer with every mark alone. A write SHALL wait for a running ingest to release the store.
+The app SHALL accept `POST /api/errors/fix` with `{"category": string, "day": "YYYY-MM-DD" | null}`. A null day removes the marker and keeps the row and mute. The payload, writes and `GET /api/errors/marks` SHALL return all marks as `{"fixes": {type: day}, "muted": [type], "undone": [type]}`. Only explicit removals belong in `undone`. A write SHALL wait for a running ingest to release the store.
 
 #### Scenario: During an ingest
 - **WHEN** a marker is posted while an ingest runs
@@ -125,7 +125,7 @@ The app SHALL answer 400 with an error message, and store nothing, unless the re
 - **THEN** the endpoint answers 400 and stores nothing
 
 ### Requirement: Move markers saved in the browser to the store
-When localStorage holds fix markers from an earlier version of the page (`claude-errors-fixes`), the Errors page SHALL send them in one import, queued before any later mark or undo so that those run after it, and SHALL show them until the import succeeds. The store SHALL keep its own marker for a type both have, decided when it receives the import. After the import succeeds the page SHALL remove the key and forget the browser's markers.
+Errors SHALL import localStorage markers (`claude-errors-fixes`) in one step queued before any later mark or undo. Until import succeeds, Errors and Project SHALL use browser markers only for types the store has neither marked nor undone. The store SHALL keep its own decisions when it receives the import. After success Errors SHALL remove the key and forget the browser's markers.
 
 #### Scenario: First load after the upgrade
 - **WHEN** localStorage holds `{"x": "2026-11-04", "worktree": "2026-10-01"}` and the store holds `x` for Nov 1
@@ -140,7 +140,7 @@ When localStorage holds fix markers from an earlier version of the page (`claude
 - **THEN** this page, once it reads the store again, no longer shows it
 
 ### Requirement: Retry a failed move
-A failed import SHALL leave the key in place and the browser's markers shown, and be tried again on the next load. A mark or undo that succeeds for a type SHALL also drop that type from the key, so an undone marker cannot come back from it.
+A failed import SHALL leave the key in place and the browser's markers shown for undecided types, and be tried again on the next load. A mark or undo that succeeds for a type SHALL also drop that type from the key, so an undone marker cannot come back from it.
 
 #### Scenario: The import fails
 - **WHEN** the import is refused
@@ -975,16 +975,16 @@ For a type with an instruction line, Errors SHALL offer the original line and a 
 - **WHEN** a user copies the agent prompt for a type without selecting a project
 - **THEN** the task targets the current project and contains only that type's rule
 
-#### Scenario: A linked example names an unknown project
-- **WHEN** a valid example link supplies a project absent from the store
-- **THEN** the agent prompt omits the supplied value and targets the current project
+#### Scenario: Project names stay on the page
+- **WHEN** a project name comes from a link or the recorded working directory
+- **THEN** individual and grouped prompts omit the name and ask the agent to check its working directory before editing
 
 #### Scenario: Clipboard denied
 - **WHEN** the clipboard refuses the agent prompt
 - **THEN** the page selects the prompt in a labeled read-only field for manual copy and announces the failure
 
 ### Requirement: Copy open fixes for one project
-Where to start SHALL offer a single agent prompt for a selected project with open fixes. It SHALL include each unmuted, unmarked type with a rule once, in open-fix order over the full filtered range, before limiting the visible list. With no project or no open fixes there SHALL be no group action.
+Where to start SHALL offer a single agent prompt for a selected project with open fixes. It SHALL include each unmuted, unmarked type with a rule once, in open-fix order over the full filtered range, before limiting the visible list. With no project, no open fixes or a group of unrelated directories (`(unknown)`, `(temp)` or `codex-desktop`) there SHALL be no group action.
 
 #### Scenario: More fixes than cards
 - **WHEN** a selected project has six eligible types and a muted type in the range

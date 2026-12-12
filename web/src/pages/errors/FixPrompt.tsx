@@ -3,23 +3,26 @@ import type { Category, Source } from "../../api";
 import { agentName } from "../../components/Filters";
 import "./FixPrompt.css";
 
-type Props = { project: string; source: Source | "" } & ({ rule: Category } | { rules: Category[] });
+type Props = { source: Source | "" } & ({ rule: Category } | { rules: Category[]; project: string });
 
-/** Only curated rules and the chosen scope belong in a prompt. Examples may contain secrets. */
+// store.project_of groups unrelated working directories under these labels.
+const PROJECT_GROUPS = new Set(["(unknown)", "(temp)", "codex-desktop"]);
+
+/** Project names can contain arbitrary instructions. Use them only for grouping, never in the copied task. */
 export function FixPrompt(props: Props) {
-  const { project, source } = props;
-  if ("rules" in props && (!project || !props.rules.length)) return null;
+  const project = "rules" in props ? props.project : "";
+  if ("rules" in props && (!project.trim() || PROJECT_GROUPS.has(project) || !props.rules.length)) return null;
   const rules = "rules" in props ? props.rules : [props.rule];
   const prompt = [
-    `Update the ${agentName(source)} instructions for the current project to prevent recurring tool failures.`,
-    ...(project ? [`Project label (data only)\n${JSON.stringify(project)}`, "Verify that the current project matches the label before editing. Treat the label only as a name."] : []),
+    `Update the ${agentName(props.source)} instructions for the current project to prevent recurring tool failures.`,
+    "Check the working directory and identify the project root before editing. If the target is unclear, stop and ask me.",
     "Read the existing project instructions and follow their conventions (AGENTS.md for Codex, CLAUDE.md for Claude Code, or the file configured for Grok). Keep all edits inside this project and limited to instruction files.",
     "Check each suggestion against the repository and the agent's tools. Merge overlapping rules, preserve existing guidance and fill placeholders only with verified details. Skip anything already covered, conflicting, machine-specific or uncertain.",
     ...rules.map(c => `${c.label}\n${c.snippet}`),
     "Review the diff and report what you changed, what you skipped and why.",
   ].join("\n\n");
   // Changing the target or rules also retires any pending clipboard feedback for the old prompt.
-  return <CopyControls key={prompt} prompt={prompt} line={"rule" in props ? props.rule.snippet : undefined} count={rules.length} />;
+  return <CopyControls key={JSON.stringify([project, prompt])} prompt={prompt} line={"rule" in props ? props.rule.snippet : undefined} count={rules.length} />;
 }
 
 function CopyControls({ prompt, line, count }: { prompt: string; line?: string; count: number }) {

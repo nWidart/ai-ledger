@@ -35,7 +35,7 @@ Your data stays on your machine. The store keeps every transcript line, **includ
 - On [Cost](https://nwidart.github.io/ai-ledger/pages/cost/#explain-this-change), select **Explain this change** to see which projects raised or lowered the estimate. Expand a project to inspect sessions from either period.
 - **Errors** suggests the fix with the most retry time at stake. Choose **View incidents** to inspect failures or **Change** to see which types moved the rate. After marking a fix, use **Did the fix help?** to compare equal periods. The comparison flags small samples and cannot establish cause.
 
-To fix recurring tool failures, open a type on **Errors** and choose **Copy agent prompt** next to its instruction line. For all open fixes in one project, choose **Copy project prompt** in the project's **Errors** block. Preview the prompt, then paste it into your coding agent in that project.
+To fix recurring tool failures, open a type on **Errors** and choose **Copy agent prompt** next to its instruction line. For all open fixes in one project, choose **Copy project prompt** in the project's **Errors** block. The prompt leaves out project names and transcript examples. Preview it, then paste it into your coding agent in the intended checkout.
 
 For an optional [return briefing](https://nwidart.github.io/ai-ledger/concepts/how-it-works/#since-your-last-visit), open the status beside **Refresh** and select **Since your last visit**. The first visit saves a baseline in this browser. On return, you’ll see links for more sessions waiting for you, repeated failures, new limit warnings or a substantial change in estimated 24-hour cost. If nothing qualifies, the briefing stays hidden.
 

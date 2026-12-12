@@ -29,7 +29,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { errorFixesImportUrl, errorFixUrl, errorMuteUrl, type Day, type ErrorsPayload } from "../../api";
 import { queries } from "../../queries";
 import { getJson } from "../../useApi";
-import type { Fixes, Marks } from "./model";
+import { effectiveFixes, type Fixes, type Marks } from "./model";
 import { FIXES_KEY, loadFixes, store } from "./view";
 
 // One mutation for the fix, the mute and the import: they differ only in URL and body, which are its variables. No signal: a write runs to its end.
@@ -52,8 +52,8 @@ export const errorText = (e: FixError, name: string) =>
   e.unknown ? `Could not confirm the change to ${name}. Reload to see what the store holds.` : e.kind === "fix" ? FIX_FAILED : MUTE_FAILED;
 /** A failed step whose resync failed: the write's outcome is unknown. */
 class Unconfirmed extends Error {}
-const EMPTY: Marks = { fixes: {}, muted: [] };
-const seedOf = (d: ErrorsPayload | undefined): Marks | undefined => d && { fixes: d.fixes ?? {}, muted: d.muted ?? [] };
+const EMPTY: Marks = { fixes: {}, muted: [], undone: [] };
+const seedOf = (d: ErrorsPayload | undefined): Marks | undefined => d && { fixes: d.fixes ?? {}, muted: d.muted ?? [], undone: d.undone ?? [] };
 
 /** data: the payload. say and after: the page's status region and its run-after-render queue. */
 export function useMarks(data: ErrorsPayload | undefined, say: (s: string) => void, after: (fn: () => void) => void) {
@@ -64,7 +64,7 @@ export function useMarks(data: ErrorsPayload | undefined, say: (s: string) => vo
   const queue = useRef<Promise<unknown>>(Promise.resolve()), moved = useRef(false), latest = useRef(EMPTY), seed = useRef(seedOf(data));
   useEffect(() => { seed.current = seedOf(data); }, [data]);
   const shown = useMemo(() => {
-    const base = st.server ?? seedOf(data) ?? EMPTY, fixes: Fixes = { ...st.local, ...base.fixes }, muted = new Set(base.muted); // the store wins on a type both have
+    const base = st.server ?? seedOf(data) ?? EMPTY, fixes = effectiveFixes(base, st.local), muted = new Set(base.muted);
     for (const o of st.ops) {
       if ("muted" in o) { if (o.muted) muted.add(o.cat); else muted.delete(o.cat); }
       else if (o.cat != null) { if (o.day) fixes[o.cat] = o.day; else delete fixes[o.cat]; }
@@ -89,7 +89,7 @@ export function useMarks(data: ErrorsPayload | undefined, say: (s: string) => vo
     // A page opened later seeds from the marks as the store has them now. The cached payload is not refetched: it only lacks the marks.
     const cache = (m: Marks) => {
       latest.current = m;
-      const put = () => client.setQueryData(queries.errors.queryKey, (d: ErrorsPayload | undefined) => d && { ...d, fixes: latest.current.fixes, muted: latest.current.muted });
+      const put = () => client.setQueryData(queries.errors.queryKey, (d: ErrorsPayload | undefined) => d && { ...d, ...latest.current });
       put();
       // A payload asked for before this answer and still on its way would land over it with older marks (the page ignores it, a page opened later would not).
       if (client.isFetching({ queryKey: queries.errors.queryKey, exact: true })) void client.fetchQuery({ ...queries.errors, staleTime: 0 }).then(put, () => {});

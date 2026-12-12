@@ -30,8 +30,14 @@ export type Gran = "day" | "week";
 export interface View { project: string; source: Source | ""; range: Range; gran: Gran; sub: boolean; noise: boolean; cat: string | null; focus: string | null; at: Day | null; tool: string | null }
 /** Applied fixes: type id -> YYYY-MM-DD, as the old page stored them. */
 export type Fixes = Record<string, Day>;
-/** What the store keeps for the page: the applied fixes and the muted types (the page's "marks"). */
-export interface Marks { fixes: Fixes; muted: string[] }
+export type Marks = Pick<ErrorsPayload, "fixes" | "muted" | "undone">;
+
+/** Match the store's import rule while a browser still has legacy markers. Only undecided types inherit them. */
+export function effectiveFixes(marks: Marks, local: Fixes): Fixes {
+  const fixes = { ...local, ...marks.fixes };
+  for (const c of marks.undone ?? []) delete fixes[c];
+  return fixes;
+}
 
 export type Err = ErrorRow & { c: string };
 type CallRow = ErrorsPayload["calls"][number];
