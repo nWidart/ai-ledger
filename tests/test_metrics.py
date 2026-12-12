@@ -416,10 +416,19 @@ class MetricsTest(unittest.TestCase):
         self.assertEqual(ch[1]["cost"], 0)
         self.assertAlmostEqual(ch[1]["prev_cost"], 130 * 2 / 1e6)
         self.assertAlmostEqual(ch[1]["delta"], -130 * 2 / 1e6)
+        self.assertIsNone(ch[0]["prior"])
+        self.assertIsNone(ch[1]["current"])
+        self.assertEqual(ch[0]["current"]["unpriced"], 1)
+        self.assertEqual([s["session_id"] for s in ch[0]["current"]["sessions"]], ["s1", "s2"])
+        self.assertIsNone(ch[0]["current"]["sessions"][1]["cost"])
+        prior = ch[1]["prior"]["sessions"][0]
+        self.assertEqual((prior["session_id"], prior["cost"]), ("s3", ch[1]["prev_cost"]))
         # One day: foo's priced spend was all the day before; that day it ran only an unpriced model, so its cost and change are unknown.
         one = metrics.usage(self.con.cursor(), "", 1, prices=PRICES, today=TODAY)["changes"]
         self.assertEqual([(r["project"], r["new"], r["cost"], r["delta"]) for r in one], [("foo", False, None, None)])
         self.assertAlmostEqual(one[0]["prev_cost"], 15.8)
+        self.assertEqual([(s["session_id"], s["cost"]) for side in ("prior", "current") for s in one[0][side]["sessions"]],
+                         [("s1", one[0]["prev_cost"]), ("s2", None)])
         self.assertIsNone(self.all["changes"])
 
     def test_prompt_title(self):

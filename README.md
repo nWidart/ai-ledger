@@ -30,6 +30,8 @@ Activity shows the work trend first. Select **By project** to split the bars, or
 
 Select **Project overview** beside a project to compare periods, or open **Context** to review the sessions behind its first recommendation.
 
+On [Cost](https://nwidart.github.io/ai-ledger/pages/cost/#explain-this-change), select **Explain this change** beside the estimate to see which projects raised or lowered it. Expand a project to inspect sessions from either period. The daily chart starts with the total and lets you break it down by project, model or agent.
+
 ## Documentation
 
 Activity and Context flag a session when its peak reaches 80% of its [context window](https://nwidart.github.io/ai-ledger/concepts/windows/). Both use the recorded window first, then the peak model's default. Activity counts test and build runs with a known pass or failure, even when the end time is missing.

@@ -38,13 +38,14 @@ export interface CostChartProps {
   onDay: (day: string) => void;
 }
 
-// What the hint says about each stacking (one project selected: the project stack has nothing to explain).
-// One line with the rest of the hint, so the chart starts high on the page.
-const STACK_HINT: Record<Stack, (one: boolean) => string> = {
-  project: one => (one ? "At" : "The busiest projects by color, the rest in Other; a key filters. At"),
-  model: () => "The costliest models by color, the rest in Other. At",
-  source: () => "One color per agent; a key filters. At",
+const STACK_HINT: Record<Stack, string> = {
+  total: "Choose a breakdown to see the day's costs by project, model or agent.",
+  project: "The busiest projects have colors. Other groups the rest. Select a key to filter.",
+  model: "The costliest models have colors. Other groups the rest.",
+  source: "One color per agent. Select a key to filter.",
 };
+
+const dayCost = (p: CostDay) => p.unknown ? "Unknown" : usd(p.cost);
 
 const Row = ({ k, v }: { k: Kind; v: string }) => <div className="row"><span><i style={{ background: k.c }} />{k.label}</span><b>{v}</b></div>;
 
@@ -87,23 +88,24 @@ export function CostChart({ d, metric, onMetric, hidden, onHidden, scale, onScal
   const pk = peak != null ? pts[peak] : undefined;
   // The data table: a day and its index (for its total and "so far"), paired only; the figures are formatted in the cells, when the table is open.
   const tableRows = useMemo(() => pts.map((p, i): TableRow => ({ p, i })), [pts]);
+  const totalOnly = cost && stack === "total";
   const columns = useMemo((): Column<TableRow>[] => [
     { id: "day", header: "Day", cell: ({ p, i }) => `${dayLabel(p.day, true)}${i === live ? " so far" : ""}` },
-    ...kinds.map((k): Column<TableRow> => ({ id: `kind:${k.k}`, header: k.label, align: "num",
+    ...(totalOnly ? [] : kinds).map((k): Column<TableRow> => ({ id: `kind:${k.k}`, header: k.label, align: "num",
       cell: ({ p, i }) => share ? (totals[i]! ? pct(shares(p.v, kinds)[k.k] ?? 0, 1) : "–") : (cost ? usd : big)(p.v[k.k] ?? 0) })),
-    { id: "total", header: "Total", align: "num", cell: ({ p, i }) => cost ? usd(p.cost) : big(totals[i]!) },
-  ], [kinds, share, cost, totals, live]);
+    { id: "total", header: "Total", align: "num", cell: ({ p, i }) => cost ? dayCost(p) : big(totals[i]!) },
+  ], [kinds, share, cost, totals, live, totalOnly]);
   // Enter or a click on a day lists its sessions. A day with nothing in it has none to list: the activation is declined, and
   // the reading stays open.
   const pick = (i: number) => {
     const p = pts[i];
-    if (!p || !(p.cost || total(i))) return false;
+    if (!p || !(p.cost || total(i) || p.unpriced)) return false;
     onDay(p.day);
     return true;
   };
 
   // Parts in stack order, top first, as the eye reads the bar; zero parts left out.
-  const parts = (p: CostDay) => kinds.slice().reverse().filter(k => (p.v[k.k] ?? 0) > 0);
+  const parts = (p: CostDay) => totalOnly ? [] : kinds.slice().reverse().filter(k => (p.v[k.k] ?? 0) > 0);
   // Other's names (projects or models) of a day: the top three by cost, and how many more follow.
   const topOther = (p: CostDay) => (p.other ?? []).slice(0, 3);
   const moreOther = (p: CostDay) => (p.other?.length ?? 0) - 3;
@@ -119,7 +121,7 @@ export function CostChart({ d, metric, onMetric, hidden, onHidden, scale, onScal
   const soFar = (i: number) => (i === live ? " so far" : "");
   const avgText = (i: number) => (showAvg && avg[i] != null ? `7-day average ${fy(avg[i])}` : "");
   const text = (p: CostDay, i: number) => (cost
-    ? `${usd(p.cost)} estimated${parts(p).length > 1 || p.other?.length ? ` by ${STACK_WORD[stack].noun}: ` + parts(p).map(k => partText(p, k)).join(", ") : ""}${p.unpriced ? `, ${plural(p.unpriced, "unpriced request")}` : ""}`
+    ? `${p.unknown ? "unknown cost" : `${usd(p.cost)} estimated`}${parts(p).length > 1 || p.other?.length ? ` by ${STACK_WORD[stack].noun}: ` + parts(p).map(k => partText(p, k)).join(", ") : ""}${p.unpriced ? `, ${plural(p.unpriced, "unpriced request")}` : ""}`
     : share ? (total(i) ? kinds.map(k => `${k.label} ${pct(frac(p, k), 1)}`).join(", ") + `, total ${big(total(i))}` : "no tokens")
     : kinds.map(k => `${k.label} ${big(p.v[k.k])}`).join(", ") + `, total ${big(total(i))}`) + (avgText(i) ? `. ${avgText(i)}` : "");
   const read = (i: number) => `${dayLabel(pts[i]!.day, true)}${soFar(i)}: ${text(pts[i]!, i)}`;
@@ -132,7 +134,7 @@ export function CostChart({ d, metric, onMetric, hidden, onHidden, scale, onScal
           {isOther(k) && topOther(cur).map(o => <div key={o.name} className="row sub"><span>{o.name}</span><span>{usd(o.cost)}</span></div>)}
           {isOther(k) && moreOther(cur) > 0 && <div className="row sub"><span>{`+ ${moreOther(cur)} more`}</span></div>}
         </Fragment>)}
-        <div className={"row" + (parts(cur).length ? " tot" : "")}><span>Total</span><b>{usd(cur.cost)}</b></div>
+        <div className={"row" + (parts(cur).length ? " tot" : "")}><span>Total</span><b>{dayCost(cur)}</b></div>
         {cur.unpriced > 0 && <div className="muted">{plural(cur.unpriced, "unpriced request")}</div>}
       </> : <>
         {kinds.slice().reverse().map(k => <Row key={k.k} k={k} v={share ? (total(i) ? pct(frac(cur, k), 1) : "–") : big(cur.v[k.k])} />)}
@@ -141,7 +143,7 @@ export function CostChart({ d, metric, onMetric, hidden, onHidden, scale, onScal
       {avgText(i) && <div className="muted">{avgText(i)}</div>}
     </>;
   };
-  const what = cost ? (d.project && stack === "project" ? "Estimated cost" : `Estimated cost by ${STACK_WORD[stack].noun}`) : share ? "Token share by kind" : "Tokens by kind";
+  const what = cost ? (totalOnly || d.project && stack === "project" ? "Estimated cost" : `Estimated cost by ${STACK_WORD[stack].noun}`) : share ? "Token share by kind" : "Tokens by kind";
   const keys = zoom ? "Use the left and right arrow keys to read each day, Enter to list its sessions, and plus and minus to zoom."
     : "Use the left and right arrow keys to read each day and Enter to list its sessions.";
   const label = !pk ? `${what} per day, no days yet.` : share ? `${what} per day, ${pts.length} days. ${keys}`
@@ -150,11 +152,17 @@ export function CostChart({ d, metric, onMetric, hidden, onHidden, scale, onScal
   return (
     <section className="panel sect" id="spend" aria-labelledby="chartTitle">
       <div className="chart-head">
-        <div><h2 id="chartTitle">{cost ? `Estimated cost per day${stack === "project" ? "" : ` by ${STACK_WORD[stack].noun}`}` : share ? "Token share per day" : "Tokens per day"}</h2>
-          <div className="hint">{cost ? `${STACK_HINT[stack](!!d.project)} list prices.`
-            : share ? "Each bar is the day's tokens split by kind. Select a kind to hide it."
-              : "Select a kind to hide it. Cache reads usually dwarf the rest; Share compares kinds."}{showAvg ? " The 7-day average covers complete days." : ""} Select a day, or use arrows and Enter, for its sessions.{zoom ? " Plus and minus zoom." : ""}</div></div>
+        <div><h2 id="chartTitle">{cost ? `Estimated cost per day${totalOnly || stack === "project" ? "" : ` by ${STACK_WORD[stack].noun}`}` : share ? "Token share per day" : "Tokens per day"}</h2>
+          <details className="chart-help">
+            <summary className="hint">Chart help</summary>
+            <div>{cost ? STACK_HINT[stack] : "Select a kind to hide it. Share compares the mix of tokens."}
+              {showAvg && " The 7-day average covers complete days."} Select a day for its sessions. {keys} Home and End jump to the first and last day. Escape ends the reading.</div>
+          </details>
+        </div>
         <div className="chart-ctl">
+          <div className="seg" role="group" aria-label="Chart metric">
+            {(["cost", "tokens"] as const).map(m => <button key={m} type="button" aria-pressed={m === metric} onClick={() => onMetric(m)}>{m === "cost" ? "Cost" : "Tokens"}</button>)}
+          </div>
           {cost && <>
             <span className="muted" id="stackBy">Stack by</span>
             <div className="seg" role="group" aria-labelledby="stackBy">
@@ -167,14 +175,11 @@ export function CostChart({ d, metric, onMetric, hidden, onHidden, scale, onScal
               {SCALES.map(x => <button key={x} type="button" aria-pressed={x === scale} onClick={() => onScale(x)}>{x === "share" ? "Share" : "Volume"}</button>)}
             </div>
           </>}
-          <div className="seg" role="group" aria-label="Chart metric">
-            {(["cost", "tokens"] as const).map(m => <button key={m} type="button" aria-pressed={m === metric} onClick={() => onMetric(m)}>{m === "cost" ? "Cost" : "Tokens"}</button>)}
-          </div>
         </div>
       </div>
       {/* Cost: a project's or an agent's key filters the page to it (again to clear); models, Other and the average line are keys only. Tokens: each kind toggles. */}
       <div className="legend" ref={legend}>
-        {cost ? kinds.map(k => { const f = filterOf(k);
+        {cost ? !totalOnly && kinds.map(k => { const f = filterOf(k);
           return f
             ? <button key={k.k} type="button" className="proj" title={f.on ? `Show all ${f.all}` : `Filter to ${f.name}`}
               aria-current={f.on ? "true" : undefined} aria-label={f.on ? `${f.name}, show all ${f.all}` : undefined}

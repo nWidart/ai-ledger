@@ -96,7 +96,7 @@ See [Cost](/ai-ledger/pages/cost/). Every cost is an estimate at API list prices
 | Cache hit | Cache read tokens over all prompt tokens. | **Tokens and cache**; **Project spend and change** | [Spend less for the same output](/ai-ledger/improve/spend-less/) |
 | 1h writes | The share of cache write tokens that use the 1-hour lifetime. | **Tokens and cache**; the project table's export | [Spend less for the same output](/ai-ledger/improve/spend-less/) |
 | Subagent cost | The share of estimated cost that came from subagents. | **Tokens and cache**; the project table's export | [Spend less for the same output](/ai-ledger/improve/spend-less/) |
-| Cost per day | Estimated cost per day, stacked by project, model or agent, with a 7-day average when the view has 14 days or more. | **Estimated cost per day** | [Compare Claude Code, Codex and Grok](/ai-ledger/improve/compare-sources/) |
+| Cost per day | Estimated cost per day as a total or stacked by project, model or agent, with a 7-day average when the view has 14 days or more. | **Estimated cost per day** | [Compare Claude Code, Codex and Grok](/ai-ledger/improve/compare-sources/) |
 | Tokens per day | Tokens per day by kind: Input, Output, Thinking, Cache read, Cache write 5m, Cache write 1h. The **Scale** switch shows **Volume** or **Share**; **Share** titles the chart **Token share per day**. | **Tokens per day** | – |
 | Share of spend | A project's share of the view's cost. | **Project spend and change** | [Retro on one project](/ai-ledger/improve/project-retro/) |
 | Model and effort share | The share of cost of each model and effort level; fast-mode requests form their own rows. | **Models and effort** | [Spend less for the same output](/ai-ledger/improve/spend-less/) |
