@@ -1,5 +1,5 @@
 // Context's charts, each from its descriptor: the shared checks of checks.mjs, then its own lines (echart-context,
-// decision 17). Each chart has its own function, run in turn by context().
+// decision 17). Each chart runs as its own test.
 //
 // The cache chart on /context?range=30&tab=cache: the bars of the tokens not read from the cache, the cache breaks by
 // cause and the cache-hit ratio, three tracks on one frame. The demo store can leave a day of the 30 without a request,
@@ -109,13 +109,6 @@ const settle = async page => {
   await sleep(150);
 };
 
-export async function context(h) {
-  await cache(h);
-  await growth(h);
-  await weeks(h);
-  await sessionMap(h);
-}
-
 /** The cache chart's own readers, installed in every page before its scripts as window.cachefit, beside window.chartfit.
  *  This function runs in the page: it uses nothing from this module. The marks it tells apart are paths of ECharts' SVG:
  *  - the tracks, from the grid lines: the bars' lines at their ticks, then two each for the breaks and the ratio (their
@@ -221,7 +214,7 @@ function cacheReaders() {
   };
 }
 
-async function cache(h) {
+export async function cache(h) {
   const ROOT = ".cache-chart";
   const store = await h.json("/api/context?range=30");
   /** Each of the last 30 days given a row where it had none, and each break cause on some day. */
@@ -834,7 +827,7 @@ const motionLines = async (c, name, what) => {
   line(`${name}: with reduced motion, nothing moves from the first frame drawn on`, off.n > 0 && off.distinct === 1, `${off.n} frames drawn, ${off.distinct} distinct${off.distinct > 1 ? `: "${off.first.slice(0, 80)}" became "${off.last.slice(0, 80)}"` : ""}`);
 };
 
-async function growth(h) {
+export async function growth(h) {
   const ROOT = ".growth";
   const store = await h.json("/api/context?range=30");
   const G = store.growth, CURVE = G.curve, TURNS = CURVE.map(p => String(p.turn));
@@ -1114,7 +1107,7 @@ async function growth(h) {
   await motionLines(c, "growth", "grows the strip and draws the lines in");
 }
 
-async function weeks(h) {
+export async function weeks(h) {
   const ROOT = ".start-trend";
   const store = await h.json("/api/context?range=30");
   const TREND = store.starting.trend, WEEKS = TREND.map(w => w.week);
@@ -1478,7 +1471,7 @@ const thousand = d => {
   return d;
 };
 
-async function sessionMap(h) {
+export async function sessionMap(h) {
   const ROOT = "#pressure .session-map", PATH = "/context?range=30";
   const store = await h.json("/api/context?range=30");
   const ev = (page, f, arg) => page.evaluate(f, arg);
@@ -1645,8 +1638,10 @@ async function sessionMap(h) {
     // that place, which between two dots under 2px apart can be the other one. The ring must be on one of the nearest.
     const read = x => {
       if (!x.mark || !x.tip) return null;
-      const m = markIn(x), seen = { x: x.moved.x - x.box.l, y: x.moved.y - x.box.t }, near = Math.min(...r.at.map(p => dist(p, seen)));
-      const k = r.at.findIndex((p, i) => dist(p, m) <= 1 && dist(p, seen) <= near + .75 && x.tip.name === sessName(rows[i]));
+      // layout() verifies each dot against the axes. Use its actual SVG centre for hit testing:
+      // interpolating between rounded axis labels can reverse the order of two nearby dots.
+      const m = markIn(x), seen = { x: x.moved.x - x.box.l, y: x.moved.y - x.box.t }, near = nearest(seen, r.dots);
+      const k = r.dots.findIndex((p, i) => dist(p, m) <= 1 && dist(p, seen) <= near + .75 && x.tip.name === sessName(rows[i]));
       return { m, seen, k, drawnOff: nearest(m, r.dots) };
     };
     for (const [j, d] of r.dots.entries()) {
@@ -1858,6 +1853,8 @@ async function sessionMap(h) {
     await settle(page);
     const r = await reading(page, rows), f = r.frame;
     const gx = r.pl.x(START_LARGE) - r.dr.box.l, gy = r.pl.y(NEAR) - r.dr.box.t, both = inQuad("both"), spot = topRight(r);
+    // Pressure counts all sessions with a window and peak. Only the map also requires a measured start.
+    const all = store.growth.fill.reduce((sum, group) => sum + group.sessions, 0);
     const before = await ev(page, () => window.mapfit.narrowed());
     const look = () => ev(page, () => ({ quad: window.mapfit.quad(), wash: window.mapfit.wash(), dots: window.mapfit.dots(), rings: window.mapfit.rings(), box: window.mapfit.box(), ...window.mapfit.narrowed() }));
     const as = await abs(page, spot);
@@ -1870,14 +1867,14 @@ async function sessionMap(h) {
     line("a click in the top right away from any dot selects Heavy and full: its wash fills that quadrant, the other dots and their rings at 20%",
       !!w && Math.abs(w.l - gx) <= 1 && Math.abs(w.r - f.r) <= 1 && Math.abs(w.t - f.t) <= 1 && Math.abs(w.b - gy) <= 1 && sel.dots.length === N && !wrongDots && sel.rings.length === comp.length && !wrongRings && sel.dots.every(d => d.so > .5 || Math.abs(d.so - .2) < .01),
       `wash ${w ? `${p1(w.l)}..${p1(w.r)} x ${p1(w.t)}..${p1(w.b)} in rgb(${w.fill})` : "none"} for ${p1(gx)}..${p1(f.r)} x ${p1(f.t)}..${p1(gy)}; ${sel.dots.filter(d => d.so > .5).length} dots at full strength for ${both} in the quadrant, ${wrongDots} dots and ${wrongRings} rings at the wrong strength`);
-    line("Heavy and full selected: the bars above count its sessions alone, and its list shows", before.bars === N && sel.bars === both && sel.note.startsWith("Narrowed to Heavy and full:") && sel.list === Math.min(20, both),
+    line("Heavy and full selected: the bars above count its sessions alone, and its list shows", before.bars === all && sel.bars === both && sel.note.startsWith("Narrowed to Heavy and full:") && sel.list === Math.min(20, both),
       `bars count ${before.bars}, then ${sel.bars} for ${both} in the quadrant; note "${sel.note}"; ${sel.list} sessions listed`);
     await shot(page, "quadrant");
     // The screenshot may have scrolled the page: the same pixel of the box, from where the box is now.
     const again = await abs(page, spot);
     await page.mouse.click(again.x, again.y);
     const cleared = await until(look, x => !x.quad && !x.wash);
-    line("a second click there clears the quadrant: no wash, no dot dimmed, the bars count every session", !cleared.quad && !cleared.wash && cleared.dots.every(d => d.so > .5) && cleared.bars === N && !cleared.note,
+    line("a second click there clears the quadrant: no wash, no dot dimmed, the bars count every session", !cleared.quad && !cleared.wash && cleared.dots.every(d => d.so > .5) && cleared.bars === all && !cleared.note,
       `${cleared.quad ?? "no quadrant"}, ${cleared.wash ? "wash drawn" : "no wash"}, ${cleared.dots.filter(d => d.so < .5).length} dimmed, the bars count ${cleared.bars}`);
 
     // The pointer's reading kept through a quadrant selected by its button; Escape on another control keeps the quadrant.
@@ -1904,7 +1901,7 @@ async function sessionMap(h) {
     const s4 = r.on(await r.reach(0), 0);
     await page.keyboard.press("Escape");
     const s5 = await until(async () => ({ ...(await look()), ...(await state(page)) }), x => !x.mark && !x.quad);
-    line("one Escape on the map ends a key's reading and clears the quadrant", s4.ok && !s5.mark && !s5.tip && !s5.live && !s5.quad && !s5.wash && s5.bars === N,
+    line("one Escape on the map ends a key's reading and clears the quadrant", s4.ok && !s5.mark && !s5.tip && !s5.live && !s5.quad && !s5.wash && s5.bars === all,
       `before: ${s4.ok ? "the oldest read, Heavy and full selected" : s4.at}; then ${s5.mark ? "ring" : "no ring"}, ${s5.tip ? "tooltip" : "no tooltip"}, said "${s5.live}", quadrant ${s5.quad ?? "cleared"}, the bars count ${s5.bars}`);
 
     // Newer figures that add a session older than all: the indexes move, the reading stays on its session, nothing is said.

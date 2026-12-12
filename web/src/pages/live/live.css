@@ -60,7 +60,7 @@
 /* Rail */
 .pg-live .rail h2 { padding: 12px 14px 4px; margin: 0; }
 .pg-live .rail .group h3 { padding: 5px 14px 1px; }
-/* 4px under each group, with its heading's 5px above the next (livefit.mjs checks the fit at 1440 x 900). */
+/* 4px under each group, with its heading's 5px above the next (livefit.spec.mjs checks the fit at 1440 x 900). */
 .pg-live .rail ul { list-style: none; margin: 0; padding: 0 6px 4px; }
 /* An entry is two lines of fixed height, whatever it holds: the name and the errors' ✕N, then the state (without
    "(inferred)", which only screen readers get here), the project under a title and the context. */

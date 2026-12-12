@@ -3,9 +3,16 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "test": "playwright test",
+    "test:debug": "playwright test --debug=cli",
+    "cli": "playwright-cli",
+    "skills": "cd ../.. && playwright-cli install --skills=agents && playwright-cli install --skills",
     "record": "node record.mjs"
   },
   "devDependencies": {
-    "playwright": "1.56.1"
+    "@fontsource/ibm-plex-sans": "5.3.0",
+    "@playwright/cli": "0.1.26",
+    "@playwright/test": "1.66.0",
+    "playwright": "1.66.0"
   }
 }

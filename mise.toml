@@ -82,6 +82,12 @@ depends = ["web:install"]
 dir = "web"
 run = "npm run check"
 
+[tasks."browser:test"]
+description = "Run the Playwright checks against a temporary synthetic store"
+depends = ["web:build"]
+dir = "tools/demo"
+run = ["npm ci", "npm test --"]
+
 [tasks."site:install"]
 description = "Install the docs site dependencies"
 dir = "site"

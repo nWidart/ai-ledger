@@ -9,6 +9,7 @@ Local DuckDB store of Claude Code, Codex and Grok CLI transcripts, served as das
 - `uv run ruff check` — lint Python.
 - `uv run pytest` — Python tests, in parallel across cores (pytest-xdist). The tests are `unittest` cases, so `uv run python -m unittest tests.<module>` runs one module serially.
 - `cd web && npm run check` — typecheck, lint (oxlint; warnings do not fail it), web tests and build. Run it before committing any `web/src` change.
+- `npm --prefix tools/demo test` — Playwright browser checks against a temporary synthetic store. Build the web app first. See `CONTRIBUTING.md` for Chromium setup and Playwright CLI debugging.
 - `cd site && npm run check` — typecheck and build the docs site. Run it before committing any `site/` change.
 - `openspec validate --specs --strict` — validate the specs; CI runs it. Run it after any change under `openspec/specs/`.
 - `uv run ai-ledger rebuild` — regenerate derived tables after a parser or `categorize.py` change.

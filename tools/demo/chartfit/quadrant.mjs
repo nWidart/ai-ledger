@@ -556,9 +556,14 @@ export async function quadrant(h) {
   // ---------- wide labels: a session at 400,000 tool calls and one at $4,000, at 1440px and in a 343px box at 32px ----------
   {
     const [A, B] = [ROWS[25], ROWS[35]];
-    const answer = d => edit(edit(d, [A.session_id], x => ({ ...x, tool_calls: 400000 })), [B.session_id], x => ({ ...x, cost: 4000 }));
-    const rows = dotsOf(answer(structuredClone(base)));
     for (const [win, big] of [[W, false], [NARROW, true]]) {
+      const answer = d => {
+        // Start the phone's cost axis at $100. With more decades in 343px ECharts can hide
+        // both four-digit ticks to avoid overlap, leaving no wide cost label to measure.
+        if (big) for (const row of d.sessions) if (row.cost != null) row.cost += 100;
+        return edit(edit(d, [A.session_id], x => ({ ...x, tool_calls: 400000 })), [B.session_id], x => ({ ...x, cost: 4000 }));
+      };
+      const rows = dotsOf(answer(structuredClone(base)));
       const page = await open(`wide labels ${win}px${big ? " 32px" : ""}`, { answer, options: { viewport: { width: win, height: 900 } }, init: big ? root32 : null });
       const dr = await drawing(page);
       const what = `a ${px(dr.box.w)}px box at ${big ? 32 : 16}px text, a session at 400,000 tool calls and one at $4,000`;
