@@ -7,6 +7,10 @@ Activity SHALL let the reader expand the headline comparison to see successful c
 - **WHEN** one project gains five commits, another loses four and the reader opens the comparison
 - **THEN** the first row shows a gain of five, the second a loss of four and the total a gain of one
 
+#### Scenario: No requests in the selected period
+- **WHEN** a project had four commits in the preceding period and no model requests in the selected period
+- **THEN** the comparison still shows the current commit count, including zero, and its difference from four
+
 #### Scenario: No preceding period
 - **WHEN** the reader selects All time
 - **THEN** no commit comparison control appears
