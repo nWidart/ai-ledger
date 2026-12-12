@@ -6,6 +6,7 @@ import context from "../../__fixtures__/context";
 import session from "../../__fixtures__/session";
 import { mockApi } from "../../components/sheets/testing";
 import { openDrawer } from "../../components/Drawer";
+import { TIP_KICKERS } from "./context";
 import { ContextPage } from "./ContextPage";
 import { TIP_STRIP_MAX, TipStrip } from "./tips";
 import { prevented, renderApp, renderPage } from "../../testing";
@@ -30,7 +31,7 @@ const openTab = async (name: string) => {
   await waitFor(() => expect(screen.getByRole("tabpanel").getAttribute("aria-labelledby")).toBe(tabOf(name).id));
 };
 /** A tip's item in the strip. */
-const tipItem = (title: string) => screen.getByRole("button", { name: new RegExp(`^(Critical|Warning): ${title}$`) });
+const tipItem = (title: string) => screen.getByRole("button", { name: new RegExp(`^(Critical|Warning): .+ · ${title}$`) });
 const drawer = (id: string) => document.getElementById(id)!;
 const isOpen = (id: string) => drawer(id).hasAttribute("data-open");
 /** A row's header and data cells, in order. */
@@ -51,8 +52,8 @@ describe("ContextPage", () => {
   it("leads with the median start and its share of the window; the sessions that compacted are Growth's", async () => {
     const f = await show();
     expect(f.mock.calls[0]![0]).toBe("/api/context?range=0");
-    expect(document.getElementById("lede")!.textContent).toBe("A typical session starts with 15,500 tokens of context, 6.5% of its window.");
-    expect(screen.getByText(/Every figure comes from the transcripts/)).toBeTruthy();
+    expect(document.getElementById("lede")!.textContent).toBe("15,500 tokens at the start");
+    expect(screen.getByText(/Median across 12 sessions · 6.5% of the window/)).toBeTruthy();
     expect(await how("context")).toMatch(/first turn, over 12 sessions with a measured start\. Nothing is read from CLAUDE\.md, AGENTS\.md or any configuration file/);
     expect(screen.getByRole("button", { name: "How measured: context" }).parentElement!.querySelector(".tt-pop a")!.getAttribute("href")).toMatch(/concepts\/windows\/#the-context-window$/);
     // Every figure is filled: no rebuild notice.
@@ -209,7 +210,7 @@ describe("tips", () => {
     await show();
     const items = () => [...document.querySelectorAll("#tips .tip-btn")].map(b => b.textContent);
     expect(fixture.tips.length).toBe(5);
-    expect(items()).toEqual(fixture.tips.slice(0, TIP_STRIP_MAX).map(t => `${t.severity === "critical" ? "●Critical: " : "▲Warning: "}${t.title}`));
+    expect(items()).toEqual(fixture.tips.slice(0, TIP_STRIP_MAX).map(t => `${t.severity === "critical" ? "●Critical: " : "▲Warning: "}${TIP_KICKERS[t.id]}`));
     const more = screen.getByRole("button", { name: "Show 1 more" });
     expect(more.getAttribute("aria-expanded")).toBe("false");
     await userEvent.click(more);
@@ -267,8 +268,8 @@ describe("tips", () => {
   it("opens the sessions of a tip, writing the hash, and Back closes them", async () => {
     await show();
     expect(drawer("d-tip")).toBeNull();
-    await userEvent.click(tipItem("Sessions reach the limit of the window"));
-    await userEvent.click(screen.getByRole("button", { name: "1 matching session" }));
+    expect(screen.getByText(/Start the next task in a new session/)).toBeTruthy();
+    await userEvent.click(screen.getByRole("button", { name: "Review 1 session" }));
     expect(hash().get("tip")).toBe("near_limit");
     const d = drawer("d-tip");
     expect(isOpen("d-tip")).toBe(true);
@@ -324,10 +325,10 @@ describe("starting context", () => {
     await show();
     const s = section("starting");
     const row = (name: string) => cells(s.getByText(name).closest("tr")!);
-    // The second cell is the range drawing, which has no text.
-    expect(row("foo")).toEqual(["foo", "", "24,000", "20,800", p90("foo"), "10% of 200k", "3"]);
-    expect(row("codex-app")).toEqual(["codex-app", "", "15,000", "15,000", p90("codex-app"), "5.8% of 258.4k", "1"]);
-    expect(row("Whole view")).toEqual(["Whole view", "", "15,500", "8,100", p90(), "6.5%", "12"]);
+    // The third cell is the range drawing, which has no text.
+    expect(row("foo")).toEqual(["foo", "24,000", "", "20,800", p90("foo"), "10% of 200k", "3"]);
+    expect(row("codex-app")).toEqual(["codex-app", "15,000", "", "15,000", p90("codex-app"), "5.8% of 258.4k", "1"]);
+    expect(row("Whole view")).toEqual(["Whole view", "15,500", "", "8,100", p90(), "6.5%", "12"]);
     expect(await how("starting context")).toMatch(/12 of 12 sessions in this view have a measured start; 12 have a known window/);
   });
 

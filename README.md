@@ -26,6 +26,8 @@ The app serves on `http://127.0.0.1:8765/` and opens it in your browser. The fir
 
 Your data stays on your machine. The store keeps every transcript line, **including any secrets** that appeared in a session, so do not share it. See [Privacy and security](https://nwidart.github.io/ai-ledger/concepts/privacy-security/).
 
+Select **Project overview** beside a project to compare periods, or open **Context** to review the sessions behind its first recommendation.
+
 ## Documentation
 
 Activity and Context flag a session when its peak reaches 80% of its [context window](https://nwidart.github.io/ai-ledger/concepts/windows/). Both use the recorded window first, then the peak model's default. Activity counts test and build runs with a known pass or failure, even when the end time is missing.

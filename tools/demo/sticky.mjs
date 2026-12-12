@@ -1,6 +1,6 @@
 // Checks in a real browser that no page keeps more than two bars stuck to the top, the nav and the scope bar, at 1440 x 900 and
 // 390 x 844, on every page and Activity's Judgments view, once scrolled; that the scope bar sits right under the nav; that the
-// narrow bar is one row and the page has no sideways scroll at 390 x 844, with a picked project and its Brief link both in sight;
+// narrow bar is one row and the page has no sideways scroll at 390 x 844, with a picked project and its Overview link both in sight;
 // and that Errors' type header and example bar stick under both bars. A page bar is an element with position sticky or fixed, stuck at its top, at least 60% of the window wide:
 // Errors' type header and example bar stay inside the detail pane, which is half the window at 1440. The jsdom tests cannot
 // lay a page out; this can. It runs locally, not in CI. It needs the demo server and the pinned Playwright:
@@ -52,7 +52,7 @@ try {
     }
     await page.context().close();
   }
-  // At 390 with a project picked: the narrow bar shows the project and its Brief link beside the Filters button, both whole and
+  // At 390 with a project picked: the narrow bar shows the project and its Overview link beside the Filters button, both whole and
   // inside the window, on one row.
   const phone = await (await b.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: "reduce" })).newPage();
   await phone.goto(`${BASE}/cost?project=atlas-api&range=30`, { waitUntil: "load" });
@@ -61,7 +61,7 @@ try {
     const r = s => { const e = document.querySelector(s); return e && { ...e.getBoundingClientRect().toJSON(), cut: e.scrollWidth > e.clientWidth }; };
     return { button: r(".scopebar-toggle"), chip: r(".scopebar-chip"), name: r(".scopebar-chip > span:last-child"), brief: r(".scopebar .filters-brief") };
   });
-  const phoneLine = `390x844 /cost with atlas-api: Filters ${Math.round(n.button.left)}-${Math.round(n.button.right)}px, project ${n.chip ? `${Math.round(n.chip.left)}-${Math.round(n.chip.right)}px${n.name.cut ? " (cut)" : ""}` : "missing"}, Brief ${n.brief ? `${Math.round(n.brief.left)}-${Math.round(n.brief.right)}px` : "missing"}`;
+  const phoneLine = `390x844 /cost with atlas-api: Filters ${Math.round(n.button.left)}-${Math.round(n.button.right)}px, project ${n.chip ? `${Math.round(n.chip.left)}-${Math.round(n.chip.right)}px${n.name.cut ? " (cut)" : ""}` : "missing"}, Overview ${n.brief ? `${Math.round(n.brief.left)}-${Math.round(n.brief.right)}px` : "missing"}`;
   const row = n.chip && n.brief && [n.chip, n.brief].every(e => Math.abs(e.top + e.height / 2 - (n.button.top + n.button.height / 2)) < 4);
   if (!n.chip || !n.brief || n.name.cut || n.brief.right > 390 - 16 || n.chip.right > n.brief.left || !row) fail(`${phoneLine}: PROJECT OR BRIEF NOT WHOLLY IN SIGHT ON ONE ROW`);
   else console.log(`${phoneLine}: ok`);

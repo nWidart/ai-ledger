@@ -27,7 +27,7 @@ export interface FiltersProps extends Partial<FilterSet> {
   /** The picker's projects. The URL's project is listed even when missing here (say an automated project while automated
    *  sessions are left out: naming it in the filter includes it). */
   projects: ProjectList;
-  /** End with the Brief link (BriefLink) when a project is picked; the narrow scope bar draws it beside its button instead. */
+  /** Include the overview link (BriefLink) when a project is picked; the narrow scope bar draws it beside its button instead. */
   brief?: boolean;
 }
 
@@ -62,8 +62,7 @@ export const useChangedFilters = (set: FilterSet): number => useSearchOf(raw => 
   return [set.project && !!project, set.range && range !== DEFAULT_RANGE, set.source && !!source, set.automated && auto].filter(Boolean).length;
 });
 
-/** Project picker with its color dot and clear button, range and source segments, the automated toggle, all writing the URL,
- *  then the Brief link to the project's page. */
+/** Project picker with clear and overview actions, range, source and the automated toggle. */
 export function Filters({ projects, automated = false, project = true, range = true, source = true, brief = true }: FiltersProps) {
   const h = useSearchOf(filterSearch), set = setSearch;
   const autoFile = useLastStatus()?.automated_file?.path;
@@ -80,6 +79,7 @@ export function Filters({ projects, automated = false, project = true, range = t
         <ProjectPicker project={h.project} options={opts} onPick={project => set({ project, session: null, sheet: null, inspect: null })} />
         {h.project && <button type="button" className="filters-clear" aria-label="Clear project filter" title="Show all projects" onClick={clear}>✕</button>}
       </span>}
+      {project && brief && <BriefLink />}
       {range && <RangeFilter />}
       {source && <div className="seg" id="fSource" role="group" aria-label="Source">
         {(["", ...SOURCES] as const).map(s => (
@@ -93,12 +93,11 @@ export function Filters({ projects, automated = false, project = true, range = t
         </label>
         <Toggletip term="automated sessions" docs="everywhere/filters#include-automated">{"Sessions that tools start in the background, such as claude-mem's observer-sessions." + (autoFile ? ` Add more projects in ${autoFile}.` : "")}</Toggletip>
       </span>}
-      {project && brief && <BriefLink />}
     </div>
   );
 }
 
-/** Brief: with a project picked, the link to its Project page with the same view; none on the Project page itself. */
+/** Project overview: with a project picked, the link to its Project page with the same view; none on the Project page itself. */
 export function BriefLink() {
   const { project, shared } = useSearchOf(filterSearch), path = usePathname();
   if (!project || path === "/project") return null;
@@ -109,10 +108,9 @@ export function BriefLink() {
     e.preventDefault();
     navigate("/project" + shared);
   };
-  // The visible text is "Brief"; the name starts with it and says whose page it opens.
   return (
-    <Link to="/project" search={parseSearch(shared) as never} className="filters-brief" aria-label={`Brief, ${project} project page`} onClick={go}>
-      Brief<span aria-hidden="true">→</span>
+    <Link to="/project" search={parseSearch(shared) as never} className="filters-brief" aria-label={`Project overview for ${project}`} onClick={go}>
+      <span><span className="full">Project </span>overview</span><span aria-hidden="true">→</span>
     </Link>
   );
 }

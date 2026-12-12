@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } fr
 import { Popover } from "@base-ui/react/popover";
 import { rootRouteId, useRouterState } from "@tanstack/react-router";
 import { plural } from "../format";
-import { judged, setSearch, sourceOf, usePathname, useSearchOf } from "../url";
+import { judged, setSearch, sourceOf, usePathname, useSearchOf, useView } from "../url";
 import { BriefLink, Filters, useChangedFilters, type FilterSet, type ProjectList } from "./Filters";
 import { ProjectDot } from "./ProjectDot";
 import "./ScopeBar.css";
@@ -93,7 +93,7 @@ export function ScopeBar() {
  *  close it and give focus back to the button. Going to another page (a link, Back, the palette, a cleared project on the
  *  Project page) closes it without, so the page switch can move focus to the new page's heading. */
 function FiltersButton({ set, projects }: { set: FilterSet; projects: ProjectList }) {
-  const n = useChangedFilters(set), project = useSearchOf(raw => (set.project && raw.project) || "");
+  const n = useChangedFilters(set), [view] = useView(), project = set.project && view.project;
   const path = usePathname(), [open, setOpen] = useState(false), [at, setAt] = useState(path), left = useRef(false);
   if (at !== path) { setAt(path); if (open) { left.current = true; setOpen(false); } }
   return <>
@@ -108,7 +108,7 @@ function FiltersButton({ set, projects }: { set: FilterSet; projects: ProjectLis
         </Popover.Positioner>
       </Popover.Portal>
     </Popover.Root>
-    {/* The picked project stays in sight with its Brief link: the row has the room, so the bar grows no taller. */}
+    {set.range && <span className="scopebar-range">{view.range ? `${view.range}d` : "All time"}</span>}
     {project && <span className="scopebar-chip" title={project}><ProjectDot project={project} /><span>{project}</span></span>}
     {project && <BriefLink />}
   </>;

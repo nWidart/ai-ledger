@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { viewOf } from "../../api";
+import { viewOf, type UsagePayload } from "../../api";
+import { dayLabel, num, plural } from "../../format";
 import { setOrder } from "../../colors";
 import { useScopeProjects } from "../../components/ScopeBar";
 import { ProjectName } from "../../components/ProjectDot";
@@ -17,6 +18,25 @@ function useKept<T>(s: ApiState<T>, project: string): ApiState<T> {
   const [kept, setKept] = useState<{ project: string; data: T }>();
   if (s.data !== undefined && (s.data !== kept?.data || project !== kept.project)) setKept({ project, data: s.data });
   return s.data === undefined && kept && kept.project === project ? { ...s, data: kept.data } : s;
+}
+
+/** Show both sides of the comparison. More commits alone need not mean better work. */
+function ProjectChange({ data }: { data: UsagePayload }) {
+  const { previous, totals, range, start, end } = data;
+  if (!previous || !start || !totals.requests) return null;
+  const delta = totals.commits - previous.commits;
+  const change = delta ? plural(Math.abs(delta), delta > 0 ? "more commit" : "fewer commit") : "Same number of commits";
+  return (
+    <details className="project-change">
+      <summary>{change} {delta ? "than" : "as"} the previous {range} days</summary>
+      <table aria-label="Project activity by period">
+        <thead><tr><th scope="col">Activity</th><th scope="col">{dayLabel(previous.start)} – {dayLabel(previous.end)}</th>
+          <th scope="col">{dayLabel(start)} – {dayLabel(end)}</th></tr></thead>
+        <tbody>{(["commits", "prompts", "sessions"] as const).map(key =>
+          <tr key={key}><th scope="row">{key}</th><td>{num(previous[key])}</td><td>{num(totals[key])}</td></tr>)}</tbody>
+      </table>
+    </details>
+  );
 }
 
 /** Project (/project?project=<name>): one project across the dashboards. Every block reads the payload of its own page with the
@@ -54,6 +74,8 @@ export function ProjectPage() {
     <main id="content" className="wrap pg-project">
       <header className="top sect" id="overview">
         <h1 className="lede" id="lede" tabIndex={-1}><ProjectName project={project} /></h1>
+        {d && !usage.error && d.project === project && d.range === h.range && d.source === h.source && d.automated === h.auto &&
+          <ProjectChange data={d} />}
       </header>
       {idle && <p className="empty none" role="status">No use of {project} in this view. Pick a longer range, another source or include automated sessions.</p>}
       <div className="cols">

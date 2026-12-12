@@ -22,7 +22,7 @@ export const ROUTES = {
   "/errors": { title: "Errors · AI Ledger", Page: lazyRouteComponent(() => import("./pages/errors/ErrorsPage"), "ErrorsPage") },
   "/limits": { title: "Limits · AI Ledger", Page: lazyRouteComponent(() => import("./pages/limits/LimitsPage"), "LimitsPage") },
   "/live": { title: "Live · AI Ledger", Page: lazyRouteComponent(() => import("./pages/live/LivePage"), "LivePage") },
-  // Not a tab: reached from the project sheet, the scope bar's Brief link and the palette.
+  // Not a tab: reached from the project sheet, the scope bar's overview link and the palette.
   "/project": { title: "Project · AI Ledger", Page: lazyRouteComponent(() => import("./pages/project/ProjectPage"), "ProjectPage") },
 } as const;
 export type PagePath = keyof typeof ROUTES;

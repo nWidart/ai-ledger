@@ -33,9 +33,8 @@ function Lede({ d }: { d: ContextPayload }) {
   const where = d.project ? <> in <span className="proj"><ProjectDot project={d.project} />{d.project}</span></> : null;
   if (s.median == null) return <h1 className="lede" id="lede" tabIndex={-1} aria-live="polite">No {agentName(d.source)} session{where} with a measured start {d.range ? `in the last ${d.range} days` : "yet"}.</h1>;
   return <>
-    <h1 className="lede" id="lede" tabIndex={-1} aria-live="polite">A typical session{where} starts with <span className="amt">{num(s.median)} tokens</span> of context
-      {s.window_share != null && <>, <span className="unit">{share(s.window_share)} of its window</span></>}.</h1>
-    <p className="sub">Every figure comes from the transcripts.<HowMeasured what="context" docs="concepts/windows#the-context-window">The prompt tokens of each session's first turn, over {plural(s.sessions, "session")} with a measured
+    <h1 className="lede" id="lede" tabIndex={-1} aria-live="polite"><span className="amt">{num(s.median)} tokens</span> at the start</h1>
+    <p className="sub">Median across {plural(s.sessions, "session")}{where}{s.window_share != null && <> · {share(s.window_share)} of the window</>}.<HowMeasured what="context" docs="concepts/windows#the-context-window">The prompt tokens of each session's first turn, over {plural(s.sessions, "session")} with a measured
       start. Nothing is read from <code>CLAUDE.md</code>, <code>AGENTS.md</code> or any configuration file. Token figures taken from tool result sizes are estimates.</HowMeasured></p>
   </>;
 }
@@ -51,7 +50,7 @@ function RebuildNotice({ d }: { d: ContextPayload }) {
     Stop the app and run <code>ai-ledger rebuild</code> to fill the missing figures; the figures below cover the rows that have them.</div>;
 }
 
-const TAB_DEFS: TabDef<ContextTab>[] = [{ id: "overhead", label: "Overhead and pressure" }, { id: "growth", label: "Growth and bloat" }, { id: "cache", label: "Cache health" }];
+const TAB_DEFS: TabDef<ContextTab>[] = [{ id: "overhead", label: "Overhead and pressure", short: "Start" }, { id: "growth", label: "Growth and bloat", short: "Growth" }, { id: "cache", label: "Cache health", short: "Cache" }];
 /** The tab of each section and drawer, for a link to one. */
 const TAB_OF: Record<string, ContextTab> = {
   starting: "overhead", grids: "overhead", pressure: "overhead", growth: "growth", fills: "growth", "d-largest": "growth", cost: "cache", "d-breaks": "cache",

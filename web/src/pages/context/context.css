@@ -1,20 +1,20 @@
 /* Context (/context): every rule sits under .pg-context, since every page's CSS is loaded at once. Tables come from sheets.css, cards from InsightCard.css. */
 
 /* Briefing: the median start as the page heading */
-.pg-context .top { margin-bottom: 20px; }
-.pg-context .lede { margin: 0; max-width: 26ch; font-size: clamp(1.625rem, 4.2vw, 2.625rem); line-height: 1.12;
+.pg-context .top { margin-bottom: var(--space-7); }
+.pg-context .lede { margin: 0; overflow-wrap: anywhere; font-size: clamp(1.5rem, 2.6vw, 2.25rem); line-height: 1.12;
   font-weight: 400; letter-spacing: -.025em; text-wrap: balance; color: var(--text-secondary); }
 .pg-context .lede:focus { outline: none; }
 .pg-context .lede .amt { font-weight: 600; letter-spacing: -.04em; color: var(--text-primary); white-space: nowrap; }
-.pg-context .lede .proj { color: var(--text-primary); font-weight: 500; white-space: nowrap; }
-.pg-context .lede .pdot { width: .32em; height: .32em; vertical-align: .2em; margin: 0 .18em 0 .05em; }
+.pg-context :is(.sub, .lede) .proj { color: var(--text-primary); font-weight: 500; }
+.pg-context :is(.sub, .lede) .pdot { width: .32em; height: .32em; vertical-align: .2em; margin: 0 .18em 0 .05em; }
 .pg-context .lede .unit { white-space: nowrap; }
 .pg-context .lede .delta { display: block; color: var(--text-primary); font-weight: 500; font-size: .62em; letter-spacing: -.015em; margin-top: 4px; }
-.pg-context .sub { color: var(--text-muted); font-size: .8125rem; margin: 8px 0 0; max-width: 90ch; }
+.pg-context .sub { color: var(--text-muted); font-size: .8125rem; margin: 8px 0 0; max-width: 90ch; overflow-wrap: anywhere; }
 .pg-context h2 { font-size: 1rem; font-weight: 600; margin: 0; letter-spacing: -.005em; }
 .pg-context h3 { font-size: .8125rem; font-weight: 600; margin: 20px 0 2px; color: var(--text-secondary); }
 .pg-context .pending { margin: -12px 0 12px; min-height: 1.5em; color: var(--text-secondary); font-size: .8125rem; }
-.pg-context .pending:empty { visibility: hidden; }
+.pg-context .pending:empty { display: none; }
 .pg-context.loading > :not(.top) { opacity: .55; }
 @media (prefers-reduced-motion: no-preference) { .pg-context > :not(.top) { transition: opacity .2s; } }
 .pg-context .banner code { overflow-wrap: anywhere; }
@@ -24,15 +24,24 @@
 
 /* Tips: one strip of short items beside the heading; the open item's evidence and advice under it, full width */
 .pg-context .tips { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 0 0 12px; }
+.pg-context .tip-priority { display: flex; flex: 1 0 100%; gap: var(--space-6); align-items: center; justify-content: space-between;
+  padding: var(--space-6) var(--space-7); border-radius: var(--radius-lg); background: var(--surface-1); border: 1px solid var(--border); }
+.pg-context .tip-priority .advice { font-size: var(--fs-sm); color: var(--text-secondary); max-width: 90ch; margin-top: var(--space-1); }
+.pg-context .tip-priority button { flex: none; font-weight: 500; }
+.pg-context .tab-topic { margin-top: var(--space-6); color: var(--text-secondary); font-size: var(--fs-sm); font-weight: 600; }
+@media (max-width: 32.5em) {
+  .pg-context .tip-priority { flex-direction: column; align-items: start; gap: var(--space-2); }
+  .pg-context .tip-priority button, .pg-context .tip-strip button { min-height: 2rem; }
+}
 .pg-context .tips h2 { font-size: .8125rem; color: var(--text-secondary); }
 .pg-context .tips .empty { padding: 0; margin: 0; color: var(--text-muted); font-size: .8125rem; }
 .pg-context .tip-strip { display: flex; flex-wrap: wrap; gap: 6px; list-style: none; margin: 0; padding: 0; min-width: 0; }
 .pg-context .tip-item.warn { --sev: var(--warning-text); }
 .pg-context .tip-item.critical { --sev: var(--critical-text); }
 .pg-context .tip-btn { font: inherit; font-size: .78125rem; color: var(--text-primary); background: var(--surface-1); cursor: pointer; max-width: 22rem;
-  border: 1px solid var(--control-border); border-left: 3px solid var(--sev); border-radius: 6px; padding: 3px 8px; display: inline-flex; gap: 6px; align-items: baseline; text-align: left; }
+  border: 1px solid var(--border); border-radius: 6px; padding: 3px 8px; display: inline-flex; gap: 6px; align-items: baseline; text-align: left; }
 .pg-context .tip-btn .mk { color: var(--sev); font-size: .6875rem; }
-.pg-context .tip-btn[aria-expanded="true"] { background: var(--surface-2); border-color: var(--text-primary); border-left-color: var(--sev); }
+.pg-context .tip-btn[aria-expanded="true"] { background: var(--surface-2); border-color: var(--text-primary); }
 .pg-context .tip-btn:focus-visible { outline: 2px solid var(--text-primary); outline-offset: 2px; }
 .pg-context .tip-more { font-size: .78125rem; }
 .pg-context .tip-detail { flex: 1 0 100%; border: 1px solid var(--border); border-left: 3px solid var(--sev); border-radius: 6px; padding: 10px 12px; background: var(--surface-1); }
