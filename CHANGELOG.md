@@ -5,6 +5,10 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- Prices for OpenAI `gpt-6.3-astra`, so Codex sessions on that model show an estimated cost.
+
 ## [0.10.0] - 2026-11-29
 
 ### Added
