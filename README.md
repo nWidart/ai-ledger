@@ -38,6 +38,8 @@ On [Cost](https://nwidart.github.io/ai-ledger/pages/cost/#explain-this-change), 
 
 For an optional [return briefing](https://nwidart.github.io/ai-ledger/concepts/how-it-works/#since-your-last-visit), open the status beside **Refresh** and select **Since your last visit**. The first visit saves a baseline in this browser. On return, you’ll see links for more sessions waiting for you, repeated failures, new limit warnings or a substantial change in estimated 24-hour cost. If nothing qualifies, the briefing stays hidden.
 
+On **Errors**, start with the suggested fix that cost the most retry time. **View incidents** opens the affected failures. After marking a fix, use **Did the fix help?** to compare equal periods before and after it. Check call volume, error rate, repeated incidents and time lost. The comparison flags small samples and cannot establish cause. **Break down by type** adds the type layers to the chart.
+
 ## Documentation
 
 Activity and Context flag a session when its peak reaches 80% of its [context window](https://nwidart.github.io/ai-ledger/concepts/windows/). Both use the recorded window first, then the peak model's default. Activity counts test and build runs with a known pass or failure, even when the end time is missing.

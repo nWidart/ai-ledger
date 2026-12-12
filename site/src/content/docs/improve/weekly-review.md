@@ -89,7 +89,7 @@ Then read **Where to start**, beside the type table. The stop is off when:
 
 For any of these, open [Kill repeated tool failures](/ai-ledger/improve/tool-failures/).
 
-If you marked a fix in an earlier week, read **Applied fixes** at the foot of **Where to start**. It lists every fix you marked, with the error rate before and since, and a verdict, so you need not open each type. **Rate lower** means the fix worked. **Rate higher** or **Rate unchanged** means it did not: write the type down. For the detail, open the type and read **Before and after the fix**.
+Review **Applied fixes** under **Where to start**. Select **Compare** beside a marker to see rates, counts, repeated incidents and time lost over equal periods. **Insufficient data** flags small samples. Follow **View incidents** on either side to see what changed. A lower rate alone cannot tell you whether the fix caused the change.
 
 ### 5. Limits (2 minutes)
 

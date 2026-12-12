@@ -16,7 +16,7 @@ import { Ctx, Keyed, RowContext, tableFocus, type ErrorsCtx, type RowCtx } from 
 import { Detail } from "./Detail";
 import { useLendMute, type MuteFor } from "../../components/menu/mute";
 import { useMarks } from "./marks";
-import { bucketLabel, countBy, filtered, inBucket, makeModel, messageOf, msgOpenKey, NOISE, settle, TYPE_SORT, viewTypes, withMuted, type TypeKey, type View } from "./model";
+import { bucketLabel, countBy, filtered, inBucket, makeModel, messageOf, msgOpenKey, NOISE, settle, TYPE_SORT, viewTypes, whereToStart, withMuted, type TypeKey, type View } from "./model";
 import { RateChart } from "./RateChart";
 import { Summary } from "./Summary";
 import { TypeTable } from "./TypeTable";
@@ -72,6 +72,8 @@ export function ErrorsPage() {
 
   const f = useMemo(() => m && filtered(m, view), [m, view.project, view.source, view.range, view.sub, view.noise]); // the type and the link don't filter; m changes with the muted types
   const vt = useMemo(() => m && f && viewTypes(m, view, f), [m, f, view]);
+
+  const advice = useMemo(() => m && f && whereToStart(m, view, f, fixes), [m, f, fixes, view]);
 
   // push: add a history entry (Back retraces it). A new type starts its search over.
   const update = useCallback((patch: Partial<View>, push = false) => {
@@ -231,10 +233,10 @@ export function ErrorsPage() {
   // The context changes only with what it holds: the page re-renders for its own state (the status regions, a toggle's focus) without
   // re-rendering the components that read it.
   const pinnedId = pin.current.focus;
-  const ctx = useMemo<ErrorsCtx | null>(() => m && f && vt ? {
-    m, v: view, f, vt, fixes, markErrors, dismissError, saving, muting, mode, q, pinned: pinnedId ? m.byId[pinnedId] : undefined, inSheet: toSheet, chartInView,
+  const ctx = useMemo<ErrorsCtx | null>(() => m && f && vt && advice ? {
+    m, v: view, f, vt, advice, fixes, markErrors, dismissError, saving, muting, mode, q, pinned: pinnedId ? m.byId[pinnedId] : undefined, inSheet: toSheet, chartInView,
     update, pick, select, setFix, setMuted, setMode, setQ, typeSort, setTypeSort, typeQ, setTypeQ, after, say, ...sets,
-  } : null, [m, view, f, vt, fixes, markErrors, dismissError, saving, muting, mode, q, pinnedId, toSheet, chartInView, update, pick, select, setFix, setMuted, setMode, typeSort, typeQ, after, say, sets]);
+  } : null, [m, view, f, vt, advice, fixes, markErrors, dismissError, saving, muting, mode, q, pinnedId, toSheet, chartInView, update, pick, select, setFix, setMuted, setMode, typeSort, typeQ, after, say, sets]);
   // The context menu's mute item: the type detail's own toggle, so it goes through the same queue with the same "Saving…" (in the
   // detail when the type is open, else in the type table's note). None for a fixed noise type or one the page does not know.
   const lendMute = useCallback<MuteFor>(cat => {

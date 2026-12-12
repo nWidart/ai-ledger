@@ -2,9 +2,9 @@ import { memo, type ReactNode } from "react";
 import { agentName } from "../../components/Filters";
 import { HowMeasured } from "../../components/HowMeasured";
 import { ProjectDot } from "../../components/ProjectDot";
-import { num as fmt } from "../../format";
+import { dur, num as fmt, plural } from "../../format";
 import { useErrors } from "./context";
-import { label, summary } from "./model";
+import { label, NOISE, summary } from "./model";
 
 const Vital = ({ v, l, note, cls = "" }: { v: ReactNode; l: string; note: string; cls?: string }) => (
   <div className="vital"><div className={"v " + cls}>{v}</div><div className="l">{l}</div><div className="d">{note}</div></div>
@@ -16,7 +16,18 @@ const UNCAT_HOW = "The share of errors in the catch-all types, Other, Other non-
 /** The briefing (the period's answer as one sentence), the date span, the uncategorized share and the vitals. Every width shows all of
  *  them, as on the other pages: a narrow screen puts the vitals two to a row. */
 export const Summary = memo(function Summary() {
-  const { m, v, f, fixes } = useErrors(), s = summary(m, v, f, fixes);
+  const { m, v, f, fixes, advice, update, after, setMode, setQ } = useErrors(), s = summary(m, v, f, fixes);
+  const lead = advice.open[0];
+  const showIncidents = (cat: string) => {
+    setQ("");
+    setMode("inc");
+    update({ cat, focus: null, at: null, tool: null }, true);
+    after(() => {
+      const title = document.getElementById("exHead");
+      title?.scrollIntoView({ block: "center" });
+      title?.focus({ preventScroll: true });
+    });
+  };
   const { totalCalls, n, r, r0, r1, d, cmp, why, top, vt, inc, uncat } = s, idle = !totalCalls;
   // The split names each agent only when the view shows several; a source filter already names one.
   const split = !v.source && uncat.bySource.length > 1 ? ` (${uncat.bySource.map(([src, , sh]) => `${agentName(src)} ${pct(sh)}`).join(", ")})` : "";
@@ -32,6 +43,12 @@ export const Summary = memo(function Summary() {
         : <><b>{fmt(n)}</b> failed tool call{n === 1 ? "" : "s"}{where} (<b>{fmt(r, 1)}%</b>).</>}
     </h1>
     <p className="sub" id="gen">{gen}</p>
+    {lead && <div className="lead-fix">
+      <span>Where to start</span>
+      <b>{m.cats[lead.c]!.label}{NOISE.has(lead.c) && " · noise"}</b>
+      <span>{plural(lead.n, "error")}{lead.lost ? ` · ${dur(lead.lost / 1000)} lost in retries` : ""}</span>
+      <button type="button" className="linkbtn" onClick={() => showIncidents(lead.c)}>View incidents <span aria-hidden="true">→</span></button>
+    </div>}
     {n ? <p className="sub" id="uncat"><span className="uncat-v">{`Uncategorized: ${pct(uncat.share)} of errors${split}`}</span>
       <HowMeasured what="uncategorized">{UNCAT_HOW}</HowMeasured></p> : null}
     <section className="vitals" id="kpis" aria-label="Summary">

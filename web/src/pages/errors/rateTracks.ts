@@ -42,7 +42,7 @@ export interface RateModel {
   rate: { max: number; step: number; digits: number };
   /** The bars' scale: the highest count plus 5%, in three nice steps of at least 1. */
   count: { max: number; step: number };
-  /** The stack's kinds, bottom first: the view's layers, then Other when a point has it. With a type selected every kind
+  /** In breakdown mode, the view's layers then Other when a point has it. With a type selected every kind
    *  but its layer (Other for a type with no layer of its own) has `o: .2`. */
   kinds: { k: string; c: string; o?: number }[];
   /** Per point, the failed calls of each kind, in `kinds` order. */
@@ -75,7 +75,7 @@ export interface RateModel {
 }
 
 /** The chart's figures for a view, its filtered data, its types and the applied fixes. */
-export function rateModel(m: Model, v: View, f: Filtered, vt: ViewTypes, fixes: Fixes): RateModel {
+export function rateModel(m: Model, v: View, f: Filtered, vt: ViewTypes, fixes: Fixes, breakdown: boolean): RateModel {
   const { keys, pts } = chartData(m, v, f, vt), cat = v.cat, week = v.gran === "week";
   const rates = pts.map(p => (cat ? (p.c ? (p.byAll[cat] || 0) / p.c * 100 : null) : p.r));
   const low = lowVolume(pts.map(p => p.c));
@@ -87,8 +87,17 @@ export function rateModel(m: Model, v: View, f: Filtered, vt: ViewTypes, fixes: 
   // Counts are whole: whole steps.
   const e0 = Math.max(1, ...pts.map(p => p.e)) * 1.05, eStep = Math.max(1, niceStep(e0 / 3));
   const other = pts.some(p => p.other), layer = cat && (vt.layers.includes(cat) ? cat : OTHER);
-  const kinds = [...vt.layers.map(c => ({ k: c, c: typeColor(c, vt) })), ...(other ? [{ k: OTHER, c: "var(--type-other)" }] : [])]
-    .map(k => (layer && k.k !== layer ? { ...k, o: .2 } : k));
+  // Totals use a single neutral bar. Keep an open type visible against the remaining failures.
+  const neutral = { k: OTHER, c: "var(--type-other)" };
+  const kinds = !breakdown ? (cat ? [{ k: cat, c: typeColor(cat, vt) }, neutral] : [neutral])
+    : [...vt.layers.map(c => ({ k: c, c: typeColor(c, vt) })), ...(other ? [neutral] : [])]
+      .map(k => (layer && k.k !== layer ? { ...k, o: .2 } : k));
+  const values = pts.map(p => {
+    if (breakdown) return kinds.map(k => k.k === OTHER ? p.other : p.by[k.k] || 0);
+    if (!cat) return [p.e];
+    const selected = p.byAll[cat] || 0;
+    return [selected, p.e - selected];
+  });
   const runs: RateModel["idle"] = [];
   pts.forEach((p, i) => {
     if (!idle(p)) return;
@@ -113,11 +122,11 @@ export function rateModel(m: Model, v: View, f: Filtered, vt: ViewTypes, fixes: 
   return {
     week, pts, rates, drawn: rates.map(r => (r == null ? null : Math.min(r, rate.max))), low, rate,
     count: { max: Math.ceil(e0 / eStep) * eStep, step: eStep },
-    kinds, values: pts.map(p => kinds.map(k => (k.k === OTHER ? p.other : p.by[k.k] || 0))), totals: pts.map(p => p.e),
+    kinds, values, totals: pts.map(p => p.e),
     idle: runs, fixes: marks, line, bridge: cat ? line : "var(--text-muted)",
     titles: {
       rate: cat ? `${shortLabel(m.cats[cat]!.label)} rate, % of tool calls` : "Error rate, % of tool calls",
-      bars: `Failed calls per ${v.gran}, by type`,
+      bars: `Failed calls per ${v.gran}${breakdown ? ", by type" : ""}`,
     },
     selected: at < 0 ? null : at, zoom: !bare && pts.length >= ZOOM_FROM,
     span: pts.map(p => (p.to ? Math.round((+toDate(p.to) - +toDate(p.k)) / DAY / per) + 1 : 1)),

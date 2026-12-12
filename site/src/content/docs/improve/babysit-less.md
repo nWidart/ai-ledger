@@ -132,7 +132,7 @@ After 7 days of work, read:
 | Figure | Where | Expected |
 | --- | --- | --- |
 | **Prompts interrupted** | Activity, the line below the **Work health** tiles, at **7d** | It reads "down from": the app compares the 7 days since your change with the 7 days before. |
-| **User rejected the action** | Errors, the type's detail, **Before and after the fix** | **Rate lower**. Before enough calls, it reads **Not enough calls yet**: wait. |
+| **User rejected the action** | Errors, the type's detail, **Did the fix help?** | **Rate lower**. For **Insufficient data**, check the sample sizes. |
 | **Change** of **Permission / safety check denied** | Errors, **Error types**, at **7d** | A fall. |
 | "N tool calls per prompt" | Activity, the line below the **Work health** tiles, at **7d** | Higher than your note: the agent does more per prompt. Read it with **Errors per 100 calls**: if errors rose too, the agent works more but not better. |
 | "N waiting for you" | Live, the rail's footer | Shows less often while you work. |
