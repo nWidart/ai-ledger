@@ -3,7 +3,7 @@ title: How cost is estimated
 description: API list prices applied to tokens and cache use, compared with a subscription plan, and what the estimate leaves out.
 ---
 
-Every cost in AI Ledger is an estimate: the tokens the transcripts record, priced at the model's API list price. It answers "what would this usage cost on the API?", not "what did I pay?". The one exception is Grok, whose cost is what Grok reported; see [Reported cost](#reported-cost). This page explains how the estimate is made, how it compares with a subscription plan, and what it leaves out.
+AI Ledger uses a [reported cost](#reported-cost) when available. Otherwise, it estimates what the recorded tokens would cost at the model’s configured API rates. This page explains how the estimate is made, how it compares with a subscription plan, and what it leaves out.
 
 ## Tokens times list prices
 
@@ -26,11 +26,11 @@ Codex reports one cache-write count, not two lifetimes. Its cache writes are pri
 
 ### Reported cost
 
-Grok reports what each turn cost. A Grok request costs that amount, not the price-table estimate. The estimate cannot stand in: xAI's long-context pricing applies per model call, so an estimate from a turn's totals would drift from the bill.
+When Grok reports a turn’s cost, that amount takes precedence over any model rates you configured. Without a reported cost, AI Ledger uses those rates if available. The estimate can differ from the bill because xAI applies long-context pricing per model call.
 
-Grok reports its tokens and cost once per turn, when the turn ends. The app makes one request per model call of the turn, and splits the turn's tokens and cost over the calls by each call's context size. The cost of a turn, a session, a day, a project or a model is exact; the cost of one call inside a turn is an estimate. A running turn shows no cost until it ends, and a turn that never ends (a crash, or a headless run killed by a signal) reports none.
+Grok reports its tokens and cost once per turn, when the turn ends. The app makes one request per model call of the turn, and splits the turn's tokens and cost over the calls by each call's context size. The shares add up to the reported turn cost. Each call’s share is an estimate. A running turn shows no cost until it ends, and a turn that never ends (a crash, or a headless run killed by a signal) reports none.
 
-`prices.json` holds only the context window of Grok's model, with no rates, so a Grok model is never listed as unpriced. The cost-by-token-kind breakdown covers only the requests priced from the price table, so it leaves Grok out.
+The bundled `prices.json` includes the context window for Grok without rates. If neither a reported amount nor configured rates are available, the request is unpriced and excluded from the total. The cost-by-token-kind breakdown includes only requests priced from the price table.
 
 ### Where the prices come from
 

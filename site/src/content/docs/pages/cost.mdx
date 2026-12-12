@@ -4,7 +4,7 @@ description: Estimated spend at API list prices, per project, model and session,
 spec: [cost-dashboard]
 ---
 
-Use Cost to compare estimated spend across periods, identify the projects behind a change and inspect individual sessions. AI Ledger applies API list prices to tokens and uses the costs Grok reports. See [Cost estimates](/ai-ledger/concepts/cost-estimates/) for what the estimate includes and [Supported agents](/ai-ledger/concepts/supported-agents/) for how the agents differ.
+Use Cost to compare estimated spend across periods, identify the projects behind a change and inspect individual sessions. AI Ledger uses a reported cost when available. Otherwise, it estimates the request’s cost from token counts and the model’s configured rates. See [Cost estimates](/ai-ledger/concepts/cost-estimates/) for what the estimate includes and [Supported agents](/ai-ledger/concepts/supported-agents/) for how the agents differ.
 
 The estimate follows your project, time range, source and automation settings in the [scope bar](/ai-ledger/everywhere/filters/#scope-bar). The plan gauge always uses the current calendar month.
 
@@ -56,7 +56,7 @@ The heading names the estimated cost, the selected agents and the time range. If
 
 - each window's dates and how many of its days had prompts, and the previous window's cost;
 - the sessions (and projects), the tokens and the requests;
-- "Cost is estimated at API list prices" (and "leaves out unpriced models" when some are unpriced);
+- which costs come from the agent, when model rates apply and whether any requests are unpriced;
 - how the gauge's pace and plan multiple are computed, when the gauge shows.
 
 ### Explain this change
