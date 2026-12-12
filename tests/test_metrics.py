@@ -1790,6 +1790,24 @@ class ToolDetailTest(unittest.TestCase):
         self.assertEqual(self.detail("tool", "exec_command")["shell"]["test_runs"], 1)
         self.assertIsNone(self.detail("tool", "Read")["shell"])
 
+    def test_shell_outcomes_are_independent_of_end_times(self):
+        c = self.con.cursor()
+        store.insert(c, "tool_calls", ["tool_use_id", "session_id", "tool", "start_ts", "end_ts", "is_error", "is_test", "test_passed"], [
+            ("pass", "f2", "Bash", "2026-11-05 09:01:00", None, False, True, True),
+            ("fail", "f2", "Bash", "2026-11-05 09:02:00", None, True, True, False),
+            ("pending", "f2", "Bash", "2026-11-05 09:03:00", None, None, True, None),
+            ("unknown", "f2", "exec_command", "2026-11-05 09:04:00", "2026-11-05 09:04:01", None, True, None)])
+        try:
+            usage = metrics.usage(c, "foo", 1, prices=PRICES, today=TODAY)
+            self.assertEqual([usage["totals"][k] for k in ("test_runs", "tests_passed", "tests_failed")], [2, 1, 1])
+            self.assertEqual([r["id"] for r in usage["failed_tests"]], ["fail"])
+            bash = self.detail("tool", "Bash", "foo", 1)
+            self.assertEqual((bash["totals"]["calls"], bash["totals"]["errors"], bash["totals"]["p50_ms"]), (3, 1, None))
+            self.assertEqual((bash["shell"]["test_runs"], bash["shell"]["pass_rate"]), (2, 0.5))
+            self.assertIsNone(self.detail("tool", "exec_command", "foo", 1)["shell"]["pass_rate"])
+        finally:
+            c.execute("DELETE FROM tool_calls WHERE tool_use_id IN ('pass', 'fail', 'pending', 'unknown')")
+
     def test_recent_calls(self):
         recent = self.detail("tool", "Bash")["recent"]
         self.assertEqual(len(recent), metrics.RECENT_CALLS)

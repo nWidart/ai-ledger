@@ -689,17 +689,19 @@ class TipsTest(unittest.TestCase):
 
     def test_near_limit(self):
         b = Builder(self)
-        b.session("a", "foo", peak=170_000)  # 85% of 200,000
+        b.session("a", "foo", peak=170_000, window=0)  # unusable stated window: 85% of the model's 200,000
         b.turn("a", 0, 10_000)
         b.session("b", "foo", peak=150_000)  # 75%
         b.turn("b", 0, 10_000)
-        b.session("c", "foo", peak=900_000, peak_model="m-nowin")  # no window: never near it
+        b.session("c", "foo", peak=900_000, peak_model="m-nowin", window=-1)  # neither window is usable
         b.turn("c", 0, 10_000, model="m-nowin")
         t = self.tip(b.payload(), "near_limit")
         self.assertEqual((t["severity"], t["matched"], [s["session_id"] for s in t["sessions"]]), ("critical", 1, ["a"]))
         ev = {e["label"]: e["value"] for e in t["evidence"]}
         self.assertEqual((ev["Sessions"], ev["Highest share of the window"], ev["Windows"]), ("1", "85%", "200,000 tokens"))
         self.assertIn("new session", t["advice"])
+        unknown = metrics.session(b.c, "c", prices=PRICES)["info"]
+        self.assertIsNone(unknown["context_limit"])
 
     def test_near_limit_counts_a_stated_window(self):
         b = Builder(self)
@@ -707,8 +709,22 @@ class TipsTest(unittest.TestCase):
         b.turn("x", 0, 10_000, model="m-long")
         b.session("g", "grk", source="grok", peak=230_400, peak_model="m-long", window=256_000)  # 90% of the window its notice stated
         b.turn("g", 0, 10_000, model="m-long")
+        b.session("edge", "cdx", source="codex", peak=80_000, peak_model="unpriced", window=100_000)
+        b.turn("edge", 0, 10_000, model="unpriced")
+        b.session("below", "cdx", source="codex", peak=79_999, peak_model="unpriced", window=100_000)
+        b.turn("below", 0, 10_000, model="unpriced")
+        b.session("unmeasured", "cdx", source="codex", peak=0, peak_model=None, window=100_000)
+        b.turn("unmeasured", 0, 10_000, subagent=True)
         t = self.tip(b.payload(), "near_limit")
-        self.assertEqual((t["matched"], {e["label"]: e["value"] for e in t["evidence"]}["Highest share of the window"]), (2, "90%"))
+        self.assertEqual((t["matched"], {e["label"]: e["value"] for e in t["evidence"]}["Highest share of the window"]), (3, "90%"))
+        view = dict(prices=PRICES, today=TODAY, range_days=7, source="codex")
+        usage = metrics.usage(b.c, session="x", **view)
+        self.assertEqual(usage["totals"]["near_limit"], self.tip(b.payload(range_days=7, source="codex"), "near_limit")["matched"])
+        self.assertEqual(usage["session"]["info"]["context_limit"], 258_400)
+        self.assertIsNone(next(s for s in usage["sessions"] if s["session_id"] == "unmeasured")["context_share"])
+        hits = metrics.session_list(b.c, near=True, q="cdx", **view)
+        self.assertEqual(hits["total"], 2)
+        self.assertEqual([(s["session_id"], s["context_share"]) for s in hits["sessions"]], [("x", 0.9), ("edge", 0.8)])
 
     def test_advice_for_grok_sessions_names_no_agent_s_file_or_command(self):
         b = Builder(self)

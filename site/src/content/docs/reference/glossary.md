@@ -62,9 +62,9 @@ See [Activity](/ai-ledger/pages/activity/).
 | N error loops | Error loops in the view. Marks the card **● Act**. | **Needs attention** | [Kill repeated tool failures](/ai-ledger/improve/tool-failures/) |
 | N sessions reached 80%+ of the context window | Sessions whose peak context was near the limit. | **Needs attention** | [Keep context lean](/ai-ledger/improve/lean-context/) |
 | N tools fail over 10% of calls | Tools that failed more than 10% of at least 20 calls. | **Needs attention** | [Kill repeated tool failures](/ai-ledger/improve/tool-failures/) |
-| N failed test runs of M | Failed test runs out of all test runs. | **Needs attention** | [Kill repeated tool failures](/ai-ledger/improve/tool-failures/) |
+| N failed test runs of M | Failures out of test and build runs with a known result. | **Needs attention** | [Kill repeated tool failures](/ai-ledger/improve/tool-failures/) |
 | Errors per 100 calls | Failed tool calls per 100 tool calls. Marked worse when it goes up. | **Work health**; **Project metrics** | [Kill repeated tool failures](/ai-ledger/improve/tool-failures/) |
-| Test runs passed | The share of test runs that passed. Marked worse when it goes down. | **Work health** | [Kill repeated tool failures](/ai-ledger/improve/tool-failures/) |
+| Test runs passed | Passes divided by passes plus failures. Marked worse when it goes down. | **Work health** | [Kill repeated tool failures](/ai-ledger/improve/tool-failures/) |
 | Prompts interrupted | The share and count of prompts that were interrupted. In Claude Code, a tool call you reject counts as an interruption. Marked worse when it goes up. | The line under the heading | [Babysit agents less](/ai-ledger/improve/babysit-less/) |
 | Subagents | The share of tokens that came from subagents. | **Work health**; **Project metrics** | – |
 | Median session | The median active time of a session. The tile's note also gives the active time in all and, when recorded, the thinking time. | The **Sessions** tile | – |

@@ -28,6 +28,8 @@ Your data stays on your machine. The store keeps every transcript line, **includ
 
 ## Documentation
 
+Activity and Context flag a session when its peak reaches 80% of its [context window](https://nwidart.github.io/ai-ledger/concepts/windows/). Both use the recorded window first, then the peak model's default. Activity counts test and build runs with a known pass or failure, even when the end time is missing.
+
 The [documentation site](https://nwidart.github.io/ai-ledger/) covers everything else:
 
 - [Install and first run](https://nwidart.github.io/ai-ledger/start/install/) and a [15-minute first tour](https://nwidart.github.io/ai-ledger/start/first-tour/) of the pages

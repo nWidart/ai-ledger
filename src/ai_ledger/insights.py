@@ -271,7 +271,7 @@ def run_sizes(groups):
 def measured(cur, ids, prices):
     """{session_id: {cost, active_s, errors, context_share}} of the stored sessions among ids, each over the whole session,
     whatever the view's range: the cost of its requests (None when none is priced), its active time (metrics.active_cte), its
-    failed tool calls, and its peak context as a share of its model's window (None without a known window). The same measures
+    failed tool calls, and its peak context as a share of its session window (None without a known window). The same measures
     as the Sessions table's, so a card and its sheet agree."""
     if not ids:
         return {}
@@ -280,15 +280,10 @@ def measured(cur, ids, prices):
         agg AS (SELECT session_id, sum(cost) AS cost FROM rq GROUP BY 1),
         tc AS (SELECT session_id, count(*) FILTER (WHERE is_error) AS errors FROM tool_calls WHERE list_contains(?, session_id) GROUP BY 1),
         {metrics.active_cte("SELECT unnest(?)")}
-        SELECT s.session_id, agg.cost, act.active_s, coalesce(tc.errors, 0) AS errors, s.peak_context, s.peak_model
-        FROM sessions s LEFT JOIN agg USING (session_id) LEFT JOIN tc USING (session_id) LEFT JOIN act USING (session_id)
+        SELECT s.session_id, agg.cost, act.active_s, coalesce(tc.errors, 0) AS errors, s.peak_context / s.context_limit AS context_share
+        FROM {metrics.SESSIONS_WITH_WINDOW} s LEFT JOIN agg USING (session_id) LEFT JOIN tc USING (session_id) LEFT JOIN act USING (session_id)
         WHERE list_contains(?, s.session_id)""", pp + [ids] * 5)
-    out = {}
-    for r in got:
-        limit = (prices.get(r["peak_model"]) or {}).get("context")
-        out[r["session_id"]] = dict(cost=r["cost"], active_s=r["active_s"], errors=r["errors"],
-                                    context_share=r["peak_context"] / limit if limit and r["peak_context"] else None)
-    return out
+    return {r.pop("session_id"): r for r in got}
 
 
 def payload(cur, project="", range_days=0, source="", automated=False, today=None, usage_dir=None, prices=None):
