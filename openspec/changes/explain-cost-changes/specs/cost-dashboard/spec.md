@@ -28,7 +28,7 @@ For bounded views with usage in either window, the headline SHALL expand to a de
 - **THEN** each window lists up to three costliest session links with their window costs from the same scoped snapshot, and opening one preserves page filters
 
 ### Requirement: Distinguish usage and plan scope
-The heading SHALL identify the selected agent scope and period alongside its estimate. The gauge SHALL identify the calendar month, covered agents and projected usage value.
+The heading SHALL identify the selected agent scope and period alongside its estimate. When the scope includes Grok, the heading and measurement note SHALL explain that a reported cost takes precedence over an estimate from configured model rates. The gauge SHALL identify the calendar month, covered agents and projected usage value.
 
 #### Scenario: Codex plan only
 - **WHEN** the estimate covers all agents over 30 days and only Codex has a listed plan with usage

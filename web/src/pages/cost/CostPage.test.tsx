@@ -129,7 +129,7 @@ describe("CostPage", () => {
     expect(screen.getByRole("button", { name: "How measured: cost" }).getAttribute("aria-expanded")).toBe("false");
     expect(how()).toMatch(/This period, Oct 7 – Nov 5, 2026: 2 of 30 days with prompts\./);
     expect(how()).toMatch(/Previous period, Sep 7 – Oct 6, 2026: \$7\.90, 1 of 30 days with prompts\./);
-    expect(how()).toMatch(/Cost is estimated at API list prices and leaves out unpriced models\./);
+    expect(how()).toContain("Unpriced requests are excluded.");
     expect(screen.getByRole("button", { name: "How measured: cost" }).parentElement!.querySelector(".tt-pop a")!.getAttribute("href")).toMatch(/concepts\/cost-estimates\/$/);
     expect(screen.queryByRole("img", { name: /Daily cost sparkline/ })).toBeNull();
   });
@@ -145,7 +145,13 @@ describe("CostPage", () => {
     // The whole page re-renders for the new source; that takes about a second in jsdom, longer while other files run.
     await waitFor(() => expect(document.getElementById("lede")!.textContent).toBe("$2.00 estimated cost"), { timeout: 5000 });
     expect(fetched()).toContain("/api/usage?range=30&source=codex");
-    expect(document.querySelector(".cost-scope")!.textContent).toContain("Codex · Last 30 days");
+    expect(document.querySelector(".cost-scope")!.textContent).toContain("Codex · Last 30 days · API list prices");
+  });
+
+  it("explains how a Grok request without a reported cost can still get an estimate", async () => {
+    await show({ ...usage, source: "grok" }, []);
+    expect(document.querySelector(".cost-scope")!.textContent).toContain("Grok · Last 30 days · Reported costs first, then model rates");
+    expect(how()).toContain("Each request uses its reported cost when available. Otherwise, AI Ledger estimates it from token counts and configured model rates.");
   });
 
   it("names no agent when nothing was used in the range with every source, and the agent when one is picked", async () => {
