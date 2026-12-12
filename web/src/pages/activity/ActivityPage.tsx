@@ -88,16 +88,17 @@ function Attention({ d, go }: { d: UsagePayload; go: AttentionActs }) {
 function Lede({ d, before }: { d: UsagePayload; before: UsagePayload | undefined }) {
   const [expanded, setExpanded] = useState(false);
   const t = d.totals, p = d.previous, commits = useCountUp(t.commits, before?.totals.commits);
+  const showWork = !!(t.requests || t.prompts || t.calls || t.commits || p?.commits);
   const delta = p ? t.commits - p.commits : 0;
   const change = delta ? `${plural(Math.abs(delta), delta > 0 ? "more commit" : "fewer commit")} than` : "Unchanged from";
   const where = d.project ? <> <span className="unit">on <span className="proj"><ProjectDot project={d.project} />{d.project}</span></span></> : null;
   const since = d.range ? "" : ` since ${dayLabel(firstWorkDay(d) ?? d.end, true)}`;
-  return <><h1 className="lede" id="lede" aria-live="polite" tabIndex={-1}>{t.requests
+  return <><h1 className="lede" id="lede" aria-live="polite" tabIndex={-1}>{showWork
     ? <><span className="amt">{plural(commits, "commit")}</span> <span className="unit">from {plural(t.prompts, "prompt")}</span>{where}{since}
       {p && <span className="chg"> <button type="button" className="movement-toggle" aria-expanded={expanded}
         title="Compare commits by project" onClick={() => setExpanded(!expanded)}>{change} the previous {d.range} days</button></span>}</>
     : <>No {agentName(d.source)} activity{where} {d.range ? `in the last ${d.range} days` : "yet"}.</>}</h1>
-    {expanded && !!t.requests && p && <CommitChanges d={d} previous={p} />}</>;
+    {expanded && showWork && p && <CommitChanges d={d} previous={p} />}</>;
 }
 
 /** a / b, or null when there is nothing to divide by (a previous period with no calls, say). */

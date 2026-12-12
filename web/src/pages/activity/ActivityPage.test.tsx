@@ -728,8 +728,20 @@ describe("ActivityPage", () => {
     expect(document.querySelector("#sessions tbody")!.hasAttribute("inert")).toBe(false);
   });
 
+  it.each([0, 1])("compares %i commits against previous work without any current model requests", async commits => {
+    serve({ ...prior({ commits: 4, commit_projects: [{ project: "foo", commits: 4 }] }),
+      totals: { ...usage.totals, requests: 0, prompts: 0, calls: commits, commits },
+      work_projects: commits ? usage.work_projects : [] });
+    at();
+    renderApp(<ActivityPage />);
+    const heading = await loaded();
+    await userEvent.click(within(heading).getByRole("button", { name: new RegExp(`${4 - commits} fewer commits`) }));
+    const table = screen.getByRole("table", { name: /Commits by project/ });
+    expect(table.querySelector("tbody tr")!.textContent).toBe(`foo4${commits}−${4 - commits}`);
+  });
+
   it("names no agent when nothing happened in the range with every source", async () => {
-    const none: UsagePayload = { ...usage, totals: { ...usage.totals, requests: 0 } };
+    const none: UsagePayload = { ...prior({ commits: 0, commit_projects: [] }), totals: { ...usage.totals, requests: 0, prompts: 0, calls: 0, commits: 0 }, work_projects: [] };
     serve(none);
     at();
     renderApp(<ActivityPage />);
