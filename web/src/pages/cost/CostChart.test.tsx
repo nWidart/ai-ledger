@@ -129,6 +129,7 @@ describe("cost chart: stack by", () => {
     expect(heads()).toEqual(["Day", "opus-4", "sonnet-4", "gpt-6", "Total"]);
     expect([...row().querySelectorAll("td")].at(-1)!.textContent).toBe(usd(19.5));
     await sel("Total");
+    expect(keys()[0]).toBe("Total");
     expect(heads()).toEqual(["Day", "Total"]);
     expect(row().querySelector("td")!.textContent).toBe(usd(19.5));
     hover();

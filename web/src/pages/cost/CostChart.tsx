@@ -179,7 +179,7 @@ export function CostChart({ d, metric, onMetric, hidden, onHidden, scale, onScal
       </div>
       {/* Cost: a project's or an agent's key filters the page to it (again to clear); models, Other and the average line are keys only. Tokens: each kind toggles. */}
       <div className="legend" ref={legend}>
-        {cost ? !totalOnly && kinds.map(k => { const f = filterOf(k);
+        {cost ? kinds.map(k => { const f = filterOf(k);
           return f
             ? <button key={k.k} type="button" className="proj" title={f.on ? `Show all ${f.all}` : `Filter to ${f.name}`}
               aria-current={f.on ? "true" : undefined} aria-label={f.on ? `${f.name}, show all ${f.all}` : undefined}
