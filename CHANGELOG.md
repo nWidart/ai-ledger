@@ -8,6 +8,7 @@ and versions follow [Semantic Versioning](https://semver.org/).
 ### Added
 
 - Cost now explains the headline change with ranked project increases and decreases, unpriced requests and links to sessions in both periods. The daily chart starts with a single total, and the monthly projection names the agents it covers.
+- **Since your last visit** is an optional local briefing with links to waiting sessions, repeated failures, limit alerts and significant changes in estimated 24-hour cost. Turn it on in the status beside **Refresh**.
 - Prices for OpenAI `gpt-6.3-astra`, so Codex sessions on that model show an estimated cost.
 
 ### Fixed

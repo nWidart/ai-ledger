@@ -503,6 +503,12 @@ export interface LimitsAlert {
 }
 /** The fullest open window (limits.peak_of). measured: as LimitsAlert's. */
 export interface LimitsPeak { provider: string; provider_label: string; label: string; current: number; measured: boolean }
+/** No transcript content. Two failures since the previous snapshot iff second_last is later than that snapshot. */
+export interface BriefingPayload {
+  at: Ts;
+  cost_24h: number | null;
+  repeated: { id: string; label: string; second_last: Ts }[];
+}
 export interface Status {
   ingesting: boolean; last_ingest: string | null; last_stats: IngestStats | null; error: string | null;
   /** The last ingest that stored new lines or usage data; null until one does. */
