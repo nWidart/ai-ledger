@@ -1765,13 +1765,19 @@ async function sessionMap(h) {
       const { d: E, e: [edge, gap] } = edges[0];
       const out = { left: { x: E.x - 11.5, y: E.y }, right: { x: E.x + 11.5, y: E.y }, top: { x: E.x, y: E.y - 11.5 }, bottom: { x: E.x, y: E.y + 11.5 } }[edge];
       await away(page);
-      const ao = await move(page, out);
+      // Chromium truncates mouse coordinates to CSS pixels. Round toward the dot on the tested axis so the
+      // actual event stays within 12px even when the map sits at a fractional offset.
+      const target = await abs(page, out);
+      const ao = { x: edge === "left" ? Math.ceil(target.x) : Math.floor(target.x),
+        y: edge === "top" ? Math.ceil(target.y) : Math.floor(target.y) };
+      await page.mouse.move(ao.x, ao.y);
       const so = await until(() => state(page), s => s.mark);
-      const past = 11.5 - Math.max(0, gap), curOut = await ev(page, ([x, y]) => window.mapfit.cursor(x, y), [ao.x, ao.y]);
+      const distance = 11.5 - Math.abs(edge === "top" || edge === "bottom" ? target.y - ao.y : target.x - ao.x);
+      const past = distance - Math.max(0, gap), curOut = await ev(page, ([x, y]) => window.mapfit.cursor(x, y), [ao.x, ao.y]);
       await page.mouse.click(ao.x, ao.y);
       const opened = await until(() => ev(page, () => window.mapfit.sheet()), x => x.open);
       line(`a known difference from the old chart: the pointer outside the plot's ${edge} edge reads the dot at that edge, from up to 12px, and a click there opens its sheet`, past > 0 && !!so.mark && dist(markIn(so), E) <= 1 && opened.open,
-        `the pointer ${p1(past)}px past the edge, 11.5px from the dot ${p1(Math.max(0, gap))}px inside it: ${so.mark ? `ring on the dot ${dist(markIn(so), E).toFixed(2)}px off` : "nothing read"}, cursor ${curOut}; a click ${opened.open ? `opened ${opened.session}` : "opened nothing"}`);
+        `the pointer ${p1(past)}px past the edge, ${p1(distance)}px from the dot ${p1(Math.max(0, gap))}px inside it: ${so.mark ? `ring on the dot ${dist(markIn(so), E).toFixed(2)}px off` : "nothing read"}, cursor ${curOut}; a click ${opened.open ? `opened ${opened.session}` : "opened nothing"}`);
       if (opened.open) { await page.keyboard.press("Escape"); await until(() => ev(page, () => window.mapfit.sheet()), x => !x.open); }
       await tipEdges(page, r, `${W}px`);
       // A click on the lone dot: its sheet; the cursor while it is open and after it closes; where the focus goes.
