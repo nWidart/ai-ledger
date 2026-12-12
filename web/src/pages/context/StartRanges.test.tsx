@@ -53,7 +53,7 @@ describe("StartRanges", () => {
   it("names its columns and the scale", () => {
     render(<StartRanges starting={starting([foo, bar])} />);
     expect(screen.getAllByRole("columnheader").map(h => h.textContent!.replace(/0dashed.*/, ""))).toEqual(
-      ["Project", "10th to 90th percentile", "Median", "10th percentile", "90th percentile", "Share of window", "Sessions"]);
+      ["Project", "Median", "10th to 90th percentile", "10th percentile", "90th percentile", "Share of window", "Sessions"]);
   });
 
   it("says so when no session has a measured start", () => {

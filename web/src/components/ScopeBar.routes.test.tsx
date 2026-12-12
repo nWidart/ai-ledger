@@ -222,9 +222,9 @@ describe("narrow", () => {
     await user.click(await screen.findByRole("option", { name: "bar" }));
     expect(location.search).toBe("?project=bar&range=30");
     expect(popover()).toBeTruthy();
-    // The project and its Brief link show on the bar beside the button, at once.
+    // The project and its overview link show on the bar beside the button, at once.
     expect(document.querySelector(".scopebar-chip")!.textContent).toBe("bar");
-    expect(bar().getByRole("link", { name: "Brief, bar project page" })).toBeTruthy();
+    expect(bar().getByRole("link", { name: "Project overview for bar" })).toBeTruthy();
     await user.click(pop.getByRole("button", { name: "Clear project filter" }));
     expect(location.search).toBe("?range=30");
     expect(popover()).toBeTruthy();

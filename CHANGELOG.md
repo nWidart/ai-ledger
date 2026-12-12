@@ -9,6 +9,10 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 - Prices for OpenAI `gpt-6.3-astra`, so Codex sessions on that model show an estimated cost.
 
+### Changed
+
+- The filter bar keeps the time range visible on phones and puts **Project overview** beside the picker. Compare activity periods under the project name. Context now leads with advice and a link to the affected sessions, with shorter tabs on phones.
+
 ## [0.10.0] - 2026-11-29
 
 ### Added

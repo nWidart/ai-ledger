@@ -16,7 +16,7 @@ A control that changes one part of a page sits in that part, not in the bar: Lim
 
 With the keyboard, Tab goes through the navigation, then the bar, then the page. Changing a filter keeps focus on the control you changed.
 
-On a narrow window (about 900px and below, or zoomed in), the bar is one **Filters** button. A badge on it counts the filters set away from their default, and its name says the count, for example "Filters, 2 filters set". Select it to open the page's filters over the page. They stay open while you change them; Escape closes them and puts focus back on the button. With a project set, the project and its **Brief** link show beside the button.
+On a phone or a zoomed-in window, select **Filters** to open the controls. The badge counts filters changed from their defaults. The range stays visible beside the button on pages that use a page-wide range. With a project selected, the project name and **Overview** link stay in view. Press Escape to close the controls and return to **Filters**.
 
 ## Controls
 
@@ -58,7 +58,7 @@ The picker is one filterable dropdown. Its field shows the selected project, or 
 
 When a project is set, a ✕ button named "Clear project filter" sits next to the picker and removes the filter. Clearing the filter on the Project page opens Activity.
 
-When a project is set, the scope bar also ends with a **Brief →** link, named "Brief, <project> project page". It opens the project's [Project page](/ai-ledger/pages/project/) with the same range, source and **Include automated sessions**. The Project page itself has no Brief link, and neither does Limits, which has no project picker.
+Select **Project overview** beside the project picker to open the [Project page](/ai-ledger/pages/project/) with the same filters. On a smaller screen the link reads **Overview**. It appears when a project is selected, except on the Project page itself and on Limits.
 
 ## Source
 
