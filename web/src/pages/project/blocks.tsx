@@ -15,6 +15,7 @@ import { big, dur, num, pct, plural, usd } from "../../format";
 import type { ApiState } from "../../useApi";
 import { share } from "../context/context";
 import { TokenPairs } from "../cost/TokenPairs";
+import { FixPrompt } from "../errors/FixPrompt";
 import { makeModel } from "../errors/model";
 import { sharePct } from "../limits/limits";
 import { subjectAttrs } from "../../components/menu/subject";
@@ -204,6 +205,7 @@ export function ErrorsBlock({ errors, scope }: { errors: ApiState<ErrorsPayload>
         {e.errors === 0 ? <p className="empty">No errors in this view.</p> : <>
           <Facts facts={[[num(e.errors), "failed tool calls"], [e.rate == null ? "n/a" : `${num(e.rate, 1)}%`, `error rate, ${num(e.calls)} calls`]]} />
           <TopErrorTypes types={e.types} cmp={e.cmp} scope={scope} />
+          <FixPrompt project={scope.project} source={scope.source} rules={e.rules} />
         </>}
       </>}
     </Block>

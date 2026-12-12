@@ -241,6 +241,18 @@ describe("ProjectPage", () => {
       expect(rows.length).toBeLessThanOrEqual(5);
       const a = within(rows[0]!).getByRole("link");
       expect(a.getAttribute("href")).toMatch(/^\/errors\?project=foo&range=0&cat=/);
+      expect(within(block("Errors")).queryByRole("button", { name: "Copy project prompt" })).toBeNull();
+    });
+
+    it("includes open fixes below the top five in the project's prompt", async () => {
+      const failures = ["git", "tests", "other", "infra", "mcp", "worktree"].flatMap((c, i) =>
+        Array.from({ length: 6 - i }, (_, j) => ({ ...base.errors.errors[0]!, id: c + j, c, n: null })));
+      open({ errors: { ...base.errors, errors: failures, muted: ["git"], fixes: { tests: "2026-11-01" } } }, "?project=foo&range=0");
+      const panel = within(block("Errors"));
+      await userEvent.click(await panel.findByRole("button", { name: "Preview prompt" }));
+      expect(panel.getByText("1 open fix")).toBeTruthy();
+      expect(panel.getByText(/Path outside isolated worktree/).textContent).toContain('project "foo"');
+      expect(panel.getByRole("button", { name: "Copy project prompt" })).toBeTruthy();
     });
 
     it("explains a type's change in a toggletip, as Errors does, with no hover title", async () => {

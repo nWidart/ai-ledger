@@ -7,6 +7,7 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- Errors can copy a prompt for a coding agent to apply one instruction line. Both Errors and Project can group all open fixes for a project into one prompt.
 - Prices for OpenAI `gpt-6.3-astra`, so Codex sessions on that model show an estimated cost.
 
 ## [0.10.0] - 2026-11-29

@@ -220,7 +220,7 @@ export function summary(m: Model, v: View, f: Filtered, fixes: Fixes): Summary {
   const x = compare(m, v, f), r0 = x.why ? null : rate(x.a.e, x.a.c), r1 = x.why ? null : rate(x.b.e, x.b.c);
   const d = r0 && r1 != null ? (r1 - r0) / r0 * 100 : null;
   return { totalCalls, n, r, r0, r1, d, cmp: x.cmp, why: x.why, top: vt.top[0], vt, nFix: Object.keys(fixes).length,
-    withFix: Object.keys(vt.counts).filter(c => !fixes[c] && !m.muted.has(c) && m.cats[c]?.snippet).length, inc: incSummary(m, f.errs), uncat: uncategorized(f.errs) };
+    withFix: Object.keys(vt.counts).filter(c => hasOpenFix(m, fixes, c)).length, inc: incSummary(m, f.errs), uncat: uncategorized(f.errs) };
 }
 export interface Uncat { n: number; share: number; bySource: [Source, number, number][] }
 /** The catch-all types' errors: all of them, and per source (its catch-all count and share), so a growing catch-all shows.
@@ -379,6 +379,13 @@ export function emptyTypes(m: Model, v: View, f: Filtered): string {
 }
 
 // ---------- detail ----------
+const hasOpenFix = (m: Model, fixes: Fixes, c: string) => !fixes[c] && !m.muted.has(c) && !!m.cats[c]?.snippet;
+
+/** Rank the full set before either page limits its visible rows. Project already has time lost in its type rows. */
+export function openFixes(m: Model, fixes: Fixes, rows: Pick<TypeRow, "cid" | "n" | "lost">[]) {
+  return rows.filter(r => hasOpenFix(m, fixes, r.cid)).sort((a, b) => b.lost - a.lost || b.n - a.n);
+}
+
 export interface Rising { c: string; e1: number; e2: number; r1: number; r2: number; d: number }
 /** Where to start: the open types with a ready-made fix that lost the most time (error count breaks a tie), and the types rising fastest: up over 10% in the change the
  *  table shows, with enough recent errors to mean it, the biggest gain in error rate first (a type from 0 to 9 errors can't
@@ -386,13 +393,13 @@ export interface Rising { c: string; e1: number; e2: number; r1: number; r2: num
  *  noise toggle says. why: the reason nothing can rise, or null. */
 export function whereToStart(m: Model, v: View, f: Filtered, fixes: Fixes) {
   const counts = countBy(f.errs), x = compare(m, v, f), lost = timeLost(m, f.errs);
-  const open = Object.entries(counts).filter(([c]) => !fixes[c] && !m.muted.has(c) && m.cats[c]?.snippet).map(([c, n]) => ({ c, n, lost: lost[c] || 0 }))
-    .sort((a, b) => b.lost - a.lost || b.n - a.n).slice(0, 4);
+  const ranked = openFixes(m, fixes, Object.entries(counts).map(([cid, n]) => ({ cid, n, lost: lost[cid] || 0 })));
+  const open = ranked.slice(0, 4).map(({ cid, n, lost }) => ({ c: cid, n, lost }));
   const rising: Rising[] = x.why ? [] : Object.keys(x.b.by).filter(c => !m.muted.has(c)).map(c => {
     const e1 = x.a.by[c] || 0, e2 = x.b.by[c]!, r1 = e1 / x.a.c * 100, r2 = e2 / x.b.c * 100;
     return { c, e1, e2, r1, r2, d: r1 ? (r2 - r1) / r1 * 100 : Infinity };
   }).filter(r => r.d > 10 && r.e2 >= MIN_PCT_ERRORS).sort((a, b) => b.r2 - b.r1 - (a.r2 - a.r1) || b.e2 - a.e2).slice(0, 4);
-  return { open, rising, cmp: x.cmp, why: x.why };
+  return { open, rules: ranked.map(r => m.cats[r.cid]!), rising, cmp: x.cmp, why: x.why };
 }
 export interface Side { name: string; e: number; c: number; r: number | null; empty: string }
 export interface BeforeAfter { sides: [Side, Side]; need: number; enough: boolean; verdict: [string, string] }

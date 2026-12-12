@@ -142,8 +142,42 @@ describe("ErrorsPage", () => {
     expect(picks.slice(0, 3).map(p => [p.getAttribute("data-c"), p.querySelector(".phead .muted")!.textContent])).toEqual([
       ["git", "3 errors · 20m lost"], ["worktree", "4 errors · 1m lost"], ["tests", "1 error · 1m lost"]]);
     expect(picks[3]!.querySelector(".phead .muted")!.textContent).toBe("1 error");
+    expect(screen.queryByRole("button", { name: "Copy project prompt" })).toBeNull();
     await userEvent.click(picks[0] as HTMLElement);
     expect(document.querySelector("#detail .istat")!.textContent).toContain("20m lost in retry loops");
+    const writeText = vi.fn(async (_text: string) => {});
+    Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
+    const line = document.getElementById("snip")!.textContent!;
+    await userEvent.click(screen.getByRole("button", { name: "Copy instruction line" }));
+    expect(writeText).toHaveBeenCalledWith(line);
+    await userEvent.click(screen.getByRole("button", { name: "Copy agent prompt" }));
+    expect(await screen.findByText("Prompt copied.")).toBeTruthy();
+    const prompt = writeText.mock.calls[1]![0];
+    expect(prompt).toContain("current project");
+    expect(prompt).toContain("AGENTS.md");
+    expect(prompt.match(/^- .+$/gm)).toEqual([line]);
+    expect(document.getElementById("fix")).toBeTruthy();
+  });
+
+  it("offers the whole project's open rules in order and reveals the exact prompt if copying fails", async () => {
+    const extra = (c: string, patch: Partial<ErrorRow> = {}): ErrorRow => ({ ...lostPayload.errors[0]!, id: c, c, n: null, ...patch });
+    const api = serve({ sleep_poll: "2026-11-02" }, null, ["timeout"]);
+    api.payload = { ...lostPayload, errors: [...lostPayload.errors, extra("no_file", { i: "private input", e: "private error", r: "private reply" }),
+      extra("browser"), extra("timeout"), extra("other"), extra("network", { p: "bar" }), extra("cmd_not_found", { src: "codex" }),
+      extra("ls_alias", { sub: 1 }), extra("edit_unread", { d: "2026-09-10" })] };
+    history.replaceState(null, "", "/errors?project=foo&source=claude&range=30&sub=0");
+    await page();
+    const writeText = vi.fn((_text: string) => Promise.reject(new Error("denied")));
+    Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
+    await userEvent.click(screen.getByRole("button", { name: "Copy project prompt" }));
+    expect(await screen.findByText(/Could not copy. Select the prompt/)).toBeTruthy();
+    const prompt = writeText.mock.calls[0]![0];
+    expect(prompt).toContain('Claude Code instructions for project "foo"');
+    expect(prompt).not.toContain("private");
+    expect(prompt.match(/^- .+$/gm)).toEqual(["git", "worktree", "tests", "no_file", "browser"].map(id => fixture.categories.find(c => c.id === id)!.snippet));
+    const preview = screen.getByRole("button", { name: "Hide prompt", expanded: true });
+    expect(document.getElementById(preview.getAttribute("aria-controls")!)!.textContent).toBe(prompt);
+    expect(api.requests).toEqual([]);
   });
 
   describe("applied fixes scorecard", () => {

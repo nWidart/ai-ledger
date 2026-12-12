@@ -40,7 +40,7 @@ import detailLight from "../../../assets/shots/errors-detail-light.png";
 
 | What you see | Cause | Fix |
 | --- | --- | --- |
-| **Potential fix** has a line and **Copy instruction line**. | The agent lacks a rule that the app knows. | [Paste the ready-made fix](#paste-the-ready-made-fix) |
+| **Potential fix** has an instruction line. | The agent may lack a rule. | [Ask an agent to apply it](#ask-an-agent-to-apply-the-fix) or [paste the line](#paste-the-ready-made-fix) |
 | **Potential fix** names your shell, permissions or sandbox. | A setting of the machine or the agent. | [Change the setting](#change-the-setting) |
 | No line to paste, and one message leads **By message**. | A cause no ready-made fix covers. | [Write your own rule](#write-your-own-rule) |
 | The type is harmless and expected, such as **grep/rg found nothing (exit 1)**. | Noise that hides the real failures. | [Mute the noise](#mute-the-noise) |
@@ -58,6 +58,14 @@ Where to paste a rule:
 For Grok, paste the rule into the instruction file your Grok CLI reads; to keep one file for every agent, see [Give every agent the same instructions](/ai-ledger/improve/compare-sources/#give-every-agent-the-same-instructions). Several ready-made lines name Claude Code tools or options, such as `Read`, `Grep` or `run_in_background`: paste those into `CLAUDE.md` only, and leave them out of the files other agents read. See [Supported agents](/ai-ledger/concepts/supported-agents/).
 
 **By agent** says which agent fails. If more than one does, paste into each agent's file. A rule about your own machine, such as your shell or your aliases, goes in the file in your home directory, even for one project: the project's file is often in git, and its rules reach everyone who uses the repository.
+
+### Ask an agent to apply the fix
+
+1. Choose what to fix. For one type, open **Potential fix** on Errors. For several, select a project and close the type to return to **Where to start**, or go to the project's **Errors** block.
+2. Select **Preview prompt**. Check the project and the rules. A project prompt includes all open rules in the filtered range, even those below the visible list. It skips muted types and types already marked fixed. Neither prompt includes transcript examples.
+3. Select **Copy agent prompt** for one type or **Copy project prompt** for the group. If the browser blocks copying, select the prompt and copy it by hand.
+4. Paste it into a coding agent working in that project. The prompt asks the agent to read the existing instructions, check placeholders against the repo, avoid duplicates and explain any skipped rules.
+5. Review the diff. Copying alone leaves the files and fix markers untouched. On Errors, select **Mark fix applied** only for rules you adopted. Each marker applies across all projects.
 
 ### Paste the ready-made fix
 

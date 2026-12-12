@@ -1,4 +1,4 @@
-import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { memo, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { Source } from "../../api";
 import { agentName } from "../../components/Filters";
 import { HowMeasured } from "../../components/HowMeasured";
@@ -10,6 +10,7 @@ import { dur, num as fmt, plural } from "../../format";
 import { tableFocus, useErrors } from "./context";
 import { errorText } from "./marks";
 import { Example, Examples, Incident, MsgRow } from "./Examples";
+import { FixPrompt } from "./FixPrompt";
 import { Spark } from "./Spark";
 import type { Mode } from "./view";
 import {
@@ -36,11 +37,12 @@ function Pick({ c, top, sub, act }: { c: string; top: ReactNode; sub: string; ac
 }
 
 function WhereToStart() {
-  const { m, v, f, fixes } = useErrors(), { open, rising, cmp, why } = whereToStart(m, v, f, fixes);
+  const { m, v, f, fixes } = useErrors(), { open, rules, rising, cmp, why } = whereToStart(m, v, f, fixes);
   return <>
     <h2>Where to start</h2>
     {!f.errs.length ? <div className="empty">No errors in this range, nothing to start on.</div> : <>
-      <p className="why">Open error types with a ready-made fix, the most time lost in retry loops first. Pick one, apply the fix, then mark it applied to watch its rate drop.</p>
+      <p className="why">Open fixes with the most time lost in retry loops come first. {rules.length && !v.project ? "Select a project to copy its open fixes in one agent prompt." : "After applying a fix, mark it applied to track its effect."}</p>
+      <FixPrompt project={v.project} source={v.source} rules={rules} />
       {open.length ? open.map(({ c, n, lost }) => <Pick key={c} c={c} top={<span className="muted">{plural(n, "error")}{lost ? ` · ${dur(lost / 1000)} lost` : ""}</span>} sub={m.cats[c]!.fix} act="Open fix and examples" />)
         : <div className="empty">Nothing open with a known fix.</div>}
       <h3 className="subh">Rising fastest</h3>
@@ -128,10 +130,6 @@ function TypeDetail({ cat }: { cat: string }) {
     b?.scrollIntoView({ block: "center", behavior: reduced() ? "auto" : "smooth" });
     b?.focus({ preventScroll: true });
   };
-  const [copied, setCopied] = useState<"" | "ok" | "fail">("");
-  useEffect(() => setCopied(""), [cat]);
-  // No clipboard API (or a refusal) throws inside the chain, so both end in the failed state.
-  const copy = () => { Promise.resolve().then(() => navigator.clipboard.writeText(c.snippet)).then(() => setCopied("ok"), () => setCopied("fail")); };
   // The date input's max is today: reportValidity shows the browser's message for a future or incomplete date.
   const date = useRef<HTMLInputElement>(null);
   const mark = () => {
@@ -183,8 +181,7 @@ function TypeDetail({ cat }: { cat: string }) {
       <HowMeasured what="incidents" docs="reference/glossary#errors">An incident is one agent retrying one tool with this error, each failure within {m.gap} minutes of the last and
         at most {m.maxOk} successful calls of that tool apart. {RECOVERED_NOTE}</HowMeasured></p> : null}
     <div className="fixbox"><div className="t">Potential fix</div><div>{c.fix}</div>
-      {c.snippet ? <><pre className="snip" id="snip">{c.snippet}</pre><div className="row"><button type="button" id="copy" onClick={copy}>{copied === "ok" ? "Copied ✓" : "Copy instruction line"}</button>
-        <span role="status" className={copied === "fail" ? "muted" : "sr"}>{copied === "fail" ? "Could not copy: select the line above and copy it." : copied === "ok" ? "Copied." : ""}</span></div></> : null}
+      {c.snippet && <FixPrompt project={v.project} source={v.source} rule={c} />}
       <div className="row fixact" aria-busy={busy || undefined}>
         {fixDay ? <><span className="chip fixed">✓ Fix applied {label(fixDay, true)}</span><button type="button" id="unfix" aria-busy={busy || undefined} onClick={undo}>Undo</button></>
           : <><label className="chk">Applied on <input type="date" id="fixDate" ref={date} defaultValue={m.lastDay} min={m.firstDay} max={m.lastDay} /></label><button type="button" id="fix" aria-busy={busy || undefined} onClick={mark}>Mark fix applied</button></>}
