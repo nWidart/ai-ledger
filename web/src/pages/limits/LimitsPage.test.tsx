@@ -123,8 +123,11 @@ describe("LimitsPage", () => {
   });
 
   it("flags failing polls and marks estimated figures", async () => {
-    show(fixture);
-    await lede();
+    show({ ...fixture, windows: [{ ...claude, last_snapshot: "2026-11-06T07:00:00.000Z" }, fable, codex] });
+    const lead = await lede();
+    expect(document.getElementById(lead.getAttribute("aria-describedby")!)!.textContent).toBe("Account-wide · estimated · last read 5h 0m ago");
+    expect(card("Claude Code weekly").querySelector("header .reading")!.textContent).toBe("estimated · last read 5h 0m ago");
+    expect(card("Codex weekly").querySelector("header .reading")!.textContent).toBe("measured · last read 1h 0m ago");
     const fresh = within(screen.getByRole("list", { name: "Limit data" }));
     expect(fresh.getByText("polling failing")).toBeTruthy();
     expect(fresh.getByText("(usage endpoint unreachable)")).toBeTruthy();
@@ -199,7 +202,8 @@ describe("LimitsPage", () => {
     expect(how.textContent).toMatch(/last 24 h pace line carries your use over the last 24 hours on to the reset/);
     expect(how.textContent).toMatch(/Estimates count local agent work only/);
     expect(how.textContent).toMatch(/dashed straight line runs from now to 100% at the reset/);
-    expect(document.querySelector("#windows .hint")!.firstChild!.textContent).toBe("Now, for the whole account. Hover or focus a chart for the value at a time.");
+    expect(how.textContent).toContain("Left and Right arrow keys");
+    expect(document.querySelector("#windows .hint")!.firstChild!.textContent).toContain("Account-wide");
   });
 
   it("lists past windows with hits, early resets and their unused summary", async () => {
@@ -400,7 +404,7 @@ describe("card header and footer", () => {
   it("gives headroom, pace against the safe pace, and the top project in three columns", async () => {
     show(fixture);
     await lede();
-    expect(dd("Claude Code weekly", "Headroom").textContent).toBe(`10% left · ${span(Date.parse(claude.resets_at) - Date.parse(fixture.now))}`);
+    expect(dd("Claude Code weekly", "Headroom").textContent).toBe(`10% left · resets in ${span(Date.parse(claude.resets_at) - Date.parse(fixture.now))}`);
     const r = paceRates(claude)!;
     expect(r.hot).toBe(true);
     const pace = dd("Claude Code weekly", "Pace");
@@ -432,9 +436,10 @@ describe("card header and footer", () => {
   });
 
   it("shows a dash for a window with no reading yet", async () => {
-    show({ ...fixture, windows: [{ ...fable, current: null }] });
+    show({ ...fixture, windows: [{ ...fable, current: null, last_snapshot: null }] });
     await lede();
     expect(card(windowName(fable)).querySelector(".now-pct b")!.textContent).toBe("–");
+    expect(card(windowName(fable)).querySelector("header .reading")!.textContent).toBe("No reading yet");
     expect(dd(windowName(fable), "Headroom").textContent).toMatch(/^– · /);
   });
 

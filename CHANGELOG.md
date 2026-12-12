@@ -21,6 +21,10 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 - Activity leads with the work trend and an optional **By project** breakdown. One finding appears below the chart, with the others a tap away. **Open in Errors** sits under each session in Loops and tests.
 - Judgments separates Claude Code model outcomes from coverage of stored transcripts and counts judgments without a transcript explicitly.
+### Changed
+
+- Live shows how many sessions are waiting for you in Stream, Wall and Tree. On phones, Stream puts the latest matching event below an expandable session status row.
+- Limits shows the type and age of the account-wide usage reading beside each forecast, and pairs the remaining allowance with the time to reset.
 
 ## [0.10.0] - 2026-11-29
 

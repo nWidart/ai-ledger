@@ -33,7 +33,7 @@ Only the shots a page shows are kept: a shot no page references is deleted, and 
 | `errors-chart` | "Errors by type": the error rate line over stacked failed calls per day, with the zoom slider under the date labels. | Errors |
 | `errors-types` | "Error types": the table of types, counts and change. | Errors |
 | `errors-detail` | "Where to start": error types with a ready-made fix, and the fastest rising. | Errors, First tour, Kill repeated tool failures |
-| `limits-windows` | The four open plan windows: Claude Code and Codex, weekly and 5-hour, each with its pace cone chart and its headroom, pace and top project footer. | Limits, First tour, Stop hitting plan limits |
+| `limits-windows` | Claude Code and Codex weekly and 5-hour windows with reading ages, forecasts, remaining usage and reset times. | Limits, First tour, Stop hitting plan limits |
 | `limits-history` | "Past windows": a strip of bars per limit, with its average left unused and its hits. | Limits |
 | `insights-vitals` | Activity's Judgments view (the name is from when it was the Insights page): the outcomes-at-a-glance row. | Judgments |
 | `insights-outcomes` | "Outcomes", model-judged. | Judgments, First tour |
@@ -49,10 +49,10 @@ Only the shots a page shows are kept: a shot no page references is deleted, and 
 | `project-insights` | "Session judgments". | Project |
 | `project-limits` | "Plan limits". | Project |
 | `session-spans` | The session sheet's "Tool calls by thread" section, 599px wide (the sheet's width, not 1280): the hint, key line and notes, then one lane per thread (main thread, three subagents, "Subagents, not told apart") with filled bars, a hollow red failed test run, a squeezed break, rings for calls with no result and a pointed end at the right edge. | Sheets |
-| `live-rail` | The "Active · last 10 min" session list. | Live, First tour |
+| `live-rail` | The active session list with two possible approval waits above the working group. | Live, First tour |
 | `live-stream` | One session's stream: prompt, reply, tool calls, a subagent lane and a failed `npm test`. | Live |
-| `live-strip` | The status strip above the stream: state, context meter, figures, plan limits, the pulse, the directory and Copy resume. | Live |
-| `live-wall` | Wall view: one tile per session. | Live |
+| `live-strip` | The expanded session status with an inferred approval wait, figures, context meter and activity pulse. | Live |
+| `live-wall` | Wall tiles grouped by state with possible approval waits first. | Live |
 | `everywhere-palette` | The command palette, searching `atlas`: a project, its page and its sessions. | Command palette |
 | `everywhere-context-menu` | The right-click menu on a project row in Activity's Projects tab. | Context menu |
 

@@ -26,6 +26,10 @@ The app serves on `http://127.0.0.1:8765/` and opens it in your browser. The fir
 
 Your data stays on your machine. The store keeps every transcript line, **including any secrets** that appeared in a session, so do not share it. See [Privacy and security](https://nwidart.github.io/ai-ledger/concepts/privacy-security/).
 
+**Live** counts sessions waiting for you. On a phone, the latest matching event sits below the session name. Tap the name to see the model, context and activity pulse.
+
+**Limits** shows whether your account-wide usage is measured or estimated and how old the reading is. Each window pairs the remaining allowance with its reset time.
+
 Activity shows the work trend first. Select **By project** to split the bars, or choose a day to inspect its sessions. Below the chart, follow the first finding or expand the others. **Judgments** shows how Claude Code’s `/insights` rated sessions and how many stored transcripts it covered.
 
 Select **Project overview** beside a project to compare periods, or open **Context** to review the sessions behind its first recommendation.

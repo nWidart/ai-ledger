@@ -133,10 +133,10 @@ export function status(w: LimitWindow): { text: string; out: boolean } {
   return { text: `about ${resetPct(f.at_reset)}% at reset`, out: false };
 }
 
-/** The footer's headroom: "12% left · 1d 17h", the percent left and the time to reset. */
+/** The footer's headroom: "12% left · resets in 1d 17h", the percent left and the time to reset. */
 export function headroom(w: LimitWindow, now: string): string {
   const p = pace(w, now);
-  return `${p.left} · ${span(Date.parse(w.resets_at) - Date.parse(now))}`;
+  return `${p.left} · resets in ${span(Date.parse(w.resets_at) - Date.parse(now))}`;
 }
 
 /** The footer's pace: the forecast's pace against the safe pace, the one that ends at exactly 100% at reset ("18%/d" and
