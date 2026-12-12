@@ -32,6 +32,7 @@
 //   the surface) and an OS flip with no reload; with motion on nothing animates;
 // - newer figures keep the call read with the keys and say nothing.
 import { chromium } from "playwright";
+import { routeFonts } from "../fixture.mjs";
 import { LOCALE, PHONE, W, line, sleep, until } from "./harness.mjs";
 import { root32 } from "./checks.mjs";
 
@@ -554,6 +555,7 @@ export async function spans(h) {
     const errors = [];
     const classic = async (name, { answer = null, width = W, init = null } = {}) => {
       const ctx = await b.newContext({ viewport: { width, height: 900 }, locale: LOCALE, colorScheme: "light", reducedMotion: "reduce" });
+      await routeFonts(ctx);
       const page = await ctx.newPage();
       page.on("pageerror", e => errors.push(`${name}: ${e.message}`));
       page.on("console", m => { if (m.type() === "error") errors.push(`${name}: ${m.text()}`); });

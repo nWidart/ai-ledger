@@ -685,7 +685,8 @@ export async function errors(h) {
     const handles = () => ev(page, () => window.chartfit.handles().map(x => Math.round(x.l)).join(","));
     const zoomed = await handles();
     await page.keyboard.press("Escape");
-    const btn = page.locator("#legend button").nth(1);
+    // Select a type with a seeded fix. The legend order depends on this month's error counts.
+    const btn = page.locator('#legend button[data-c="tests"]');
     const cat = await btn.getAttribute("data-c"), name = (await btn.locator("span").textContent()) ?? "";
     await btn.click();
     const tc = await ev(page, () => window.chartfit.tri(getComputedStyle(document.querySelector("#legend button[aria-pressed=true] .sw")).backgroundColor));
@@ -981,7 +982,7 @@ export async function errors(h) {
       const pf = await wk.open(`${PHONE}px window, ${WEEKS.length} weeks, 32px root, the font late`, phone, root32);
       let release;
       const held = new Promise(r => { release = r; });
-      await pf.route(/fonts\.gstatic\.com/, async route => { await held; await route.continue().catch(() => {}); });
+      await pf.route(/fonts\.gstatic\.com/, async route => { await held; await route.fallback().catch(() => {}); });
       await pf.reload();
       await until(() => drawn(pf), n => n > 0);
       const plex = () => ev(pf, () => [...document.fonts].some(f => f.family.includes("IBM Plex Sans") && f.weight === "500" && f.status === "loaded"));

@@ -2,17 +2,10 @@
 // firing, before and after "Show N more" expands the strip; that Activity's work chart (its whole box, waited for until its
 // first bar is drawn) and workbench tab list are, over 30 days (bars by day, with the zoom slider under them) and all time
 // (bars by week); and that the first chart of Cost, Errors, Limits, the Judgments view and Live starts
-// there, with its first plotted mark wholly on it: for Cost and Errors, ECharts' charts, the first bar drawn. The jsdom tests cannot lay a page out; this can. It runs locally, not in
-// CI. It needs the demo server and the pinned Playwright:
-//   cd web && npm ci && npm run build;  cd tools/demo && npm ci && uv run seed.py && uv run serve.py   (DEMO_PORT moves it)
-//   node firstscreen.mjs        exits 1, naming what falls outside the window
+// there, with its first plotted mark wholly on it: for Cost and Errors, ECharts' charts, the first bar drawn.
 // The demo store fires five rules; the context payload is answered with the sixth added, so the strip holds the most tips the rules give.
-// CHROMIUM=<path> uses that Chromium instead of Playwright's own.
-import { chromium } from "playwright";
-import { readFileSync } from "node:fs";
+import { expect, fixture, test } from "./fixture.mjs";
 
-const PORT = Number(process.env.DEMO_PORT || 8799);
-const BASE = `http://127.0.0.1:${PORT}`;
 const H = 900;
 const RULES = ["large_start", "frequent_compactions", "near_limit", "large_results", "cache_breaks", "long_tier"];
 const TITLES = {
@@ -47,9 +40,6 @@ const FIRST = [
   ["the Judgments view's Outcomes ledger", "/usage?view=judgments&range=30", "#outcomes", "#outcomes .mixbar i"],
   ["Live's first stream event", "/live?session=s1", ".pg-live .stream .ev", null],
 ];
-const FIX = new URL("../../web/src/__fixtures__/", import.meta.url).pathname;
-/** A generated fixture's object: the JSON between `export default` and `satisfies`. */
-const fixture = name => JSON.parse(readFileSync(FIX + name, "utf8").replace(/^[\s\S]*?export default /, "").replace(/\s*satisfies \w+;\s*$/, ""));
 const live = fixture("live.ts"), liveSession = fixture("live-session.ts"), limits = fixture("limits.ts");
 
 /** Where the tablist and the first plotted mark (the first range bar of Starting context) sit, in px from the window's top. */
@@ -65,11 +55,9 @@ const verdict = ({ tabs, mark }, what) => {
   return { ok, line: `${what}: tabs at ${at(tabs)}, first plotted mark at ${at(mark)} of ${H}: ${ok ? "ok" : "OUTSIDE THE WINDOW"}` };
 };
 
-const b = await chromium.launch({ executablePath: process.env.CHROMIUM });
-let failed = false;
-try {
-  for (const scheme of ["light", "dark"]) {
-    const page = await (await b.newContext({ viewport: { width: 1440, height: H }, colorScheme: scheme, reducedMotion: "reduce" })).newPage();
+for (const scheme of ["light", "dark"]) {
+  test(`First screen in ${scheme} mode`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme: scheme });
     await page.route("**/api/context?*", async route => {
       const res = await route.fetch(), d = await res.json();
       const have = new Set(d.tips.map(t => t.id)), base = d.tips[0];
@@ -80,35 +68,32 @@ try {
     // The synthetic store's seeded open windows age out, so Limits is answered from the fixture, as Live is.
     await page.route(/\/api\/limits(\?|$)/, route => route.fulfill({ json: limits }));
     await page.route(/\/api\/live\/session\?/, route => route.fulfill({ json: { ...liveSession, session_id: "s1" } }));
-    await page.goto(`${BASE}/context?range=30`);
+    await page.goto("/context?range=30");
     await page.waitForSelector("#starting .rng-bar");
     const tips = await page.locator("#tips .tip-btn").count();
     const first = verdict(await measure(page), `${scheme}, ${tips} of ${RULES.length} tips shown`);
-    console.log(first.line);
-    failed ||= !first.ok;
+    expect.soft(first.ok, first.line).toBe(true);
     const more = page.locator("#tips .tip-more");
     if (await more.count()) {
       await more.click();
       const all = await page.locator("#tips .tip-btn").count();
       const expanded = verdict(await measure(page), `${scheme}, Show more expanded to ${all} tips`);
-      console.log(expanded.line);
-      failed ||= !expanded.ok;
+      expect.soft(expanded.ok, expanded.line).toBe(true);
     }
     // Activity's Overview: the work chart and the tab list.
     for (const range of ["30", "0"]) {
-      await page.goto(`${BASE}/usage?range=${range}`);
+      await page.goto(`/usage?range=${range}`);
       await page.waitForSelector(WORK_BAR);
       const got = await page.evaluate(() => {
         const box = sel => { const r = document.querySelector(sel)?.getBoundingClientRect(); return r ? { top: r.top, bottom: r.bottom } : null; };
         return { tabs: box("#workbench [role=tablist]"), mark: box("#work .echart") };
       });
       const v = verdict(got, `${scheme}, Activity over ${range === "0" ? "all time" : `${range} days`}`);
-      console.log(v.line.replace("first plotted mark", "work chart"));
-      failed ||= !v.ok;
+      expect.soft(v.ok, v.line.replace("first plotted mark", "work chart")).toBe(true);
     }
     // Every other page's first chart starts on the first screen, under the nav and the scope bar.
     for (const [what, path, sel, markSel] of FIRST) {
-      await page.goto(BASE + path);
+      await page.goto(path);
       await page.waitForSelector(sel);
       if (markSel) await page.waitForSelector(markSel, { state: "attached" });
       const { top, mark } = await page.evaluate(([sel, markSel]) => {
@@ -117,12 +102,7 @@ try {
       }, [sel, markSel]);
       const ok = top >= 0 && top < H && (!markSel || (mark != null && mark.top >= 0 && mark.bottom <= H));
       const marked = markSel ? `, first plotted mark at ${mark ? `${Math.round(mark.top)}-${Math.round(mark.bottom)}px` : "missing"}` : "";
-      console.log(`${scheme}, ${what}: starts at ${Math.round(top)}px${marked} of ${H}: ${ok ? "ok" : "OUTSIDE THE WINDOW"}`);
-      failed ||= !ok;
+      expect.soft(ok, `${scheme}, ${what}: starts at ${Math.round(top)}px${marked} of ${H}`).toBe(true);
     }
-    await page.context().close();
-  }
-} finally {
-  await b.close();
+  });
 }
-process.exit(failed ? 1 : 0);

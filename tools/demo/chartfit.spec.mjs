@@ -1,7 +1,6 @@
 // Checks the charts drawn by ECharts in a real browser: what the jsdom tests, mostly on a fake runtime, cannot see. It seeds
-// its own demo store in a temporary directory, serves it on a free port of 127.0.0.1, runs each page's checks in Chromium
-// and stops the server when it ends, also on a failure. Each check prints a line; it exits 1 naming what fails.
-//   chartfit/harness.mjs   the store, the server, the browser, the lines, what the pages reported
+// a temporary demo store shared with the layout tests. Each chart runs independently in a Playwright worker.
+//   chartfit/harness.mjs   the browser contexts, measurements and what the pages reported
 //   chartfit/readers.mjs   the in-page readers of a chart's drawing, for the chart under a root selector
 //   chartfit/checks.mjs    the checks every chart runs, from its page's descriptor:
 //     - each legend key's color is drawn, in light and after the theme toggle sets dark; with the theme on System, an
@@ -42,15 +41,11 @@
 //                          axis: its own readers and checks, none of the shared ones), quadrant (the Project page's
 //                          sessions by cost and tool calls, which reads its dots itself: its own checks only, listed in
 //                          its header), spans (the session sheet's tool calls by thread, its own checks)
-// It runs locally, not in CI. It needs the build and the pinned Playwright:
-//   uv sync;  cd web && npm ci && npm run build;  cd tools/demo && npm ci
-//   node chartfit.mjs [cost] [activity] [judgments] [errors] [context] [calendar] [flow] [quadrant] [spans]   the pages named, every
-//                              page when none is; SHOTS=<dir> also saves screenshots of the charts there;
-//                              CHROMIUM=<path> uses that Chromium
+import { test } from "@playwright/test";
 import { run } from "./chartfit/harness.mjs";
 import { activity } from "./chartfit/activity.mjs";
 import { calendar } from "./chartfit/calendar.mjs";
-import { context } from "./chartfit/context.mjs";
+import { cache, growth, weeks, sessionMap } from "./chartfit/context.mjs";
 import { cost } from "./chartfit/cost.mjs";
 import { errors } from "./chartfit/errors.mjs";
 import { judgments } from "./chartfit/judgments.mjs";
@@ -58,11 +53,15 @@ import { flow } from "./chartfit/flow.mjs";
 import { quadrant } from "./chartfit/quadrant.mjs";
 import { spans } from "./chartfit/spans.mjs";
 
-const PAGES = { cost, activity, judgments, errors, context, calendar, flow, quadrant, spans };
-const named = process.argv.slice(2);
-const unknown = named.filter(n => !(n in PAGES));
-if (unknown.length) {
-  console.log(`chartfit: no page ${unknown.join(", ")}; the pages are ${Object.keys(PAGES).join(", ")}`);
-  process.exit(2);
+// One chart can open dozens of contexts, with real-time animations and frame-by-frame checks.
+test.setTimeout(180_000);
+// Start the longer charts first so the last worker doesn't finish a long case on its own.
+const charts = {
+  errors, activity, "context cache": cache, "context session map": sessionMap,
+  flow, spans, quadrant, cost, "context growth": growth, "context weeks": weeks, calendar, judgments,
+};
+for (const [name, check] of Object.entries(charts)) {
+  test(name, async ({ browser, baseURL }) => {
+    await run(browser, baseURL, check);
+  });
 }
-await run((named.length ? named : Object.keys(PAGES)).map(n => PAGES[n]));
