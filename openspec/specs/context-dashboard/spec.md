@@ -334,7 +334,7 @@ The frequent-compactions rule SHALL fire when a session in the view compacted 3 
 - **THEN** the advice says to start a new session between tasks and to compact before the context fills, and names neither `/clear` nor `/new`
 
 ### Requirement: Tip about sessions near the limit
-The near-limit rule SHALL fire, as critical, when a session in the view peaked at 80% or more of its window. The window is the session's stated one (Codex, or Grok after a compaction notice), else the price table's for its model; Activity uses only the price table's window for the peak model. Its evidence SHALL give the count of such sessions and the highest share, and its advice SHALL say to start the next task in a new session.
+The near-limit rule SHALL fire, as critical, when a session in the view peaked at 80% or more of its window. Context and Activity SHALL both use the session's positive stated window, else the price table's positive window for the peak model, else unknown. An unknown window SHALL never match. The evidence SHALL give the count of such sessions and the highest share, and the advice SHALL say to start the next task in a new session.
 
 #### Scenario: Session at 85%
 - **WHEN** a session peaked at 85% of a 200,000 window
@@ -342,7 +342,11 @@ The near-limit rule SHALL fire, as critical, when a session in the view peaked a
 
 #### Scenario: Stated window
 - **WHEN** a Codex session states a 258,400-token window and peaked at 90% of it
-- **THEN** the tip counts it against the stated window, not the price table's
+- **THEN** the tip and Activity both count it against the stated window even if the price table gives a different size
+
+#### Scenario: Unusable size
+- **WHEN** the stated size is zero and the peak model has no known window
+- **THEN** the session has no window share and does not trigger the tip
 
 ### Requirement: Tip about large tool results
 The large-results rule SHALL fire when a main-thread tool result in the view is 100,000 bytes or more, as a warning, or critical at 400,000 bytes or more. Its evidence SHALL give the count of such results, their total estimated tokens and the tools and MCP servers that produced them. Its advice SHALL name a remedy per tool: `Read` with offset and limit, shell output through `head`, `tail` or `grep`, search tools with a result cap, and a subagent for bulk reading.

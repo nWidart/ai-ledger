@@ -25,11 +25,15 @@ The dashboard SHALL show what share of tokens came from subagents.
 - **THEN** the project shows a 40% subagent share
 
 ### Requirement: Show context health
-The dashboard SHALL show peak context size per session, the number of compactions per session, and tokens spent per user prompt.
+The dashboard SHALL show each session’s peak context and compactions, plus tokens per user prompt. Activity, its Sessions filter, Judgments and the session sheet SHALL follow Context, using the positive recorded session window or else the peak model’s positive price-table window. A whole-session peak of at least 80% of that window SHALL count as near the limit. An unknown window or peak yields no share and no match.
 
 #### Scenario: Session near the limit
-- **WHEN** a session's largest request used most of the model's context window
-- **THEN** that session is listed among sessions near the context limit
+- **WHEN** a session records a window of 100,000 tokens and peaks at 80,000, and the price table gives its model a window of 200,000
+- **THEN** the count includes it, a matching search with near-limit enabled returns it, and the session sheet uses 100,000 tokens
+
+#### Scenario: Model fallback and unknown size
+- **WHEN** two sessions peak at 90,000 with no usable stated window and only the first has a model window of 100,000
+- **THEN** the first matches at 90% and the second has no share
 
 ### Requirement: Show autonomy and friction
 The dashboard SHALL show assistant turns and tool calls per user prompt, the rate of user interruptions and rejections, and error loops (the same tool failing three or more times in a row within a session).
@@ -1550,3 +1554,14 @@ Activity SHALL let the reader expand the headline comparison to see successful c
 #### Scenario: No preceding period
 - **WHEN** the reader selects All time
 - **THEN** no commit comparison control appears
+
+### Requirement: Count test and build runs by known outcome
+The test run total in Activity SHALL equal passed plus failed in the same scope, including the previous period. Test counts, session rows and the failed list SHALL use recorded outcomes even without an end time. Calls with unknown outcomes SHALL count as attempts only and SHALL contribute to neither side of the pass rate. With no known outcomes the rate SHALL be unavailable.
+
+#### Scenario: A failure has no end time
+- **WHEN** three test calls start in range, one passes, one fails with no end time and one has no result
+- **THEN** Activity counts three calls and two test runs, shows 50% passed and lists the failure
+
+#### Scenario: Only pending calls
+- **WHEN** no test call in the range has a known result
+- **THEN** the run count is zero and the pass rate reads "n/a"
