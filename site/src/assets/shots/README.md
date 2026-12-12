@@ -15,8 +15,8 @@ Only the shots a page shows are kept: a shot no page references is deleted, and 
 | `activity-vitals` | The work-health row of tiles. | Activity |
 | `activity-work` | "Work per day": commits per day by project, with errors per 100 calls on a track under the bars and the zoom slider under both. | Activity |
 | `activity-calendar` | "Activity calendar": the weeks since recording started, at least 13, as a grid of day cells, the key with each step's numbers, and the month and weekday labels. The demo store holds 75 days over 11 weeks, so the grid shows 13 weeks, the first two with no cells, and the key says where recording starts. | Activity |
-| `cost-overview` | The heading, the filters and the plan gauge. | Cost |
-| `cost-spend` | "Estimated cost per day", stacked by project, with the 7-day average and the zoom slider under the day labels. | Cost |
+| `cost-overview` | The estimate, comparison and monthly plan gauge. | Cost |
+| `cost-spend` | "Estimated cost per day" in Total view, with the 7-day average and the zoom slider under the day labels. | Cost |
 | `cost-projects` | "Project spend and change": trend, spend, change, cost per commit and cache hit per project. | Cost |
 | `cost-flow` | "Where the cost goes": estimated cost from project to model to token kind, each band as wide as its cost, with nothing read and the data table closed. | Cost |
 | `cost-highlights` | "What stands out": the insight cards. | Cost |

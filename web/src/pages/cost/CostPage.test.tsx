@@ -56,32 +56,33 @@ describe("plan gauge", () => {
   const max = { provider: "claude" as const, label: "Claude Max 20x", monthly: 200 };
   const rate = (claude: number, codex = 0): UsagePayload["run_rate"] => ({ month_cost: 150 + codex, daily_avg: 10, days_left: 18, projected: claude + codex,
     by_source: [{ source: "claude", month_cost: 150, daily_avg: 10, projected: claude }, ...(codex ? [{ source: "codex" as const, month_cost: codex, daily_avg: 1, projected: codex }] : [])] });
-  const gauge = () => screen.getByRole("figure", { name: /^This month/ });
+  const gauge = () => screen.getByRole("figure", { name: /This month/ });
 
   it("shows the month so far and the pace against the plan, as text, with the multiple", async () => {
     await show({ ...usage, plans: [max], run_rate: rate(840) });
     const g = gauge();
     expect(within(g).getByText("4.2× plan")).toBeTruthy();
-    expect(g.textContent).toMatch(/This month vs plan \(\$200\/mo, Claude Max 20x\)/);
+    expect(g.textContent).toContain("Claude Code only · This monthProjected usage value · Claude Max 20x ($200/mo)");
     expect(g.textContent).toMatch(/\$150 so far.*on pace for ~\$840.*plan \$200/);
     expect(g.textContent).not.toMatch(/sav/i);
     expect(how()).toMatch(/The plan multiple divides the pace by the plans' monthly price\./);
   });
 
   it("names the agents it counts when another one spent without a plan", async () => {
-    await show({ ...usage, plans: [max], run_rate: rate(400, 30) });
-    expect(gauge().textContent).toMatch(/2\.0× plan.*Claude Code use only/);
+    await show({ ...usage, plans: [{ ...max, provider: "codex", label: "Pro" }], run_rate: rate(400, 300) });
+    expect(gauge().textContent).toMatch(/Codex only · This month.*1\.5× plan.*on pace for ~\$300/);
+    expect(document.querySelector(".cost-scope")!.textContent).toContain("All agents · Last 30 days");
   });
 
   it("shows the spend and pace without a plan, and no multiple", async () => {
     await show({ ...usage, plans: [], run_rate: rate(300) });
-    expect(gauge().textContent).toMatch(/^This month's pace\$150 so faron pace for ~\$300$/);
+    expect(gauge().textContent).toMatch(/All agents · This month.*\$150 so faron pace for ~\$300/);
     expect(screen.queryByText(/× plan/)).toBeNull();
   });
 
   it("is absent without a projection", async () => {
     await show({ ...usage, plans: [max], run_rate: null });
-    expect(screen.queryByRole("figure", { name: /^This month/ })).toBeNull();
+    expect(screen.queryByRole("figure", { name: /This month/ })).toBeNull();
     expect(how()).not.toMatch(/pace/);
   });
 
@@ -102,7 +103,8 @@ describe("cost figures", () => {
     expect(compareText(usageAll)).toBeNull();
     // A previous window with requests, all on unpriced models: its cost is unknown, not nothing.
     expect(compareText({ ...usage, previous: { ...usage.previous!, cost: null } })!.text).toBe("no priced usage in the previous 30 days");
-    expect(compareText({ ...usage, previous: { ...usage.previous!, cost: null, requests: 0 } })!.text).toBe("nothing in the previous 30 days");
+    expect(compareText({ ...usage, previous: { ...usage.previous!, cost: null, requests: 0 } })!.text).toBe("+$15.80 vs no usage in the previous 30 days");
+    expect(compareText({ ...usage, previous: { ...usage.previous!, cost: 0 } })!.text).toBe("+$15.80 vs $0.00 in the previous 30 days");
   });
 
   it("marks a previous window with under half the days with prompts as thin", () => {
@@ -121,7 +123,8 @@ describe("cost figures", () => {
 describe("CostPage", () => {
   it("leads a thirty-day view with its cost and the change, and both windows with their days with prompts under How measured", async () => {
     const lede = await show(doubled);
-    expect(lede.textContent).toBe("$16 estimated cost, 2.0× the previous 30 days2.0 times the previous 30 days");
+    expect(lede.textContent).toBe("$16 estimated cost");
+    expect(screen.getByRole("button", { name: /2.0 times the previous 30 days.*Explain this change/ }).getAttribute("aria-expanded")).toBe("false");
     expect(document.querySelector(".windows")!.textContent).toBe("Oct 7 – Nov 5, 2026 vs Sep 7 – Oct 6, 2026 How measured");
     expect(screen.getByRole("button", { name: "How measured: cost" }).getAttribute("aria-expanded")).toBe("false");
     expect(how()).toMatch(/This period, Oct 7 – Nov 5, 2026: 2 of 30 days with prompts\./);
@@ -142,6 +145,7 @@ describe("CostPage", () => {
     // The whole page re-renders for the new source; that takes about a second in jsdom, longer while other files run.
     await waitFor(() => expect(document.getElementById("lede")!.textContent).toBe("$2.00 estimated cost"), { timeout: 5000 });
     expect(fetched()).toContain("/api/usage?range=30&source=codex");
+    expect(document.querySelector(".cost-scope")!.textContent).toContain("Codex · Last 30 days");
   });
 
   it("names no agent when nothing was used in the range with every source, and the agent when one is picked", async () => {
@@ -168,6 +172,7 @@ describe("CostPage", () => {
     const lede = await show(usageAll);
     expect(lede.textContent).toMatch(/^\$[\d,.]+ estimated cost since \w{3} \d+, \d{4}$/);
     expect(document.querySelector(".windows")!.textContent).toMatch(/^All time /);
+    expect(screen.queryByRole("button", { name: /Explain this change/ })).toBeNull();
     expect(within(table()).getAllByRole("columnheader").map(h => h.textContent)).toEqual(["Project", "Trend?", "Spend↓", "Cost / commit", "Cache hit"]);
   });
 
@@ -180,8 +185,39 @@ describe("CostPage", () => {
     const bar = table().querySelector('tbody tr[data-v="bar"]')!;
     expect(bar.querySelector(".spend b")!.textContent).toBe("$0.00");
     expect(bar.querySelector(".chg .d")!.textContent).toBe("−$0.00");
+    const toggle = screen.getByRole("button", { name: /Explain this change/ });
+    toggle.focus();
+    await userEvent.keyboard("{Enter}");
+    const panel = await screen.findByRole("region", { name: /What changed/ });
+    expect(panel.textContent).toContain("rose by $15.80 in foo");
+    expect(panel.textContent).toContain("fell by <$0.01 in bar");
+    expect(panel.textContent).toContain("Unpriced requests excluded · 0 previous · 1 current");
+    await userEvent.click(within(panel).getByText("Previous only"));
+    const link = within(panel).getByRole("link", { name: /#s3/ });
+    expect(link.getAttribute("href")).toBe("/cost?range=30&session=s3");
+    await userEvent.click(link);
+    expect(location.search).toBe("?range=30&session=s3");
+    await userEvent.keyboard("{Escape}");
+    await userEvent.click(toggle);
+    expect(panel.isConnected).toBe(false);
     await userEvent.click(within(foo as HTMLElement).getByRole("button", { name: "foo" }));
     expect(location.search).toBe("?range=30&inspect=foo");
+  });
+
+  it("reconciles increases and offsets before rounding and separates the priced side of an unknown change", async () => {
+    const current = { unpriced: 0, sessions: [] };
+    const rise = (project: string, cost: number) => ({ project, cost, prev_cost: 0, delta: cost, new: true, current, prior: null });
+    await show({ ...usage, totals: { ...usage.totals, cost: 17.008 }, previous: { ...usage.previous!, cost: 5 },
+      changes: [rise("first", 10.004), rise("second", 7.004),
+        { project: null, cost: 0, prev_cost: 3, delta: -3, new: false, current: null, prior: current },
+        { project: "partial", cost: null, prev_cost: 2, delta: null, new: false, current: { unpriced: 4, sessions: [] }, prior: current }] }, []);
+    await userEvent.click(screen.getByRole("button", { name: /Explain this change/ }));
+    const panel = await screen.findByRole("region", { name: /What changed/ });
+    expect(panel.textContent).toContain("Net +$12.01");
+    expect(panel.textContent).toContain("rose by $17.01 across first and second");
+    expect(panel.textContent).toContain("fell by $3.00 in (no project)");
+    expect(panel.textContent).toContain("unknown changes contribute −$2.00");
+    expect([...panel.querySelectorAll("summary strong")].map(x => x.textContent)).toEqual(["+$10.00", "+$7.00", "−$3.00", "Unknown"]);
   });
 
   it("opens a project from the table with its change against the previous period", async () => {
@@ -348,7 +384,7 @@ describe("CostPage", () => {
       expect(names()[3]).toMatch(/^Small projects/);
     });
     it("sums the small projects' change, unknown when one of them is", async () => {
-      const ch = (project: string, delta: number | null) => ({ project, cost: 0.01, prev_cost: delta == null ? null : 0.01 - delta, delta, new: false });
+      const ch = (project: string, delta: number | null) => ({ project, current: null, prior: null, cost: 0.01, prev_cost: delta == null ? null : 0.01 - delta, delta, new: false });
       await show({ ...seven(), changes: [ch("t1", 0.01), ch("t2", 0.02), ch("t3", 0), ch("t4", 0)] });
       expect(within(table()).getByText("Small projects (4)").closest("tr")!.querySelector(".chg .d")!.textContent).toBe("+$0.03");
       cleanup();
@@ -415,9 +451,11 @@ describe("CostPage", () => {
   });
 
   it("shows an unknown previous cost as unknown, with no change", async () => {
-    await show({ ...usage, previous: { ...usage.previous!, cost: null }, changes: [{ project: "foo", cost: 15.8, prev_cost: null, delta: null, new: false }] });
+    await show({ ...usage, previous: { ...usage.previous!, cost: null }, changes: [{ ...usage.changes![0]!, project: "foo", cost: 15.8, prev_cost: null, delta: null, new: false }] });
     expect(how()).toMatch(/Previous period, Sep 7 – Oct 6, 2026: –, 1 of 30 days with prompts\./);
     expect(table().querySelector('tbody tr[data-v="foo"] .chg')!.textContent).toBe("–");
+    await userEvent.click(screen.getByRole("button", { name: /Explain this change/ }));
+    expect((await screen.findByRole("region", { name: /What changed/ })).textContent).toContain("the change is unknown");
   });
 
   it("follows the cost after the project table to the heading's total, and opens a project's sheet from it", async () => {
@@ -565,9 +603,11 @@ describe("CostPage", () => {
 
   it("selecting a day on the chart lists that day's sessions by cost", async () => {
     await show(usage, []);
-    const chart = screen.getByRole("group", { name: /^Estimated cost by project per day, 30 days, peaking at \$16 on Nov 4, 2026/ });
+    expect(screen.getByRole("button", { name: "Total" }).getAttribute("aria-pressed")).toBe("true");
+    const chart = screen.getByRole("group", { name: /^Estimated cost per day, 30 days, peaking at \$16 on Nov 4, 2026/ });
     act(() => chart.focus());
     fireEvent.keyDown(chart, { key: "End" });
+    expect(screen.getByRole("tooltip").textContent).toContain("TotalUnknown");
     fireEvent.keyDown(chart, { key: "ArrowLeft" });
     expect(screen.getByText("Nov 4, 2026: $16 estimated. 7-day average $2.26")).toBeTruthy();
     fireEvent.keyDown(chart, { key: "Enter" });

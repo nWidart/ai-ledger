@@ -128,6 +128,11 @@ describe("cost chart: stack by", () => {
     expect(screen.getByRole("table", { name: "Estimated cost by model per day" })).toBeTruthy();
     expect(heads()).toEqual(["Day", "opus-4", "sonnet-4", "gpt-6", "Total"]);
     expect([...row().querySelectorAll("td")].at(-1)!.textContent).toBe(usd(19.5));
+    await sel("Total");
+    expect(heads()).toEqual(["Day", "Total"]);
+    expect(row().querySelector("td")!.textContent).toBe(usd(19.5));
+    hover();
+    expect(tipRows()).toEqual([`Total${usd(19.5)}`]);
     await userEvent.click(screen.getByRole("button", { name: "Hide data table" }));
     expect(screen.queryByRole("table")).toBeNull();
   });
@@ -295,7 +300,7 @@ describe("cost chart: zoom", () => {
   const group = () => screen.getByRole("group", { name: /^Estimated cost/ });
   const sr = () => document.querySelector(".sr")!.textContent;
   const showAll = () => screen.queryByRole("button", { name: "Show all days" });
-  const hint = () => document.querySelector("#spend .hint")!.textContent;
+  const hint = () => document.querySelector("#spend .chart-help")!.textContent;
   const slider = async () => ((await drawn()).last!.dataZoom as unknown[] | undefined) ?? [];
   /** The slider dragged to days from..to. */
   const drag = async (from: number, to: number) => (await drawn()).zoomTo(from, to);

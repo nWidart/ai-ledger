@@ -470,10 +470,11 @@ def usage_payload(cur, project, range_days, session, prices, today, automated, s
     by_project = projects(cur, rq, rp, W, fp, loops)
     recent = sorted(sess, key=lambda x: x["first_ts"] or "", reverse=True)[:300]
     top = sorted(sess, key=lambda x: -(x["cost"] or 0))[:50]
-    # One lookup over both lists (they share rows). The fallback to the first prompt scans raw lines per session: for one
-    # project (the Project page names each sessions row) every row may take it; over all projects only top_sessions may,
-    # and the other sessions rows take a stored title or None.
-    titles.with_titles(cur, recent + top, prompts=True if project else [x["session_id"] for x in top])
+    previous, earlier = previous_period(cur, project, range_days, prices, today, automated, source, af["projects"])
+    changes = project_changes(by_project, previous, sess, earlier)
+    evidence = [s for c in changes or [] for side in (c["current"], c["prior"]) if side for s in side["sessions"]]
+    # One title lookup. Keep the expensive first-prompt fallback limited to the same recent/top sessions as before.
+    titles.with_titles(cur, recent + top + evidence, prompts=[x["session_id"] for x in (recent + top if project else top)])
 
     per = lambda a, b: a / b if b else None
     totals = dict(
@@ -499,8 +500,7 @@ def usage_payload(cur, project, range_days, session, prices, today, automated, s
                error_loops=titles.with_titles(cur, loops[:50]), failed_tests=titles.with_titles(cur, failed_tests),
                sessions=recent, top_sessions=top,
                near_limit=sorted((x for x in sess if x["near_limit"]), key=lambda x: -x["context_share"]),
-               previous=previous_period(cur, project, range_days, prices, today, automated, source, af["projects"]))
-    out["changes"] = project_changes(by_project, out["previous"])
+               previous=previous, changes=changes)
     out["run_rate"] = run_rate(cur, project, prices, today, automated, source, af["projects"])
     out["prices_file"] = prices_file()
     out["plans"] = view_plans(cur, source)
@@ -627,10 +627,10 @@ def previous_dates(range_days, today):
 
 def previous_period(cur, project, range_days, prices, today, automated=False, source="", user_projects=None):
     """The equal-length period just before the view (same scope()), for the headline comparison and its sparkline.
-    None for the all-time view, which has nothing before it."""
+    Also return its scoped session rows for cost evidence. All time has no previous window."""
     dates = previous_dates(range_days, today)
     if dates is None:
-        return None
+        return None, []
     start, end = dates
     pcte, pparams = price_cte(prices)
     sql, sp = scope(project, automated, source, user_projects)
@@ -646,7 +646,7 @@ def previous_period(cur, project, range_days, prices, today, automated=False, so
     return dict(tot, **prompt_totals(cur, W, fp), **{k: calls[k] for k in ("calls", "errors", "commits", "test_runs", "tests_passed")},
                 median_session_seconds=median([x["duration_s"] for x in sess if x["duration_s"] is not None]),
                 output_per_s=timing(cur, rq, p)["output_per_s"],
-                start=start.isoformat(), end=end.isoformat(), daily=daily, by_project=by_project)
+                start=start.isoformat(), end=end.isoformat(), daily=daily, by_project=by_project), sess
 
 
 SUBJECTS = dict(tool="t.tool", mcp="t.mcp_server", skill="t.skill")  # what an inspector kind matches its name against
@@ -761,7 +761,20 @@ def palette(cur, project="", range_days=0, today=None, automated=False, source="
                 categories=[dict(id=c, label=labels.get(c, c), errors=n) for c, n in cats])
 
 
-def project_changes(by_project, previous):
+def cost_evidence(sess):
+    """Reuse the window's session costs before the recent/top cuts. Keep the payload bounded per project."""
+    groups = {}
+    for row in sess:
+        groups.setdefault(row["project"], []).append(row)
+    result = {}
+    for project, group in groups.items():
+        group.sort(key=lambda s: (s["cost"] is None, -(s["cost"] or 0), s["session_id"]))
+        result[project] = dict(unpriced=sum(s["unpriced"] for s in group),
+                               sessions=[dict(session_id=s["session_id"], cost=s["cost"]) for s in group[:3]])
+    return result
+
+
+def project_changes(by_project, previous, sess, earlier):
     """Each project's estimated-cost change against the previous period, biggest move first, for the "what changed" chart.
     new: the project had no requests at all in the previous period. Projects active only before the view count too (cost 0 now).
     A period whose requests were all on unpriced models has an unknown (None) cost, and then the delta is None too; those
@@ -770,10 +783,12 @@ def project_changes(by_project, previous):
         return None
     now = {r["project"]: r for r in by_project}
     before = {r["project"]: r for r in previous["by_project"]}
+    current, prior = cost_evidence(sess), cost_evidence(earlier)
     out = []
     for name in now.keys() | before.keys():
         c, b = (now[name]["cost"] if name in now else 0), (before[name]["cost"] if name in before else 0)
-        out.append(dict(project=name, cost=c, prev_cost=b, delta=None if c is None or b is None else c - b, new=name not in before))
+        out.append(dict(project=name, cost=c, prev_cost=b, delta=None if c is None or b is None else c - b, new=name not in before,
+                        current=current.get(name), prior=prior.get(name)))
     return sorted(out, key=lambda r: (-abs(r["delta"] if r["delta"] is not None else r["cost"] or r["prev_cost"] or 0), r["project"] or ""))
 
 

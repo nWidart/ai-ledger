@@ -70,6 +70,7 @@ afterEach(() => setOrder([]));
 
 describe("costModel", () => {
   it("stacks each stacking's series in its colors", () => {
+    expect(fills(model(d, "cost", { stack: "total" }), 0)).toEqual(["var(--text-secondary)"]);
     expect(fills(model(d), 0)).toEqual(["var(--proj-1)", "var(--proj-other)"]);
     expect(fills(model(d, "cost", { stack: "model" }), 0)).toEqual(["var(--series-1)", "var(--series-2)", "var(--series-3)"]);
     expect(fills(model(d, "cost", { stack: "source" }), 0)).toEqual(["var(--series-1)", "var(--series-2)"]);

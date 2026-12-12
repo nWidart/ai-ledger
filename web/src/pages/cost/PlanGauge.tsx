@@ -8,11 +8,14 @@ import { agentNames, gaugeFigures } from "./cost";
 export function PlanGauge({ d }: { d: UsagePayload }) {
   const g = gaugeFigures(d);
   if (!g) return null;
+  const scope = g.plan ? agentNames(d.plans.map(p => p.provider)) + " only" : d.source ? agentNames([d.source]) : "All agents";
   const top = Math.max(g.pace, g.now, g.plan?.monthly ?? 0) * 1.04 || 1, at = (v: number) => `${Math.min(100, v / top * 100)}%`;
   return (
     <figure className="gauge" aria-labelledby="gaugeTitle">
       <div className="g-head">
-        <span id="gaugeTitle" className="g-title">{g.plan ? <>This month vs plan <span className="g-plan">({usd0(g.plan.monthly)}/mo, {g.plan.labels.join(" + ")})</span></> : "This month's pace"}</span>
+        <span id="gaugeTitle" className="g-title">{scope} · This month
+          <span className="g-plan">Projected usage value{g.plan && <> · {g.plan.labels.join(" + ")} ({usd0(g.plan.monthly)}/mo)</>}</span>
+        </span>
         {g.plan && <b className="g-badge">{mult(g.plan.multiple)} plan</b>}
       </div>
       <div className="g-bar" aria-hidden="true">
@@ -23,7 +26,7 @@ export function PlanGauge({ d }: { d: UsagePayload }) {
         <span><i className="g-key now" aria-hidden="true" /><b>{usd0(g.now)}</b> so far</span>
         <span><i className="g-key pace" aria-hidden="true" />on pace for <b>~{usd0(g.pace)}</b></span>
         {g.plan && <span><i className="g-key tick" aria-hidden="true" />plan <b>{usd0(g.plan.monthly)}</b></span>}
-        {g.counted && <span className="g-note">{agentNames(g.counted)} use only</span>}
+        <span className="g-note">Estimated usage value. Your bill may differ.</span>
       </figcaption>
     </figure>
   );

@@ -90,8 +90,11 @@ export interface Previous {
   daily: { day: Day; cost: number | null; tokens: number }[];
   by_project: { project: string | null; cost: number | null; tokens: number; requests: number }[];
 }
+/** The costliest sessions in one comparison window, with their costs in that window. */
+export interface CostEvidence { unpriced: number; sessions: Pick<TitledSessionRow, "session_id" | "cost" | "title">[] }
 /** cost or prev_cost is null when that period's requests were all on unpriced models; delta is then null too. */
-export interface Change { project: string | null; cost: number | null; prev_cost: number | null; delta: number | null; new: boolean }
+export interface Change { project: string | null; cost: number | null; prev_cost: number | null; delta: number | null; new: boolean;
+  current: CostEvidence | null; prior: CostEvidence | null }
 
 /** The coding agent a session came from; "" in a filter is every source. */
 export type Source = "claude" | "codex" | "grok";
