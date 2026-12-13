@@ -13,7 +13,7 @@ import { FixResult, Scorecard } from "./FixResult";
 import { Spark } from "./Spark";
 import type { Mode } from "./view";
 import {
-  bucketOf, buckets, breakdown, byWeight, exList, incSpan, incSummary, inBucket, inTool, NOISE, RECOVERED_NOTE, series,
+  bucketOf, buckets, breakdown, byWeight, exHit, exList, incSpan, incSummary, inBucket, inTool, NOISE, RECOVERED_NOTE, series,
   label, MIN_PCT_ERRORS, msgGroups, msgList, typeColor, type Err, type Group, type MsgGroup,
 } from "./model";
 
@@ -36,12 +36,12 @@ function Pick({ c, top, sub, act }: { c: string; top: ReactNode; sub: string; ac
 }
 
 function WhereToStart() {
-  const { m, v, f, fixes, advice: { open, rules, rising, cmp, why } } = useErrors();
+  const { m, v, f, fixes, advice: { open, rules, rising, cmp, why, checking } } = useErrors();
   return <>
     <h2>Where to start</h2>
     {!f.errs.length ? <div className="empty">No errors in this range, nothing to start on.</div> : <>
       <p className="why">Ready-made fixes, ordered by time lost in retries. {rules.length && !v.project ? "Select a project to copy its open fixes in one agent prompt." : "Mark a fix to compare the periods around it."}</p>
-      <FixPrompt project={v.project} source={v.source} rules={rules} ambiguousProjects={m.data.ambiguous_projects} />
+      <FixPrompt project={v.project} source={v.source} rules={rules} failures={f.errs} ambiguousProjects={m.data.ambiguous_projects} checking={checking} />
       {open.length ? open.map(({ c, n, lost }) => <Pick key={c} c={c} top={<span className="muted">{plural(n, "error")}{lost ? ` · ${dur(lost / 1000)} lost` : ""}</span>} sub={m.cats[c]!.fix} act="Open fix and examples" />)
         : <div className="empty">Nothing open with a known fix.</div>}
       <h3 className="subh">Rising fastest</h3>
@@ -76,6 +76,7 @@ function TypeDetail({ cat }: { cat: string }) {
   }, [m, base]);
   // A linked example shows first; outside the current filters it gets its own note instead of joining the list.
   const focused = x.pinned, outside = !!focused && !base.includes(focused);
+  const failures = useMemo(() => q ? base.filter(exHit(q)) : base, [base, q]);
   const listFor = (s: string) => msg ? msgList(byMsg, s, outside ? undefined : focused, v.at ? v.gran : "range")
     : exList(base, groups, flat, s, outside ? undefined : focused, v.at ? v.gran : "range");
   const list = listFor(q);
@@ -151,7 +152,7 @@ function TypeDetail({ cat }: { cat: string }) {
       <HowMeasured what="incidents" docs="reference/glossary#errors">An incident is one agent retrying one tool with this error, each failure within {m.gap} minutes of the last and
         at most {m.maxOk} successful calls of that tool apart. {RECOVERED_NOTE}</HowMeasured></p> : null}
     <div className="fixbox"><div className="t">Potential fix</div><div>{c.fix}</div>
-      {c.snippet && <FixPrompt source={v.source} rule={c} />}
+      {c.snippet && <FixPrompt source={v.source} rule={c} failures={failures} />}
       <div className="row fixact" aria-busy={busy || undefined}>
         {fixDay ? <><span className="chip fixed">✓ Fix applied {label(fixDay, true)}</span><button type="button" id="unfix" aria-busy={busy || undefined} onClick={undo}>Undo</button></>
           : <><label className="chk">Applied on <input type="date" id="fixDate" ref={date} defaultValue={m.lastDay} min={m.firstDay} max={m.lastDay} /></label><button type="button" id="fix" aria-busy={busy || undefined} onClick={mark}>Mark fix applied</button></>}

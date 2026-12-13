@@ -649,3 +649,10 @@ The Project page's Errors block SHALL offer the same previewable agent prompt as
 #### Scenario: Another browser changed a marker
 - **WHEN** a user returns to Project or Errors with cached error data after another browser removed a marker
 - **THEN** the page refreshes the marks before offering the grouped prompt and includes the reopened rule without reloading the error history
+
+### Requirement: Verify project fixes
+The Project page SHALL include the same per-rule links to the Errors dashboard as the equivalent grouped prompt on Errors.
+
+#### Scenario: A rule below the visible list
+- **WHEN** the user copies a project prompt containing a type outside the top five
+- **THEN** its links open the matching failures on Errors, even when copied from Project

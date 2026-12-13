@@ -3,7 +3,7 @@
 import type { Category, ContextOverhead, ContextPayload, LimitsPayload, OverheadPart, Source, Ts } from "../../api";
 import { windowName } from "../limits/limits";
 import { DEFAULT_VIEW } from "../errors/view";
-import { compare, effectiveFixes, filtered, openFixes, rate, sumCalls, TOPN, typeRows, type Delta, type Fixes, type Model, type TypeRow } from "../errors/model";
+import { compare, effectiveFixes, filtered, openFixes, rate, sumCalls, TOPN, typeRows, type Delta, type Err, type Fixes, type Model, type TypeRow } from "../errors/model";
 
 export interface ErrorTypeRow { cid: string; label: string; n: number; rate: number | null; delta: Delta; row: TypeRow }
 export interface ErrorsBlock {
@@ -12,6 +12,7 @@ export interface ErrorsBlock {
   /** The five most frequent types, in the type table's order, with the comparison's words ("vs previous 30 days"). */
   types: ErrorTypeRow[]; cmp: string;
   rules: Category[];
+  failures: Err[];
 }
 
 /** The Errors page's default view (day granularity, subagents in, noise shown) for the project, range and source. The page's
@@ -23,7 +24,7 @@ export function errorsBlock(m: Model, v: { project: string; range: number; sourc
   const view = errorsView(v), f = filtered(m, view), calls = sumCalls(view, f.calls), errors = f.errs.length;
   const rows = typeRows(m, view, f), rules = openFixes(m, effectiveFixes(m.data, localFixes, m.lastDay), rows).map(r => m.cats[r.cid]!);
   const types = rows.slice(0, TOPN).map(row => ({ cid: row.cid, label: m.cats[row.cid]?.label ?? row.cid, n: row.n, rate: row.rate, delta: row.delta, row }));
-  return { errors, calls, rate: rate(errors, calls), types, rules, cmp: compare(m, view, f).cmp };
+  return { errors, calls, rate: rate(errors, calls), types, rules, failures: f.errs, cmp: compare(m, view, f).cmp };
 }
 
 export interface LimitWindowRow { key: string; name: string; share: number; points: number | null }

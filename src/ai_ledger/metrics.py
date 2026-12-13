@@ -292,8 +292,12 @@ JSON_INPUT_CAP = 300
 
 
 def error_detail(cur, tool_use_id):
-    """The full recorded input, error and followup of one tool call, or None. cut: the fields that hit an ingest cap."""
-    r = rows(cur, "SELECT input_summary AS i, error AS e, followup AS r FROM tool_calls WHERE tool_use_id = ?", [tool_use_id])
+    """One tool call's context and recorded text, or None. cut: the fields that hit an ingest cap."""
+    r = rows(cur, """
+        SELECT coalesce(s.project, '(unknown)') AS project, t.tool, s.source,
+               t.input_summary AS i, t.error AS e, t.followup AS r
+        FROM tool_calls t LEFT JOIN sessions s USING (session_id)
+        WHERE t.tool_use_id = ?""", [tool_use_id])
     if not r:
         return None
     d = {k: v or "" for k, v in r[0].items()}
