@@ -76,7 +76,7 @@ export function ErrorsPage() {
   const advice = useMemo(() => {
     if (!m || !f) return;
     const result = whereToStart(m, view, f, fixes);
-    return loading || error ? { ...result, rules: [] } : result;
+    return { ...result, checking: loading, rules: error ? [] : result.rules };
   }, [m, f, fixes, view, loading, error]);
 
   // push: add a history entry (Back retraces it). A new type starts its search over.

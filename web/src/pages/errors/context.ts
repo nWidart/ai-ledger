@@ -9,7 +9,7 @@ import type { Mode } from "./view";
 
 export interface ErrorsCtx {
   m: Model; v: View; f: Filtered; vt: ViewTypes; fixes: Fixes;
-  advice: ReturnType<typeof whereToStart>;
+  advice: ReturnType<typeof whereToStart> & { checking: boolean };
   /** The failed writes not yet dismissed or saved, one per type and kind. */
   markErrors: FixError[];
   /** The types with a fix write on its way: they show "Saving…". */

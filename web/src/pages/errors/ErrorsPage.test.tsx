@@ -182,6 +182,33 @@ describe("ErrorsPage", () => {
     expect(writeText.mock.calls[1]![0].match(/^https?:\/\/.+$/gm)).toEqual([location.origin + "/errors?ex=g1"]);
   });
 
+  it("keeps a selected manual copy open as new failures arrive and retires earlier clipboard feedback", async () => {
+    const api = serve();
+    api.payload = lostPayload;
+    history.replaceState(null, "", "/errors?range=0&cat=git");
+    const client = await page();
+    const writeText = vi.fn().mockRejectedValueOnce(new Error("denied")).mockResolvedValue(undefined);
+    Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
+    const copy = screen.getByRole("button", { name: "Copy agent prompt" });
+    await userEvent.click(copy);
+    const preview = await screen.findByRole<HTMLTextAreaElement>("textbox", { name: "Agent prompt" });
+    const add = (id: string) => {
+      api.payload = { ...api.payload, errors: [...api.payload.errors, { ...api.payload.errors[0]!, id, c: "git", n: null }] };
+      ingested(client);
+    };
+    add("new1");
+    await waitFor(() => expect(preview.value).toContain("/errors?ex=new1"));
+    expect(document.activeElement).toBe(preview);
+    expect(preview.value.slice(preview.selectionStart, preview.selectionEnd)).toBe(preview.value);
+    expect(screen.queryByText(/Could not copy/)).toBeNull();
+    await userEvent.click(copy);
+    expect(await screen.findByText("Prompt copied.")).toBeTruthy();
+    expect(writeText).toHaveBeenLastCalledWith(preview.value);
+    add("new2");
+    await waitFor(() => expect(preview.value).toContain("/errors?ex=new2"));
+    expect(screen.queryByText("Prompt copied.")).toBeNull();
+  });
+
   it.each(["(unknown)", "service"])("does not group unrelated failures under %s", async project => {
     stubErrors({ ...lostPayload, ambiguous_projects: ["service"], errors: lostPayload.errors.map(e => ({ ...e, p: project })) });
     history.replaceState(null, "", "/errors?range=0&project=" + project);
@@ -198,7 +225,7 @@ describe("ErrorsPage", () => {
       extra("git", { id: "wrong-project", p: "bar" }), extra("git", { id: "wrong-agent", src: "codex" }), extra("git", { id: "" }),
       extra("ls_alias", { sub: 1 }), extra("edit_unread", { d: "2026-09-10" })] };
     history.replaceState(null, "", "/errors?project=foo&source=claude&range=30&sub=0");
-    await page();
+    const client = await page();
     const writeText = vi.fn((_text: string) => Promise.reject(new Error("denied")));
     Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
     await userEvent.click(screen.getByRole("button", { name: "Copy project prompt" }));
@@ -216,6 +243,14 @@ describe("ErrorsPage", () => {
     expect(document.activeElement).toBe(preview);
     expect(preview.value.slice(preview.selectionStart, preview.selectionEnd)).toBe(prompt);
     expect(api.requests).toEqual([]);
+    const held = api.holdGet(1);
+    api.payload = { ...api.payload, errors: [...api.payload.errors, extra("git", { id: "g4" })] };
+    ingested(client);
+    await waitFor(() => expect(payloadGets()).toBe(2));
+    expect(document.activeElement).toBe(preview);
+    held.release();
+    await waitFor(() => expect(preview.value).toContain("/errors?ex=g4"));
+    expect(document.activeElement).toBe(preview);
   });
 
   describe("applied fixes scorecard", () => {

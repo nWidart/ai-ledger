@@ -261,7 +261,10 @@ export interface PalettePayload {
   categories: { id: string | null; label: string | null; errors: number }[];
 }
 
-export interface ErrorDetail { id: string; i: string; e: string; r: string; cut: ("i" | "e" | "r")[] }
+export interface ErrorDetail {
+  id: string; project: string; tool: string; source: Source | "";
+  i: string; e: string; r: string; cut: ("i" | "e" | "r")[];
+}
 
 // Limits (/api/limits, limits.py payload): plan-limit windows per provider, their forecast, history and value.
 export interface LimitPoint { t: Ts; pct: number; measured: boolean }

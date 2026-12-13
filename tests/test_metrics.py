@@ -677,11 +677,13 @@ class MetricsTest(unittest.TestCase):
         c = self.con.cursor()
         long_cmd, json_in = "echo " + "x" * 600, "{" + "a" * 299
         store.insert(c, "tool_calls", ["tool_use_id", "session_id", "tool", "input_summary", "is_error", "error", "followup"], [
-            ("d1", "s9", "Bash", long_cmd, True, "e" * 700, None), ("d2", "s9", "Edit", json_in, True, "short", "ok")])
+            ("d1", "s1", "Bash", long_cmd, True, "e" * 700, None), ("d2", "s9", "Edit", json_in, True, "short", "ok")])
         try:
             d1 = metrics.error_detail(c, "d1")
             self.assertEqual((d1["i"], d1["r"], d1["cut"]), (long_cmd, "", ["e"]))
-            self.assertEqual(metrics.error_detail(c, "d2")["cut"], ["i"])
+            self.assertEqual((d1["project"], d1["tool"], d1["source"]), ("foo", "Bash", "claude"))
+            d2 = metrics.error_detail(c, "d2")  # missing session
+            self.assertEqual((d2["project"], d2["tool"], d2["source"], d2["cut"]), ("(unknown)", "Edit", "", ["i"]))
             self.assertIsNone(metrics.error_detail(c, "missing"))
         finally:
             c.execute("DELETE FROM tool_calls WHERE tool_use_id IN ('d1', 'd2')")

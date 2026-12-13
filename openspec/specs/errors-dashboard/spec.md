@@ -1005,3 +1005,13 @@ Agent prompts SHALL list each linkable failure once under its matching rule usin
 #### Scenario: Grouped fixes
 - **WHEN** a user previews or copies the project prompt
 - **THEN** each eligible rule includes the links for all its failures in the filtered range, including those beyond the visible list
+
+#### Scenario: An agent reads one failure without a browser
+- **WHEN** the agent requests `GET /api/error?id=` for a linked failure
+- **THEN** the response identifies that call's project, tool and agent source alongside the recorded input, error, follow-up and truncation markers
+- **AND** a missing session leaves the call available with project `(unknown)` and an empty source
+
+#### Scenario: A new failure arrives during manual copy
+- **WHEN** a background refresh adds matching failures to a preview for the same target
+- **THEN** the preview stays open, keeps focus and extends a full selection to include the new links
+- **AND** clipboard feedback from the earlier prompt is cleared
