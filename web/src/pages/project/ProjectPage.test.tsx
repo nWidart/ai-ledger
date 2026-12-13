@@ -259,6 +259,7 @@ describe("ProjectPage", () => {
       expect(panel.getByText("1 open fix")).toBeTruthy();
       const prompt = panel.getByRole<HTMLTextAreaElement>("textbox", { name: "Agent prompt" }).value;
       expect(prompt).toContain("Path outside isolated worktree");
+      expect(prompt.match(/^https?:\/\/.+$/gm)).toEqual([location.origin + "/errors?ex=worktree0"]);
       expect(panel.getByRole("button", { name: "Copy project prompt" })).toBeTruthy();
       unmount();
       // Another browser unmutes git and undoes the tests marker. The cached errors still have the old decisions.

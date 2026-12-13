@@ -208,7 +208,7 @@ export function ErrorsBlock({ errors, scope }: { errors: ApiState<ErrorsPayload>
           <Facts facts={[[num(e.errors), "failed tool calls"], [e.rate == null ? "n/a" : `${num(e.rate, 1)}%`, `error rate, ${num(e.calls)} calls`]]} />
           <TopErrorTypes types={e.types} cmp={e.cmp} scope={scope} />
           {errors.data && !errors.loading && !errors.error &&
-            <FixPrompt project={scope.project} source={scope.source} rules={e.rules} ambiguousProjects={errors.data.ambiguous_projects} />}
+            <FixPrompt project={scope.project} source={scope.source} rules={e.rules} failures={e.failures} ambiguousProjects={errors.data.ambiguous_projects} />}
         </>}
       </>}
     </Block>

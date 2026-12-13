@@ -131,7 +131,7 @@ The panel says "Nothing open with a known fix" and "Nothing is rising in this ra
 
 **Controls** Selecting an item in either list opens its type. In Applied fixes, a type with errors in the view opens from its name.
 
-Select one project to see **Copy project prompt** when it has open fixes. The prompt includes each open rule once, in the same order as **Open fixes**, including any beyond the first four. It follows the full filtered range even when you select a day or week on the chart. Use **Preview prompt** to check the list before copying.
+Select one project to see **Copy project prompt** when it has open fixes. The prompt includes each open rule once, in the same order as **Open fixes**, including any beyond the first four. Each rule links to its matching failures across the full filtered range, even when you select a day or week on the chart. Use **Preview prompt** to check the links before copying.
 
 If two repositories share a name, copy one fix at a time. AI Ledger groups multiple folders only when Git confirms that they belong to the same repository, including linked worktrees. The shared labels `(unknown)`, `(temp)` and `codex-desktop` only offer individual prompts.
 
@@ -143,7 +143,7 @@ If two repositories share a name, copy one fix at a time. AI Ledger groups multi
 
 1. **Why**: one sentence on what the type is.
 2. **Incident line**: "N errors in M incidents, X% did not recover", the time lost in retry loops and the largest incident ("Largest: N attempts over 3m"). Its **How measured** toggletip says what an incident is and what recovered means. Durations read in one unit, as on every page: "42s", "7m", "1.5h".
-3. **Potential fix** shows the suggested fix. When it includes a rule, **Copy instruction line** copies just the line. **Copy agent prompt** asks a coding agent to check its working directory and apply that rule in its current project. The project name stays on the page. Both actions stay available for muted and fixed types. [Review and apply the prompt](/ai-ledger/improve/tool-failures/#ask-an-agent-to-apply-the-fix) before marking the fix.
+3. **Potential fix** shows the suggested fix. When it includes a rule, **Copy instruction line** copies just the line. **Copy agent prompt** links each matching failure and asks the agent to check the rule against it before editing. Narrow the links with the chart, tool or example search. The project name stays on the page. Both actions stay available for muted and fixed types. [Review and apply the prompt](/ai-ledger/improve/tool-failures/#ask-an-agent-to-apply-the-fix) before marking the fix.
 4. **Fix marker**: a date field **Applied on** (today by default, no earlier than the first day of the store) and **Mark fix applied**; once marked, **✓ Fix applied** with the date and **Undo**. A marker applies to all projects. While a write waits the page shows "Saving…"; a failed write shows a message beside the marker.
 5. **Mute**: **Mute this type** or **Unmute**. A muted type counts as noise. **Harness / connection failure** and **User rejected the action** are always noise and cannot be muted; the detail says so instead.
 6. [**Did the fix help?**](#did-the-fix-help) appears after you mark a fix.

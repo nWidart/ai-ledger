@@ -35,7 +35,9 @@ Your data stays on your machine. The store keeps every transcript line, **includ
 - On [Cost](https://nwidart.github.io/ai-ledger/pages/cost/#explain-this-change), select **Explain this change** to see which projects raised or lowered the estimate. Expand a project to inspect sessions from either period.
 - **Errors** suggests the fix with the most retry time at stake. Choose **View incidents** to inspect failures or **Change** to see which types moved the rate. After marking a fix, use **Did the fix help?** to compare equal periods. The comparison flags small samples and cannot establish cause.
 
-To fix recurring tool failures, open a type on **Errors** and choose **Copy agent prompt** next to its instruction line. For all open fixes in one project, choose **Copy project prompt** in the project's **Errors** block. If multiple repositories share the project name, copy one fix at a time. The prompt leaves out project names and transcript examples. Preview it, then paste it into your coding agent in the intended checkout.
+To fix recurring tool failures, open a type on **Errors** and choose **Copy agent prompt** next to its instruction line. For all open fixes in one project, choose **Copy project prompt** in the project's **Errors** block. If multiple repositories share the project name, copy one fix at a time.
+
+Each proposed rule links to the matching failures so the agent can check whether the fix would have helped. The prompt leaves out project names and transcript text. Preview it, then paste it into a trusted coding agent in the intended checkout. Keep AI Ledger running so the agent can open the links.
 
 For an optional [return briefing](https://nwidart.github.io/ai-ledger/concepts/how-it-works/#since-your-last-visit), open the status beside **Refresh** and select **Since your last visit**. The first visit saves a baseline in this browser. On return, you’ll see links for more sessions waiting for you, repeated failures, new limit warnings or a substantial change in estimated 24-hour cost. If nothing qualifies, the briefing stays hidden.
 

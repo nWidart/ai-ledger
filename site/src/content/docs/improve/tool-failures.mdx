@@ -62,10 +62,12 @@ For Grok, paste the rule into the instruction file your Grok CLI reads; to keep 
 ### Ask an agent to apply the fix
 
 1. Choose what to fix. For one type, open **Potential fix** on Errors. For several, select a project and close the type to return to **Where to start**, or go to the project's **Errors** block.
-2. Check the project in the picker, then select **Preview prompt** to review the rules. A project prompt includes all open rules in the filtered range, even those below the visible list. It skips muted types and types already marked fixed. Neither prompt includes project names or transcript examples.
+2. Check the project in the picker, then select **Preview prompt** to review the rules and their error links. A project prompt includes all open rules in the filtered range, even those below the visible list. It skips muted types and types already marked fixed. Narrow the date range if the prompt is long.
 3. Select **Copy agent prompt** for one type or **Copy project prompt** for the group. If the browser blocks copying, AI Ledger selects the prompt in a read-only field. Press `⌘C` on macOS or `Ctrl+C` on Linux.
-4. Paste it into a coding agent working in that project. The prompt asks the agent to read the existing instructions, check placeholders against the repo, avoid duplicates and explain any skipped rules.
+4. Paste it into a trusted coding agent working in that project. Keep AI Ledger running at the same address. The agent can open each failure in Errors or read the individual record as JSON. It should check whether the rule would have prevented the failure and explain any changes it cannot verify.
 5. Review the diff. Copying alone leaves the files and fix markers untouched. On Errors, select **Mark fix applied** only for rules you adopted. Each marker applies across all projects.
+
+The prompt omits project names and transcript text. Opening a link can reveal commands, error messages and other sensitive details. Only share it with an agent you trust to read those records. An agent on another machine may be unable to reach your local AI Ledger.
 
 ### Paste the ready-made fix
 
