@@ -174,19 +174,28 @@ def start_ts(cur, d):
 
 # ---------- errors dashboard ----------
 
-def error_fixes(cur):
-    """The fix markers the user set on the Errors page: {error type: "YYYY-MM-DD"}."""
-    return {c: d.isoformat() for c, d in cur.execute("SELECT category, fixed_on FROM error_marks WHERE fixed_on IS NOT NULL ORDER BY 1").fetchall()}
-
-
-def error_muted(cur):
-    """The error types the user muted on the Errors page, sorted."""
-    return [c for (c,) in cur.execute("SELECT category FROM error_marks WHERE muted ORDER BY 1").fetchall()]
-
-
 def error_marks(cur):
-    """What the user told the Errors page, the one shape every marks endpoint answers: {fixes: {type: day}, muted: [type]}."""
-    return dict(fixes=error_fixes(cur), muted=error_muted(cur))
+    """Read the three parts together. An explicit Undo overrides a legacy browser marker, a mute alone does not."""
+    marks = cur.execute("SELECT category, fixed_on, muted, fix_decided FROM error_marks ORDER BY 1").fetchall()
+    return dict(fixes={c: d.isoformat() for c, d, _, _ in marks if d is not None},
+                muted=[c for c, _, muted, _ in marks if muted],
+                undone=[c for c, d, _, decided in marks if decided and d is None])
+
+
+def ambiguous_projects(cur):
+    """Only combine distinct working folders when Git confirms a shared repository. Keep paths off the wire."""
+    groups = cur.execute("""
+        SELECT project, list(DISTINCT cwd) FROM sessions WHERE project IS NOT NULL
+        GROUP BY project HAVING count(DISTINCT cwd) > 1 OR (count(cwd) > 0 AND count(cwd) < count(*))
+        ORDER BY project""").fetchall()
+    ambiguous = []
+    for project, folders in groups:
+        if project in ("(unknown)", TEMP_PROJECT, *store.APP_WORKSPACES.values()):
+            continue  # These buckets never offer grouped prompts.
+        common = folders[0] and store.git_common_dir(folders[0])
+        if not common or any(not cwd or store.git_common_dir(cwd) != common for cwd in folders[1:]):
+            ambiguous.append(project)
+    return ambiguous
 
 
 def errors_payload(cur, last_ingest=None, today=None):
@@ -214,6 +223,7 @@ def errors_payload(cur, last_ingest=None, today=None):
         WHERE t.start_ts IS NOT NULL GROUP BY 1, 2, 5 ORDER BY 1, 2, 5""").fetchall()
     return dict(generated=last_ingest, today=(today or local_today(cur)).isoformat(), project_order=project_order(cur), categories=[{k: r[k] for k in ("id", "label", "why", "fix", "snippet")} for r in RULES],
                 errors=errs, calls=[list(c) for c in calls], error_days=error_days(cur), incidents=inc, **error_marks(cur),
+                ambiguous_projects=ambiguous_projects(cur),
                 incident_gap_minutes=INCIDENT_GAP_MINUTES, incident_max_ok=INCIDENT_MAX_OK)
 
 

@@ -4,7 +4,7 @@ description: Failed tool calls by type, the time they cost, and a fix to paste i
 spec: [errors-dashboard, tool-inspector]
 ---
 
-Errors answers: which tool calls fail, which error types fail most and fastest, how much time the retry loops cost, and what changed after a recorded fix. It reads the failed tool calls of every coding agent (Claude Code, Codex and Grok), sorts each into an error type, groups repeated failures into incidents, and gives each type a ready-made fix to paste into `CLAUDE.md` or `AGENTS.md`. The page is at `/errors`.
+Errors shows which tool calls fail, which error types rise fastest, how much time retry loops cost and what changed after a recorded fix. It groups failed calls from Claude Code, Codex and Grok by type and incident. For types with a ready-made rule, copy the line or ask an agent to apply it. The page is at `/errors`.
 
 A Grok shell command (`run_terminal_command`) that exits non-zero is a failed call, even when Grok marks it completed. Grok's MCP calls (`use_tool`) are listed under the MCP tool's name and server.
 
@@ -131,6 +131,10 @@ The panel says "Nothing open with a known fix" and "Nothing is rising in this ra
 
 **Controls** Selecting an item in either list opens its type. In Applied fixes, a type with errors in the view opens from its name.
 
+Select one project to see **Copy project prompt** when it has open fixes. The prompt includes each open rule once, in the same order as **Open fixes**, including any beyond the first four. It follows the full filtered range even when you select a day or week on the chart. Use **Preview prompt** to check the list before copying.
+
+If two repositories share a name, copy one fix at a time. AI Ledger groups multiple folders only when Git confirms that they belong to the same repository, including linked worktrees. The shared labels `(unknown)`, `(temp)` and `codex-desktop` only offer individual prompts.
+
 ### Type detail
 
 **Shows** the open type, in place of Where to start. On a narrow screen (900 px or less) it opens as a sheet. **Back to types** and **✕** close it. The open type is in the URL. A session or tool sheet opened from it stacks over it with **← Back**: Back, Close, Esc or a click beside it returns to the type and to the link.
@@ -139,7 +143,7 @@ The panel says "Nothing open with a known fix" and "Nothing is rising in this ra
 
 1. **Why**: one sentence on what the type is.
 2. **Incident line**: "N errors in M incidents, X% did not recover", the time lost in retry loops and the largest incident ("Largest: N attempts over 3m"). Its **How measured** toggletip says what an incident is and what recovered means. Durations read in one unit, as on every page: "42s", "7m", "1.5h".
-3. **Potential fix**: the fix text, and where one exists a snippet to paste and **Copy instruction line**.
+3. **Potential fix** shows the suggested fix. When it includes a rule, **Copy instruction line** copies just the line. **Copy agent prompt** asks a coding agent to check its working directory and apply that rule in its current project. The project name stays on the page. Both actions stay available for muted and fixed types. [Review and apply the prompt](/ai-ledger/improve/tool-failures/#ask-an-agent-to-apply-the-fix) before marking the fix.
 4. **Fix marker**: a date field **Applied on** (today by default, no earlier than the first day of the store) and **Mark fix applied**; once marked, **✓ Fix applied** with the date and **Undo**. A marker applies to all projects. While a write waits the page shows "Saving…"; a failed write shows a message beside the marker.
 5. **Mute**: **Mute this type** or **Unmute**. A muted type counts as noise. **Harness / connection failure** and **User rejected the action** are always noise and cannot be muted; the detail says so instead.
 6. [**Did the fix help?**](#did-the-fix-help) appears after you mark a fix.

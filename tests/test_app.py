@@ -423,8 +423,8 @@ class FixEndpointTest(unittest.TestCase):
     def marks(self):
         return {c: d.isoformat() for c, d in self.con.execute("SELECT category, fixed_on FROM error_marks WHERE fixed_on IS NOT NULL").fetchall()}
 
-    def answer(self, fixes=None, muted=None):
-        return {"fixes": fixes or {}, "muted": muted or []}
+    def answer(self, fixes=None, muted=None, undone=None):
+        return {"fixes": fixes or {}, "muted": muted or [], "undone": undone or []}
 
     def rows(self):
         return self.con.execute("SELECT category, fixed_on IS NULL FROM error_marks ORDER BY 1").fetchall()
@@ -434,8 +434,8 @@ class FixEndpointTest(unittest.TestCase):
         self.assertEqual(self.post({"category": "x", "day": "2026-11-04"}), (200, self.answer({"x": "2026-11-04"})))
         self.assertEqual(self.post({"category": "y", "day": today}), (200, self.answer({"x": "2026-11-04", "y": today})))
         self.assertEqual(self.post({"category": "x", "day": "2026-10-01"}), (200, self.answer({"x": "2026-10-01", "y": today})))
-        self.assertEqual(self.post({"category": "x", "day": None}), (200, self.answer({"y": today})))
-        self.assertEqual(self.post({"category": "x", "day": None}), (200, self.answer({"y": today})))  # removing a missing one is fine
+        self.assertEqual(self.post({"category": "x", "day": None}), (200, self.answer({"y": today}, undone=["x"])))
+        self.assertEqual(self.post({"category": "x", "day": None}), (200, self.answer({"y": today}, undone=["x"])))  # removing a missing one is fine
         self.assertEqual(self.marks(), {"y": today})
         self.assertEqual(metrics.errors_payload(self.con.cursor())["fixes"], {"y": today})
 
@@ -482,7 +482,7 @@ class FixEndpointTest(unittest.TestCase):
         self.post({"category": "x", "day": "2026-11-04"})
         self.post({"category": "x", "day": None})
         self.assertEqual(self.rows(), [("x", True)])
-        self.assertEqual(self.post({"fixes": {"x": "2026-11-04", "y": "2026-11-03"}}, path=self.IMPORT), (200, self.answer({"y": "2026-11-03"})))
+        self.assertEqual(self.post({"fixes": {"x": "2026-11-04", "y": "2026-11-03"}}, path=self.IMPORT), (200, self.answer({"y": "2026-11-03"}, undone=["x"])))
         self.assertEqual(self.marks(), {"y": "2026-11-03"})
         self.assertEqual(self.post({"category": "x", "day": "2026-11-05"})[1], self.answer({"x": "2026-11-05", "y": "2026-11-03"}))  # a mark after the undo
 
@@ -491,7 +491,7 @@ class FixEndpointTest(unittest.TestCase):
         self.post({"category": "git", "muted": True}, path=self.MUTE)
         self.assertEqual(self.post({"fixes": {"git": "2026-11-04"}}, path=self.IMPORT), (200, self.answer({"git": "2026-11-04"}, ["git"])))
         self.post({"category": "git", "day": None})
-        self.assertEqual(self.post({"fixes": {"git": "2026-11-04"}}, path=self.IMPORT), (200, self.answer({}, ["git"])))  # an undone one stays so
+        self.assertEqual(self.post({"fixes": {"git": "2026-11-04"}}, path=self.IMPORT), (200, self.answer({}, ["git"], ["git"])))  # an undone one stays so
 
     def test_a_store_error_answers_500_and_frees_the_lock(self):
         for path, body, fn in (("/api/errors/fix", {"category": "x", "day": None}, "set_error_fix"),
@@ -514,7 +514,7 @@ class FixEndpointTest(unittest.TestCase):
         self.post({"category": "z", "muted": True}, path=self.MUTE)
         self.post({"category": "w", "muted": True}, path=self.MUTE)
         self.post({"category": "w", "muted": False}, path=self.MUTE)
-        self.assertEqual(self.get("/api/errors/marks"), (200, self.answer({"x": "2026-11-04"}, ["z"])))
+        self.assertEqual(self.get("/api/errors/marks"), (200, self.answer({"x": "2026-11-04"}, ["z"], ["y"])))
         self.assertEqual(self.get("/api/errors/marks", host="example.com")[0], 403)
         self.assertEqual(self.get("/api/errors/marks", host="localhost:8765")[0], 301)
         self.assertEqual(self.get("/api/errors/fixes")[0], 404)  # replaced: the endpoint was never released
@@ -527,8 +527,8 @@ class FixEndpointTest(unittest.TestCase):
         self.assertEqual(self.post({"category": "x", "muted": True}, path=self.MUTE), (200, self.answer({"x": "2026-11-04"}, ["x"])))
         self.assertEqual(self.post({"category": "b", "muted": True}, path=self.MUTE), (200, self.answer({"x": "2026-11-04"}, ["b", "x"])))
         self.assertEqual(self.post({"category": "x", "muted": True}, path=self.MUTE)[0], 200)  # twice is fine
-        self.assertEqual(self.post({"category": "x", "day": None})[1], self.answer({}, ["b", "x"]))  # an undo keeps muted
-        self.assertEqual(self.post({"category": "b", "muted": False}, path=self.MUTE), (200, self.answer({}, ["x"])))
+        self.assertEqual(self.post({"category": "x", "day": None})[1], self.answer({}, ["b", "x"], ["x"]))  # an undo keeps muted
+        self.assertEqual(self.post({"category": "b", "muted": False}, path=self.MUTE), (200, self.answer({}, ["x"], ["x"])))
         self.assertEqual(metrics.errors_payload(self.con.cursor())["muted"], ["x"])
 
     def test_refuses_a_mute_that_is_not_valid(self):

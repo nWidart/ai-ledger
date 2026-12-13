@@ -64,7 +64,16 @@ export const queries = {
     }),
   insights: (v: View) => queryOptions({ queryKey: ["insights", view(v)], queryFn: get<InsightsPayload>(insightsUrl(v)) }),
   context: (v: View) => queryOptions({ queryKey: ["context", view(v)], queryFn: get<ContextPayload>(contextUrl(v)) }),
-  errors: queryOptions({ queryKey: ["errors"], queryFn: get<ErrorsPayload>(errorsUrl) }),
+  errors: queryOptions({
+    queryKey: ["errors"], refetchOnMount: "always",
+    queryFn: async ({ client, queryKey, signal }): Promise<ErrorsPayload> => {
+      // Other browsers' marker changes do not advance last_change. On a revisit only the marks need refreshing.
+      const cached = client.getQueryState<ErrorsPayload>(queryKey);
+      if (!cached?.data || cached.isInvalidated) return getJson<ErrorsPayload>(errorsUrl, { signal });
+      const marks = await getJson<Marks>(errorMarksUrl, { signal });
+      return { ...cached.data, fixes: marks.fixes, muted: marks.muted, undone: marks.undone };
+    },
+  }),
   errorMarks: queryOptions({ queryKey: ["errors", "marks"], queryFn: get<Marks>(errorMarksUrl) }),
   // A failed call's text does not change, so a sheet reopened later needs no refetch even after an ingest.
   errorDetail: (id: string) => queryOptions({ queryKey: ["errors", "detail", id], queryFn: get<ErrorDetail>(errorUrl(id)), staleTime: Infinity }),

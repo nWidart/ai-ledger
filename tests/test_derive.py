@@ -56,6 +56,15 @@ class ProjectTest(unittest.TestCase):
         with mock.patch.object(store, "TEMP_PREFIXES", ()):
             self.assertEqual(store.resolve_project(wt), "foo")
             self.assertEqual(store.resolve_project(repo), "foo")
+            con = store.open_store(os.path.join(self.tmp, "test.duckdb"))
+            self.addCleanup(con.close)
+            con.execute("INSERT INTO sessions (session_id, project, cwd) VALUES ('a', 'foo', ?), ('b', 'foo', ?)", [repo, wt])
+            self.assertEqual(metrics.errors_payload(con)["ambiguous_projects"], [])
+            other = os.path.join(self.tmp, "client-b", "foo")
+            os.makedirs(other)
+            self.git("init", "-q", cwd=other)
+            con.execute("INSERT INTO sessions (session_id, project, cwd) VALUES ('c', 'foo', ?)", [other])
+            self.assertEqual(metrics.errors_payload(con)["ambiguous_projects"], ["foo"])
 
     def test_paths_without_a_git_checkout(self):
         codex = os.path.expanduser("~/Documents/Codex")

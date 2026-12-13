@@ -207,6 +207,8 @@ export interface Incident {
   rid: string | null; ri: string; rts: Ts | null;
 }
 export interface ErrorsPayload {
+  /** Project labels that cannot be traced to a single repository. */
+  ambiguous_projects: string[];
   generated: string | null; today: Day; project_order: string[]; categories: Category[]; errors: ErrorRow[];
   /** [day, project, calls, subagent calls, source] */
   calls: [Day, string, number, number, Source][];
@@ -215,6 +217,8 @@ export interface ErrorsPayload {
   incidents: Incident[]; incident_gap_minutes: number; incident_max_ok: number;
   /** The fix markers kept in the store, error type -> the day the fix went in; they follow the user across ports and browsers. */
   fixes: Record<string, Day>;
+  /** Explicitly undone types must stay open even when a browser still has an old marker. */
+  undone: string[];
   /** The error types the user muted (sorted): the page counts them as noise. */
   muted: string[];
 }
@@ -696,7 +700,7 @@ export const liveSessionUrl = (id: string, o: { after?: string | null; text?: bo
   `/api/live/session?${qs({ id, after: o.after, text: o.text })}`;
 export const liveEventsUrl = "/api/live/events";
 export const errorsUrl = "/api/errors";
-/** POST {category, day: Day | null} (null removes the marker); answers the full marks, {fixes, muted}. */
+/** POST {category, day: Day | null} (null removes the marker); answers the full marks, {fixes, muted, undone}. */
 export const errorFixUrl = "/api/errors/fix";
 /** POST {category, muted: boolean}: mutes or unmutes a type, leaving its fix day as it is; answers the full marks. */
 export const errorMuteUrl = "/api/errors/mute";

@@ -634,3 +634,18 @@ When the current project has activity and a comparable preceding period, the hea
 #### Scenario: All time
 - **WHEN** the user switches to all time
 - **THEN** no previous period comparison appears
+
+### Requirement: Copy project fixes from the Errors block
+The Project page's Errors block SHALL offer the same previewable agent prompt as Where to start for that project, range and source with the default Errors filters. It SHALL count and include all open rules before the top-five cutoff and omit the action when none qualify.
+
+#### Scenario: A less frequent type has a rule
+- **WHEN** the sixth most common type has an open rule and the top five do not
+- **THEN** the block offers a prompt with the sixth type's rule
+
+#### Scenario: The browser still holds a fix marker
+- **WHEN** a user opens Project before Errors has imported two valid browser markers and the store has undone one of them
+- **THEN** the project prompt includes the undone type, omits the undecided type with a browser marker and leaves both markers for Errors to import
+
+#### Scenario: Another browser changed a marker
+- **WHEN** a user returns to Project or Errors with cached error data after another browser removed a marker
+- **THEN** the page refreshes the marks before offering the grouped prompt and includes the reopened rule without reloading the error history

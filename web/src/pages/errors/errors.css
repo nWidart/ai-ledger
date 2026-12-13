@@ -220,13 +220,10 @@
 .pg-errors .fixerr { color: var(--critical-text); font-size: .75rem; }
 .pg-errors .fixbox { background: var(--surface-2); border-radius: 10px; padding: 12px; margin-bottom: 12px; }
 .pg-errors .fixbox .t { font-size: .75rem; text-transform: uppercase; letter-spacing: .04em; color: var(--text-muted); margin-bottom: 4px; }
-.pg-errors pre.snip { margin: 8px 0 0; padding: 10px; background: var(--surface-1); border: 1px solid var(--border); border-radius: 8px;
-  font: .75rem/1.4 var(--font-mono); white-space: pre-wrap; word-break: break-word; }
 .pg-errors .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .pg-errors .row.between { justify-content: space-between; }
 .pg-errors .row.nowrap { flex-wrap: nowrap; }
 .pg-errors .row.shrink { min-width: 0; }
-.pg-errors .snip + .row { margin-top: 8px; }
 .pg-errors .row.fixact { margin-top: 10px; }
 .pg-errors .row.exhead { margin-top: 4px; }
 /* Type sizes the detail repeats: 13px (sm) and 12px (xs). */

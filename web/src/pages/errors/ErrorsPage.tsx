@@ -39,7 +39,7 @@ const focusKey = (el: HTMLElement) => el.id ? "#" + CSS.escape(el.id)
 
 /** Errors (/errors): failed tool calls of every coding agent (or the one the source filter picks), by type, with fixes. */
 export function ErrorsPage() {
-  const { data, error, retry } = useApi(queries.errors);
+  const { data, error, retry, loading } = useApi(queries.errors);
   // Status for screen readers (say) and the run-after-render queue (after): the marks' writes use them, so they come first.
   const pending = useRef<(() => void)[]>([]), [, bump] = useReducer((x: number) => x + 1, 0), [live, setLive] = useState("");
   const after = useCallback((fn: () => void) => { pending.current.push(fn); bump(); }, []);
@@ -73,7 +73,11 @@ export function ErrorsPage() {
   const f = useMemo(() => m && filtered(m, view), [m, view.project, view.source, view.range, view.sub, view.noise]); // the type and the link don't filter; m changes with the muted types
   const vt = useMemo(() => m && f && viewTypes(m, view, f), [m, f, view]);
 
-  const advice = useMemo(() => m && f && whereToStart(m, view, f, fixes), [m, f, fixes, view]);
+  const advice = useMemo(() => {
+    if (!m || !f) return;
+    const result = whereToStart(m, view, f, fixes);
+    return loading || error ? { ...result, rules: [] } : result;
+  }, [m, f, fixes, view, loading, error]);
 
   // push: add a history entry (Back retraces it). A new type starts its search over.
   const update = useCallback((patch: Partial<View>, push = false) => {
