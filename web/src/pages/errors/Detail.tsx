@@ -41,7 +41,7 @@ function WhereToStart() {
     <h2>Where to start</h2>
     {!f.errs.length ? <div className="empty">No errors in this range, nothing to start on.</div> : <>
       <p className="why">Ready-made fixes, ordered by time lost in retries. {rules.length && !v.project ? "Select a project to copy its open fixes in one agent prompt." : "Mark a fix to compare the periods around it."}</p>
-      <FixPrompt project={v.project} source={v.source} rules={rules} />
+      <FixPrompt project={v.project} source={v.source} rules={rules} ambiguousProjects={m.data.ambiguous_projects} />
       {open.length ? open.map(({ c, n, lost }) => <Pick key={c} c={c} top={<span className="muted">{plural(n, "error")}{lost ? ` · ${dur(lost / 1000)} lost` : ""}</span>} sub={m.cats[c]!.fix} act="Open fix and examples" />)
         : <div className="empty">Nothing open with a known fix.</div>}
       <h3 className="subh">Rising fastest</h3>

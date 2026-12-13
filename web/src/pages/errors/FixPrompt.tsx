@@ -3,7 +3,7 @@ import type { Category, Source } from "../../api";
 import { agentName } from "../../components/Filters";
 import "./FixPrompt.css";
 
-type Props = { source: Source | "" } & ({ rule: Category } | { rules: Category[]; project: string });
+type Props = { source: Source | "" } & ({ rule: Category } | { rules: Category[]; project: string; ambiguousProjects: string[] });
 
 // store.project_of groups unrelated working directories under these labels.
 const PROJECT_GROUPS = new Set(["(unknown)", "(temp)", "codex-desktop"]);
@@ -11,7 +11,7 @@ const PROJECT_GROUPS = new Set(["(unknown)", "(temp)", "codex-desktop"]);
 /** Project names can contain arbitrary instructions. Use them only for grouping, never in the copied task. */
 export function FixPrompt(props: Props) {
   const project = "rules" in props ? props.project : "";
-  if ("rules" in props && (!project.trim() || PROJECT_GROUPS.has(project) || !props.rules.length)) return null;
+  if ("rules" in props && (!project.trim() || PROJECT_GROUPS.has(project) || props.ambiguousProjects.includes(project) || !props.rules.length)) return null;
   const rules = "rules" in props ? props.rules : [props.rule];
   const prompt = [
     `Update the ${agentName(props.source)} instructions for the current project to prevent recurring tool failures.`,

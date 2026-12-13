@@ -21,7 +21,7 @@ const errorsView =(v: { project: string; range: number; source: Source | "" }) =
 /** The project's errors as the Errors page counts them by default: failed calls, their rate, and the top types. */
 export function errorsBlock(m: Model, v: { project: string; range: number; source: Source | "" }, localFixes: Fixes = {}): ErrorsBlock {
   const view = errorsView(v), f = filtered(m, view), calls = sumCalls(view, f.calls), errors = f.errs.length;
-  const rows = typeRows(m, view, f), rules = openFixes(m, effectiveFixes(m.data, localFixes), rows).map(r => m.cats[r.cid]!);
+  const rows = typeRows(m, view, f), rules = openFixes(m, effectiveFixes(m.data, localFixes, m.lastDay), rows).map(r => m.cats[r.cid]!);
   const types = rows.slice(0, TOPN).map(row => ({ cid: row.cid, label: m.cats[row.cid]?.label ?? row.cid, n: row.n, rate: row.rate, delta: row.delta, row }));
   return { errors, calls, rate: rate(errors, calls), types, rules, cmp: compare(m, view, f).cmp };
 }

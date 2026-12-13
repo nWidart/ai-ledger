@@ -30,6 +30,7 @@ type Payloads = { [K in keyof typeof base]?: (typeof base)[K] | null };
 const serve = (over: Payloads = {}) => {
   const p = { ...base, ...over };
   return mockApi({
+    "/api/errors/marks": () => p.errors && ({ fixes: p.errors.fixes, muted: p.errors.muted, undone: p.errors.undone }),
     "/api/usage": () => p.usage ?? undefined, "/api/errors": () => p.errors ?? undefined, "/api/context": () => p.context ?? undefined,
     "/api/insights": () => p.insights ?? undefined, "/api/limits": () => p.limits ?? undefined, "/api/live": () => p.live ?? undefined,
     "/api/session": () => session,
@@ -252,13 +253,29 @@ describe("ProjectPage", () => {
       localStorage.setItem("claude-errors-fixes", JSON.stringify({ no_file: "2026-10-25", worktree: "2026-10-20" }));
       const failures = ["git", "tests", "no_file", "infra", "mcp", "worktree"].flatMap((c, i) =>
         Array.from({ length: 6 - i }, (_, j) => ({ ...base.errors.errors[0]!, id: c + j, c, n: null })));
-      open({ errors: { ...base.errors, errors: failures, muted: ["git"], fixes: { tests: "2026-11-01" }, undone: ["worktree"] } }, "?project=foo&range=0");
+      const { client, unmount } = open({ errors: { ...base.errors, errors: failures, muted: ["git"], fixes: { tests: "2026-11-01" }, undone: ["worktree"] } }, "?project=foo&range=0");
       const panel = within(block("Errors"));
       await userEvent.click(await panel.findByRole("button", { name: "Preview prompt" }));
       expect(panel.getByText("1 open fix")).toBeTruthy();
       const prompt = panel.getByRole<HTMLTextAreaElement>("textbox", { name: "Agent prompt" }).value;
       expect(prompt).toContain("Path outside isolated worktree");
       expect(panel.getByRole("button", { name: "Copy project prompt" })).toBeTruthy();
+      unmount();
+      // Another browser unmutes git and undoes the tests marker. The cached errors still have the old decisions.
+      const f = serve({ errors: { ...base.errors, fixes: {}, muted: [], undone: ["tests", "worktree"] } });
+      renderPage(<ProjectPage />, client);
+      expect(await within(block("Errors")).findByText("3 open fixes")).toBeTruthy();
+      expect(f.mock.calls.map(c => c[0])).not.toContain("/api/errors");
+    });
+
+    it("ignores a browser marker later than the store's day", async () => {
+      localStorage.setItem("claude-errors-fixes", JSON.stringify({ tests: "2026-11-06", git: "2026-11-05" }));
+      const failures = ["tests", "git"].map(c => ({ ...base.errors.errors[0]!, id: c, c, n: null }));
+      open({ errors: { ...base.errors, errors: failures } }, "?project=foo&range=0");
+      const panel = within(block("Errors"));
+      await userEvent.click(await panel.findByRole("button", { name: "Preview prompt" }));
+      expect(panel.getByText("1 open fix")).toBeTruthy();
+      expect(panel.getByRole<HTMLTextAreaElement>("textbox", { name: "Agent prompt" }).value).toContain(base.errors.categories.find(c => c.id === "tests")!.snippet);
     });
 
     it("explains a type's change in a toggletip, as Errors does, with no hover title", async () => {

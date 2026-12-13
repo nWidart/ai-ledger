@@ -33,8 +33,9 @@ export type Fixes = Record<string, Day>;
 export type Marks = Pick<ErrorsPayload, "fixes" | "muted" | "undone">;
 
 /** Match the store's import rule while a browser still has legacy markers. Only undecided types inherit them. */
-export function effectiveFixes(marks: Marks, local: Fixes): Fixes {
-  const fixes = { ...local, ...marks.fixes };
+export function effectiveFixes(marks: Marks, local: Fixes, today: Day): Fixes {
+  const fixes = { ...marks.fixes };
+  for (const [c, day] of Object.entries(local)) if (day <= today && !fixes[c]) fixes[c] = day;
   for (const c of marks.undone ?? []) delete fixes[c];
   return fixes;
 }

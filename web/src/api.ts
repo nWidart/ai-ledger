@@ -207,6 +207,8 @@ export interface Incident {
   rid: string | null; ri: string; rts: Ts | null;
 }
 export interface ErrorsPayload {
+  /** Project labels that cannot be traced to a single repository. */
+  ambiguous_projects: string[];
   generated: string | null; today: Day; project_order: string[]; categories: Category[]; errors: ErrorRow[];
   /** [day, project, calls, subagent calls, source] */
   calls: [Day, string, number, number, Source][];

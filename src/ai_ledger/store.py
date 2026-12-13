@@ -13,6 +13,7 @@ import sys
 import time
 import tomllib
 from datetime import datetime, timedelta, timezone
+from functools import lru_cache
 from typing import Callable, NamedTuple
 
 import duckdb
@@ -281,6 +282,21 @@ def resolve_project(cwd):
     return PROJECT_ALIASES.get(name, name)
 
 
+@lru_cache(maxsize=4096)
+def git_common_dir(cwd):
+    """Worktrees share this directory. Reuse the lookup across ingest and dashboard reads."""
+    if os.path.isdir(cwd):
+        try:
+            r = subprocess.run(["git", "-C", cwd, "rev-parse", "--path-format=absolute", "--git-common-dir"],
+                               capture_output=True, text=True, timeout=2)
+            common = r.stdout.strip().rstrip("/")
+            if r.returncode == 0 and common:
+                return common
+        except (OSError, subprocess.TimeoutExpired):
+            pass
+    return None
+
+
 def project_of(cwd):
     if not cwd:
         return "(unknown)"
@@ -289,18 +305,12 @@ def project_of(cwd):
     for prefix, name in APP_WORKSPACES.items():
         if cwd.startswith(prefix):
             return name
-    if os.path.isdir(cwd):
-        try:
-            r = subprocess.run(["git", "-C", cwd, "rev-parse", "--path-format=absolute", "--git-common-dir"],
-                               capture_output=True, text=True, timeout=2)
-            common = r.stdout.strip().rstrip("/")
-            if r.returncode == 0 and common:
-                name = os.path.basename(common)
-                if name.endswith(".git") and name != ".git":
-                    return name[:-4]
-                return os.path.basename(os.path.dirname(common))
-        except (OSError, subprocess.TimeoutExpired):
-            pass
+    common = git_common_dir(cwd)
+    if common:
+        name = os.path.basename(common)
+        if name.endswith(".git") and name != ".git":
+            return name[:-4]
+        return os.path.basename(os.path.dirname(common))
     # Worktree layouts: <repo>/.claude/worktrees/<name>, <repo>/worktrees/<name>, and a tool's own
     # hidden dir such as ~/.t3/worktrees/<repo>/<name>.
     head, sep, tail = cwd.rstrip("/").partition("/worktrees/")

@@ -125,7 +125,7 @@ The app SHALL answer 400 with an error message, and store nothing, unless the re
 - **THEN** the endpoint answers 400 and stores nothing
 
 ### Requirement: Move markers saved in the browser to the store
-Errors SHALL import localStorage markers (`claude-errors-fixes`) in one step queued before any later mark or undo. Until import succeeds, Errors and Project SHALL use browser markers only for types the store has neither marked nor undone. The store SHALL keep its own decisions when it receives the import. After success Errors SHALL remove the key and forget the browser's markers.
+Errors SHALL import localStorage markers (`claude-errors-fixes`) in one step queued before any later mark or undo. Until import succeeds, Errors and Project SHALL use browser markers dated on or before the server's current day only for types the store has neither marked nor undone. The store SHALL keep its own decisions when it receives the import. After success Errors SHALL remove the key and forget the browser's markers.
 
 #### Scenario: First load after the upgrade
 - **WHEN** localStorage holds `{"x": "2026-11-04", "worktree": "2026-10-01"}` and the store holds `x` for Nov 1
@@ -985,6 +985,11 @@ For a type with an instruction line, Errors SHALL offer the original line and a 
 
 ### Requirement: Copy open fixes for one project
 Where to start SHALL offer a single agent prompt for a selected project with open fixes. It SHALL include each unmuted, unmarked type with a rule once, in open-fix order over the full filtered range, before limiting the visible list. With no project, no open fixes or a group of unrelated directories (`(unknown)`, `(temp)` or `codex-desktop`) there SHALL be no group action.
+
+#### Scenario: Repositories with the same label
+- **WHEN** a project name occurs in multiple working directories
+- **THEN** Errors and Project offer grouped copying only if Git confirms that all directories share one repository
+- **AND** the Errors payload identifies ambiguous labels without exposing working directories
 
 #### Scenario: More fixes than cards
 - **WHEN** a selected project has six eligible types and a muted type in the range

@@ -645,3 +645,7 @@ The Project page's Errors block SHALL offer the same previewable agent prompt as
 #### Scenario: The browser still holds a fix marker
 - **WHEN** a user opens Project before Errors has imported two valid browser markers and the store has undone one of them
 - **THEN** the project prompt includes the undone type, omits the undecided type with a browser marker and leaves both markers for Errors to import
+
+#### Scenario: Another browser changed a marker
+- **WHEN** a user returns to Project or Errors with cached error data after another browser removed a marker
+- **THEN** the page refreshes the marks before offering the grouped prompt and includes the reopened rule without reloading the error history

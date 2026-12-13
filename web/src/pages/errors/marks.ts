@@ -64,7 +64,7 @@ export function useMarks(data: ErrorsPayload | undefined, say: (s: string) => vo
   const queue = useRef<Promise<unknown>>(Promise.resolve()), moved = useRef(false), latest = useRef(EMPTY), seed = useRef(seedOf(data));
   useEffect(() => { seed.current = seedOf(data); }, [data]);
   const shown = useMemo(() => {
-    const base = st.server ?? seedOf(data) ?? EMPTY, fixes = effectiveFixes(base, st.local), muted = new Set(base.muted);
+    const base = st.server ?? seedOf(data) ?? EMPTY, fixes = effectiveFixes(base, st.local, data?.today ?? ""), muted = new Set(base.muted);
     for (const o of st.ops) {
       if ("muted" in o) { if (o.muted) muted.add(o.cat); else muted.delete(o.cat); }
       else if (o.cat != null) { if (o.day) fixes[o.cat] = o.day; else delete fixes[o.cat]; }

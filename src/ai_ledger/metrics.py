@@ -182,6 +182,22 @@ def error_marks(cur):
                 undone=[c for c, d, _, decided in marks if decided and d is None])
 
 
+def ambiguous_projects(cur):
+    """Only combine distinct working folders when Git confirms a shared repository. Keep paths off the wire."""
+    groups = cur.execute("""
+        SELECT project, list(DISTINCT cwd) FROM sessions WHERE project IS NOT NULL
+        GROUP BY project HAVING count(DISTINCT cwd) > 1 OR (count(cwd) > 0 AND count(cwd) < count(*))
+        ORDER BY project""").fetchall()
+    ambiguous = []
+    for project, folders in groups:
+        if project in ("(unknown)", TEMP_PROJECT, *store.APP_WORKSPACES.values()):
+            continue  # These buckets never offer grouped prompts.
+        common = folders[0] and store.git_common_dir(folders[0])
+        if not common or any(not cwd or store.git_common_dir(cwd) != common for cwd in folders[1:]):
+            ambiguous.append(project)
+    return ambiguous
+
+
 def errors_payload(cur, last_ingest=None, today=None):
     """The JSON shape the Errors page reads (the same shape the old static page read). today anchors its ranges, as in usage()."""
     errs = rows(cur, f"""
@@ -207,6 +223,7 @@ def errors_payload(cur, last_ingest=None, today=None):
         WHERE t.start_ts IS NOT NULL GROUP BY 1, 2, 5 ORDER BY 1, 2, 5""").fetchall()
     return dict(generated=last_ingest, today=(today or local_today(cur)).isoformat(), project_order=project_order(cur), categories=[{k: r[k] for k in ("id", "label", "why", "fix", "snippet")} for r in RULES],
                 errors=errs, calls=[list(c) for c in calls], error_days=error_days(cur), incidents=inc, **error_marks(cur),
+                ambiguous_projects=ambiguous_projects(cur),
                 incident_gap_minutes=INCIDENT_GAP_MINUTES, incident_max_ok=INCIDENT_MAX_OK)
 
 

@@ -58,7 +58,7 @@ describe("starting a page from its tab", () => {
     await waitFor(() => expect(calls("/api/live").length).toBeGreaterThan(0));
   });
 
-  it("asks for /api/errors once when its tab is pointed at twice and then selected", async () => {
+  it("preloads the error history once and refreshes only the markers when the tab opens", async () => {
     const user = userEvent.setup();
     await open("/usage?range=30");
     await user.hover(tab("Errors"));
@@ -67,7 +67,7 @@ describe("starting a page from its tab", () => {
     await user.hover(tab("Errors"));
     await user.click(tab("Errors"));
     await waitFor(() => expect(document.title).toBe("Errors · AI Ledger"));
-    expect(calls("/api/errors")).toHaveLength(1);
+    await waitFor(() => expect(calls("/api/errors")).toEqual(["/api/errors", "/api/errors/marks"]));
   });
 
   // Not first in the file: the first test pays for loading the shell's modules, which a slow machine takes over a second for.

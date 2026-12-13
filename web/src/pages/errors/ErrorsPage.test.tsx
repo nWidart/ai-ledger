@@ -178,9 +178,9 @@ describe("ErrorsPage", () => {
     expect(writeText.mock.calls[0]![0]).not.toContain(project);
   });
 
-  it("does not group unrelated failures under the missing-project label", async () => {
-    stubErrors({ ...lostPayload, errors: lostPayload.errors.map(e => ({ ...e, p: "(unknown)" })) });
-    history.replaceState(null, "", "/errors?range=0&project=(unknown)");
+  it.each(["(unknown)", "service"])("does not group unrelated failures under %s", async project => {
+    stubErrors({ ...lostPayload, ambiguous_projects: ["service"], errors: lostPayload.errors.map(e => ({ ...e, p: project })) });
+    history.replaceState(null, "", "/errors?range=0&project=" + project);
     renderPage(<ErrorsPage />);
     await screen.findByRole("button", { name: /git \/ gh error.*Open fix/ });
     expect(screen.queryByRole("button", { name: "Copy project prompt" })).toBeNull();
