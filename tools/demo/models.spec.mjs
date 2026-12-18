@@ -41,10 +41,33 @@ test("Models keeps its scope from the chart through a session and the daily brea
   await expect(page.getByRole("table", { name: "Daily measurements" })).toBeVisible();
   await expect(page.getByRole("combobox", { name: "Measure", exact: true })).toHaveValue("cost");
   await expect(page).toHaveURL(/range=30/);
+  const chart = page.getByRole("group", { name: /Model trends and daily share/ });
+  await expect(chart.locator("svg")).toBeVisible();
+  const panel = page.getByRole("complementary", { name: "Daily values" });
+  const result = await page.request.get("/api/models?metric=cost&range=30");
+  const { rows } = await result.json();
+  const latest = rows.filter(p => p.day).map(p => p.day).sort().at(-1);
+  const day = rows.filter(p => p.day === latest);
+  const total = day.reduce((n, p) => n + p.eligible, 0);
+  const point = day.find(p => p.value >= .01 && p.value % .01);
+  const name = await page.getByRole("combobox", { name: "Plot" }).locator("option").evaluateAll((opts, model) =>
+    opts.find(o => o.value && JSON.parse(o.value)[0] === model).textContent, point.model);
+  const row = panel.getByRole("button").filter({ hasText: name });
+  await expect(row.locator("b")).toHaveText("$" + point.value.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 4 }));
+  const share = (100 * point.eligible / total).toFixed(2) + "%";
+  await expect(row).toContainText(share);
+  await page.getByRole("combobox", { name: "Plot" }).selectOption({ label: name });
+  await expect(row).toContainText(share);
   const slider = page.getByRole("slider", { name: "Read day" });
   const last = await slider.getAttribute("aria-valuetext");
   await slider.press("ArrowLeft");
   await expect(slider).not.toHaveAttribute("aria-valuetext", last);
+  await chart.press("End");
+  await expect(panel.locator("strong")).toHaveText(last);
+  await chart.press("Enter");
+  await expect(slider).toHaveAttribute("aria-valuetext", last);
+  await chart.press("Equal");
+  await page.getByRole("button", { name: "Show all days" }).click();
 });
 
 test.describe("Models on touch screens", () => {

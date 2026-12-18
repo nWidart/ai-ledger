@@ -52,6 +52,8 @@ export interface StackSeriesInput {
   env: StackEnv;
   /** The bar's width from the band's, for point i. The default is the band less min(4, band × .25). */
   width?: (band: number, i: number) => number;
+  /** Percentage stacks keep fractional segment heights, without gaps or minimum pixel heights. */
+  proportional?: boolean;
   /** The series id, "stack" by default. Each stack in one option needs its own: ECharts rejects two series with one id. */
   id?: string;
   /** The axes the stack sits on, 0 by default. A chart with several grids gives each stack the axes of its own grid. */
@@ -65,7 +67,7 @@ const barWidth = (band: number) => Math.max(1, band - Math.min(4, band * .25));
  * A custom series that draws each day's whole stack from `stackRects`, on a category x axis and a value y axis. Each data row is
  * [day, total, ...values]; the total sets the value axis's extent.
  */
-export function stackSeries({ kinds, values, hatched, env, width = barWidth, id = "stack", xAxisIndex = 0, yAxisIndex = 0 }: StackSeriesInput): CustomSeriesOption {
+export function stackSeries({ kinds, values, hatched, env, width = barWidth, proportional, id = "stack", xAxisIndex = 0, yAxisIndex = 0 }: StackSeriesInput): CustomSeriesOption {
   const colors = kinds.map(k => env.color(k.c));
   // Today's hatch: surface-colored stripes over each segment, so every series color shows through in either theme.
   const decal = { symbol: "rect", color: env.ink.surface, dashArrayX: [1, 0], dashArrayY: [3, 3], rotation: Math.PI / 4 };
@@ -73,7 +75,14 @@ export function stackSeries({ kinds, values, hatched, env, width = barWidth, id 
     const i = Number(api.value(0)), total = Number(api.value(1));
     const [cx, y0] = api.coord([i, 0]) as [number, number], [, top] = api.coord([i, total]) as [number, number];
     const band = (api.size!([1, 0]) as number[])[0]!, w = width(band, i);
-    const rects = stackRects(kinds.map((_, j) => Number(api.value(2 + j))), y0, top, cx - w / 2, w);
+    const parts = kinds.map((_, j) => Number(api.value(2 + j)));
+    let base = y0;
+    const rects = proportional ? parts.flatMap((v, j): StackRect[] => {
+      if (!(v > 0)) return [];
+      const height = v / total * (y0 - top);
+      base -= height;
+      return [{ j, x: cx - w / 2, y: base, width: w, height, r: 0 }];
+    }) : stackRects(parts, y0, top, cx - w / 2, w);
     if (!rects.length) return null;
     const shape = ({ x, y, width, height, r }: StackRect) => ({ x, y, width, height, r });
     const edge = env.forced ? { stroke: env.ink.text, lineWidth: .75 } : {};

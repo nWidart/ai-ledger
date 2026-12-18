@@ -7,7 +7,7 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
-- Models compares cost, time, tokens and tool failures per task or session. The chart labels models directly and highlights cost and time trade-offs. Compare two models or reasoning efforts, follow daily trends and open the sessions behind a figure.
+- Models compares cost, time, tokens and tool failures per task or session. The chart labels models directly and highlights cost and time trade-offs. Compare two models or reasoning efforts, zoom into daily trends and open the sessions behind a figure.
 - Errors can copy a prompt for a coding agent to apply one instruction line. Errors and Project can group open fixes into one prompt when the project identifies a single checkout or its worktrees. Each rule links to its failures, and the JSON for each failure identifies the project, tool and agent. Project names and transcript text stay out of the prompt. The preview stays open as new failures arrive.
 - Cost now explains the headline change with ranked project increases and decreases, unpriced requests and links to sessions in both periods. The daily chart starts with a single total, and the monthly projection names the agents it covers.
 - **Since your last visit** is an optional local briefing with links to waiting sessions, repeated failures, limit alerts and significant changes in estimated 24-hour cost. Turn it on in the status beside **Refresh**.
