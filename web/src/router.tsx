@@ -7,6 +7,7 @@ import { App, ROUTES, type PagePath } from "./App";
 import { motion } from "./components/chart";
 import { PageSkeleton } from "./components/PageSkeleton";
 import { validateRoute as activitySearch } from "./pages/activity/search";
+import { modelSearch, optionsOf } from "./pages/models/search";
 import { validateSearch as contextSearch } from "./pages/context/search";
 import { validateSearch as errorsSearch } from "./pages/errors/search";
 import { savedPatch } from "./pages/errors/view";
@@ -84,6 +85,12 @@ export function makeRouter(o: { queryClient: QueryClient; history?: RouterHistor
   // /insights is no page: it redirects to Activity's Judgments view.
   const routeTree = root.addChildren([
     page("/usage", activitySearch, activityLoader), page("/cost", undefined, viewLoader(v => queries.usage(v))),
+    page("/models", modelSearch, {
+      loaderDeps: ({ search }: { search: Record<string, unknown> }) => ({ v: viewOf(parseView(search)), options: optionsOf(modelSearch(search)) }),
+      loader: ({ context, deps }: { context: RouterContext; deps: { v: View; options: Record<string, string> } }) => {
+        void context.queryClient.prefetchQuery(queries.models(deps.v, deps.options));
+      },
+    }),
     page("/context", contextSearch, viewLoader(queries.context)), page("/errors", errorsSearch, errorsLoader, savedErrorsView),
     page("/limits", undefined, viewLoader(queries.limits, true)), page("/live", liveSearch),
     // The usage payload is the one above the fold; the other blocks start when the page mounts.

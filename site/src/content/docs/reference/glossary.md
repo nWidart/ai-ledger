@@ -104,6 +104,18 @@ See [Cost](/ai-ledger/pages/cost/). Every cost is an estimate at API list prices
 | Cost by token kind | A two-sided chart of each token kind's share of tokens against its share of cost: Input, Output + thinking, Cache read, Cache write 5m and Cache write 1h. The cost side leaves out Grok's reported cost. | **Tokens and cache** | [Spend less for the same output](/ai-ledger/improve/spend-less/) |
 | Est. cost (session) | A session's estimated cost; with a day selected, its cost on that day. | **Most expensive sessions** | [Spend less for the same output](/ai-ledger/improve/spend-less/) |
 
+## Models
+
+See [Models](/ai-ledger/pages/models/) for attribution and exclusions.
+
+| Figure | Meaning |
+| --- | --- |
+| Task | One user prompt and the work linked to it, including helpers. |
+| Observed time | Time from the prompt to the last recorded request or tool result. |
+| Measured / eligible | How many observations contributed to the figure out of all observations assigned to that model. |
+| p90 | The 90th percentile. About one observation in ten exceeds this value. |
+| Share of eligible work | The fraction of that day’s eligible tasks or sessions assigned to the model. |
+
 ## Context
 
 See [Context](/ai-ledger/pages/context/). Every figure comes from the transcripts; no configuration file is read.

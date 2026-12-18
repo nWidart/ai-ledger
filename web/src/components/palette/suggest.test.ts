@@ -128,7 +128,9 @@ describe("suggest project pages", () => {
     expect(own("#job")).toEqual([]);
     expect(own(">")).toEqual([]);
     expect(own("")).toEqual([]);
-    expect(rows(">").filter(r => r.kind === "page").length).toBe(7);
+    const destinations = (chips: Chip[]) => suggest(term(">"), jd, chips, "/cost").filter(r => r.kind === "page").map(r => r.value);
+    expect(destinations([])).toContain(JUDGMENTS_PAGE);
+    expect(destinations([proj("jobdesk")]).sort()).toEqual([...destinations([]), PROJECT_PAGE].sort());
   });
   it("lists the three best matching projects, the busiest first among equal matches", () => {
     const many = { palette: { ...palette, projects: [1, 5, 3, 9].map((n, i) => ({ name: `job${i}`, sessions: n })) } };

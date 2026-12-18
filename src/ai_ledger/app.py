@@ -22,7 +22,7 @@ from datetime import date, datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlsplit
 
-from . import context, insights, limits, live, measure, metrics, prom, store, titles
+from . import context, insights, limits, live, measure, metrics, models, prom, store, titles
 
 HOST, PORT = "127.0.0.1", 8765  # PORT is the default; --port changes it
 INTERVAL = 60
@@ -30,7 +30,7 @@ LIVE_INTERVAL = 1  # transcript ingest while a Live page is connected; usage dat
 KEEPALIVE = 15  # seconds between SSE comments, so a closed Live page is noticed
 WEB = os.path.join(store.HERE, "web")  # the frontend build (npm run build in web/); not in git, CI builds it and the package ships it
 # One app; it picks the page from the path. /insights is no page any more: the app redirects it to Activity's Judgments view.
-PAGES = ("/usage", "/cost", "/context", "/errors", "/limits", "/insights", "/live", "/project")
+PAGES = ("/usage", "/cost", "/models", "/context", "/errors", "/limits", "/insights", "/live", "/project")
 WAITING_TTL = 15  # seconds the nav's waiting count is kept: every open page polls /api/status
 # DuckDB's memory cap while serving. Its default, 80% of RAM, lets the cache of read pages grow toward the whole store over
 # days, as pages and ingests touch new sessions; past this cap DuckDB evicts them, and a larger query spills to its temp files.
@@ -561,6 +561,8 @@ def handler(app, port=PORT, metrics_hosts=(), proxy_hosts=()):
                 elif url.path == "/api/insights":
                     self.json(insights.payload(app.con.cursor(), q.get("project", ""), int(q.get("range") or 0), q.get("source", ""),
                                                automated=q.get("automated") == "1", usage_dir=app.roots.get("insights")))
+                elif url.path == "/api/models":
+                    self.json(models.payload(app.con.cursor(), q, app.workloads))
                 elif url.path == "/api/context":
                     self.json(context.payload(app.con.cursor(), q.get("project", ""), int(q.get("range") or 0), q.get("source", ""),
                                               automated=q.get("automated") == "1"))

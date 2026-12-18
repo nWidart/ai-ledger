@@ -38,6 +38,7 @@ The same filters are available in the [command palette](/ai-ledger/everywhere/co
 | Activity, Overview | yes | yes | yes | yes |
 | Activity, Judgments | yes | yes | no | yes |
 | Cost | yes | yes | yes | yes |
+| Models | yes | yes | yes | yes |
 | Context | yes | yes | yes | yes |
 | Errors | yes | yes | yes | no |
 | Project | yes | yes | yes | yes |

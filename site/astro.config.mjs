@@ -46,6 +46,7 @@ const sidebar = [
       "pages/activity",
       "pages/insights",
       "pages/cost",
+      "pages/models",
       "pages/context",
       "pages/errors",
       "pages/project",

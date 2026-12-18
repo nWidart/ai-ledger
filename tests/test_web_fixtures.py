@@ -9,7 +9,7 @@ import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import test_metrics as tm  # noqa: E402  (imported whole so its tests don't run twice)
-from ai_ledger import metrics, store  # noqa: E402
+from ai_ledger import metrics, models, prom, store  # noqa: E402
 import test_limits as tl  # noqa: E402
 import test_insights as ti  # noqa: E402
 import test_live as tlv  # noqa: E402
@@ -137,6 +137,7 @@ class WebFixturesTest(unittest.TestCase):
         got = {
             "briefing.ts": ("BriefingPayload", metrics.briefing(c, tm.datetime(2026, 11, 4, 13), prices=tm.PRICES)),
             # 30 days: previous period and changes are set; all time with a session: they are null and the drill-in is in.
+            "models.ts": ("ModelsPayload", models.payload(c, {}, prom.Workloads(os.devnull + ".missing"), tm.PRICES, tm.TODAY)),
             "usage.ts": ("UsagePayload", metrics.usage(c, "", 30, prices=tm.PRICES, today=tm.TODAY)),
             "usage-all.ts": ("UsagePayload", metrics.usage(c, "", 0, "s1", prices=tm.PRICES, today=tm.TODAY, automated=True)),
             # The 53 weeks to the usage fixture's end: its work days, and bar's Oct 1 as the first day.

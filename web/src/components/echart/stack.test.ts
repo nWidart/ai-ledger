@@ -85,6 +85,15 @@ interface Group { type: string; children: Shape[]; originX?: number; originY?: n
 const shares = [[.98, .01, .01], [.5, .5, 0], [0, 0, 0], [.2, .3, .5]];
 
 describe("stackSeries", () => {
+  it("preserves fractional shares without padding tiny segments or drawing gaps in proportional mode", () => {
+    const s = stackSeries({ kinds, values: shares, hatched: () => false, env: env(), proportional: true });
+    const [large, small, last] = draw(s, 0)!.children.map(c => c.shape);
+    expect(large!.height).toBeCloseTo((Y0 - TOP) * .98);
+    expect(small!.height).toBeCloseTo((Y0 - TOP) * .01);
+    expect(last!.y + last!.height).toBeCloseTo(small!.y);
+    expect(draw(s, 2)).toBeNull();
+  });
+
   it("is a custom series with one row per day: its index, its total and its values", () => {
     const s = stackSeries({ kinds, values: shares, hatched: () => false, env: env() });
     expect(s.type).toBe("custom");

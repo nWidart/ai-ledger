@@ -71,10 +71,16 @@ export function ScopeBar() {
   const bad = useSearchOf(badSource);
   useEffect(() => { if (bad) setSearch({ source: null }, { push: false }); }, [bad]);
   const bar = useRef<HTMLDivElement>(null);
+  const [compact, setCompact] = useState(false);
   useLayoutEffect(() => {
     const root = document.documentElement.style, el = bar.current;
     if (!el) return void root.setProperty("--scope-h", "0px");
-    const measure = () => root.setProperty("--scope-h", el.offsetHeight + "px");
+    const measure = () => {
+      root.setProperty("--scope-h", el.offsetHeight + "px");
+      // A text scale applied to the root can enlarge the controls without changing matchMedia's initial em.
+      const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
+      setCompact(el.clientWidth > 0 && el.clientWidth <= 56 * rem);
+    };
     measure();
     const ro = new ResizeObserver(measure);
     ro.observe(el);
@@ -83,7 +89,7 @@ export function ScopeBar() {
   if (!shown) return null;
   return (
     <div className="scopebar" ref={bar}>
-      <div className="scopebar-in">{narrow ? <FiltersButton set={set} projects={list} /> : <Filters projects={list} {...set} />}</div>
+      <div className="scopebar-in">{narrow || compact ? <FiltersButton set={set} projects={list} /> : <Filters projects={list} {...set} />}</div>
     </div>
   );
 }

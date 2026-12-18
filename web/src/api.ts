@@ -692,6 +692,17 @@ export const limitsUrl = (v: View) => `/api/limits?${qs({ project: v.project, ra
 /** One closed window's curve. Its start and reset name it: two windows that one poll reported can share a start. */
 export const limitWindowUrl = (h: Pick<LimitHistoryRow, "provider" | "limit_id" | "scope" | "start" | "resets_at">) =>
   `/api/limits/window?${qs({ provider: h.provider, limit_id: h.limit_id, scope: h.scope, start: h.start, resets_at: h.resets_at })}`;
+export interface ModelPoint {
+  model: string; effort: string; day: string | null; workload: string | null;
+  eligible: number; n: number; value: number | null; p90?: number | null; y?: number | null;
+}
+export interface ModelsPayload {
+  projects: string[]; workloads: string[]; coverage: Record<string, number>; rows: ModelPoint[];
+}
+export interface ModelEvidence {
+  sessions: { session_id: string; title: string | null; samples: number }[]; more: boolean;
+}
+export const modelsUrl = (v: View, options: Record<string, string>) => `/api/models?${qs({ ...viewQs(v), ...options })}`;
 export const contextUrl = (v: View) => `/api/context?${qs(viewQs(v))}`;
 export const insightsUrl = (v: View) => `/api/insights?${qs(viewQs(v))}`;
 /** agents: each session's agents too, for the Tree. */

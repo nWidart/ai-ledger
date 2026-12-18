@@ -1,0 +1,39 @@
+---
+title: Models
+description: Compare cost and time per user prompt, inspect the sessions behind each model and follow daily trends.
+spec: [models-dashboard]
+---
+
+Open **Models** in Review or enter `>models` in the command palette. Start with one project and a period when you used both models for similar work. A model you reserve for harder tasks may take longer even if it handles the same task faster.
+
+## Compare cost and time
+
+Each dot shows a model’s median estimated cost and median observed time. Both medians use the same tasks. Cost rises from left to right. Time rises from bottom to top. Larger dots represent more tasks, or more sessions in session mode. The dashed line connects models along the cost and time trade-off. For each of these models, going faster costs more and spending less takes longer. Hover over a model in the list or focus it with the keyboard to highlight its dot. Select the model to inspect its sessions.
+
+Choose **Estimated cost** under **Measure** to include priced work even when timing is missing. The solid bar ends at the median. The lighter extension reaches the [p90](/ai-ledger/reference/glossary/#models). **Measured / eligible** shows how many observations contributed out of those assigned to the model. A small sample means fewer than five observations.
+
+AI Ledger uses [reported costs or configured rates](/ai-ledger/concepts/cost-estimates/). One unpriced request excludes the entire task from cost figures. The estimate does not tell you what your subscription charged.
+
+## Count tasks or sessions
+
+A task starts at a user prompt. It includes main requests and tool calls that start before the next prompt. A helper linked to that prompt stays with it even if the helper finishes later. Unlinked work appears in the count below the table.
+
+Observed time ends at the last recorded request or tool result. It can include waits and can end before the agent finishes. **Session** adds up the tasks, including any overlapping time. The first prompt sets the local day for the whole unit. Cost can differ from the [Cost page](/ai-ledger/pages/cost/), which counts individual requests in range.
+
+A unit needs one known main model. Mixed models, unknown names, prompts without a main request and prompts tied at the same timestamp appear in the exclusions. One such task excludes the session in session mode.
+
+**Output speed** uses whole sessions with a single model across helpers and main requests. It divides output tokens by recorded model time. Codex lacks this timing. **Cost per commit** divides total fully priced cost, including work without commits, by successful commits in that work. A dash means the measure is unavailable.
+
+## Compare two settings
+
+Choose **Head to head** and select two models. Turn on **Split by effort** to compare reasoning settings. For measures with a median, compare the solid bars and their lighter p90 extensions. The table shows both values for each workload. The difference subtracts the first value from the second. Percentage change uses the first as its base and shows a dash when the base is zero.
+
+If you configured workloads, use **Workload** to narrow the comparison. The first matching prefix of a session’s first prompt sets its workload. Unmatched sessions use `default`.
+
+## Follow a trend
+
+Choose **Trends** to see daily values above a breakdown of each day’s eligible work. Choose a model under **Plot** to rescale its line. Your choice stays selected when you change filters. If the model has no data, choose **All models** or widen the filters. The bars still show that model’s share of all eligible work. A gap means there was no measurement. A count of **0 / 0** in the table means the model had no eligible work that day.
+
+Move across the chart or use the arrow keys to read a day. Click or press Enter to keep that day in the panel. You can also use **Read day**. Select a model in the panel to inspect the sessions behind its value.
+
+For 14 or more days, drag the handles below the bars or use **+** and **−** to zoom both plots together. Choose **Show all days** to reset the zoom.

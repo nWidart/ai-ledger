@@ -65,6 +65,8 @@ export interface EChartProps {
   pointKeys?: readonly string[];
   /** The tooltip for point i. Without it, the chart has no tooltip. */
   tip?: (i: number) => ReactNode;
+  /** A persistent readout beside the plot, with null while no point is being read. */
+  readout?: (i: number | null) => ReactNode;
   /** The sentence the live region says for point i, when a key or the pointer reads it. A reading a key made is said
    *  again when newer data of the same view changes its words; the pointer's is not, and its tooltip shows them. */
   read: (i: number) => string;
@@ -224,7 +226,7 @@ function placeTip(box: HTMLElement, plot: HTMLElement, tip: HTMLElement | null, 
 }
 
 export function EChart({
-  label, describedBy, id, className, hidden, height, option, view, points, pointKeys, tip, read, onActivate, keys, status,
+  label, describedBy, id, className, hidden, height, option, view, points, pointKeys, tip, readout, read, onActivate, keys, status,
   onEscape, zoom, onZoom, readZoom, ref,
 }: EChartProps) {
   const box = useRef<HTMLDivElement>(null), plot = useRef<HTMLDivElement>(null), tipEl = useRef<HTMLDivElement>(null);
@@ -668,6 +670,7 @@ export function EChart({
         {tip && <div ref={tipEl} className="tip" role="tooltip" style={{ display: at == null ? "none" : "block" }}>{at != null && tip(at)}</div>}
         {failed && <p className="echart-failed">The chart could not be drawn. The data table below has its figures.</p>}
       </div>
+      {readout?.(at)}
       {/* One polite region for the status, the reading and the zoom. It holds what was last said, so a redraw of the
           same view repeats nothing; only a key's reading whose figures the newer data changed is said again. */}
       <div className="sr" aria-live="polite">{live}</div>

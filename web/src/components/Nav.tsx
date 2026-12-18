@@ -15,11 +15,11 @@ import { docsForRoute, type DocsKey } from "../docs";
 import "./Nav.css";
 
 /** The pages in two groups: Now, what is happening and what is left (Live, Limits), and Review, what happened (Activity, Cost,
- *  Context, Errors). The groups name themselves to assistive technology, and in words where the bar has the room. */
+ *  Models, Context, Errors). The groups name themselves to assistive technology, and in words where the bar has the room. */
 interface NavPage { path: string; label: string }
 export const NAV_GROUPS: readonly { label: string; pages: readonly NavPage[] }[] = [
   { label: "Now", pages: [{ path: "/live", label: "Live" }, { path: "/limits", label: "Limits" }] },
-  { label: "Review", pages: [{ path: "/usage", label: "Activity" }, { path: "/cost", label: "Cost" }, { path: "/context", label: "Context" }, { path: "/errors", label: "Errors" }] },
+  { label: "Review", pages: [{ path: "/usage", label: "Activity" }, { path: "/cost", label: "Cost" }, { path: "/models", label: "Models" }, { path: "/context", label: "Context" }, { path: "/errors", label: "Errors" }] },
 ];
 /** Every page with a tab, in the bar's order. */
 export const PAGES: readonly NavPage[] = NAV_GROUPS.flatMap(g => g.pages);
