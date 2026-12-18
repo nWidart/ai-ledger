@@ -1,5 +1,30 @@
 import { expect, test } from "./fixture.mjs";
 
+test("Models shows distribution tails, empty days and the selected model across filters", async ({ page }) => {
+  const groups = ["alpha", "beta"].map((model, i) => ({
+    model, effort: "", day: null, workload: null, n: 8, eligible: 8, value: 1, p90: 3 + i,
+  }));
+  await page.route("**/api/models?**", route => {
+    const range = new URL(route.request().url()).searchParams.get("range");
+    const rows = (range === "7" ? groups.slice(1) : groups).flatMap(p => [
+      p, { ...p, workload: "review", p90: p.p90 + 2 },
+      ...["2026-01-05", "2026-01-07"].map(day => ({ ...p, day })),
+    ]);
+    return route.fulfill({ json: { rows, projects: [], coverage: {}, workloads: ["review"] } });
+  });
+  await page.goto("/models?range=30&tab=pair&metric=cost");
+  await expect(page.locator(".model-duel button")).toHaveText([/p90 \$3.00/, /p90 \$4.00/]);
+  await expect(page.getByRole("row", { name: /review/ })).toContainText("p90 $5.00");
+  await page.getByRole("button", { name: "Trends" }).click();
+  await expect(page.getByRole("row", { name: /Jan 6, 2026.*alpha/ })).toContainText("0 / 0");
+  const plot = page.getByRole("combobox", { name: "Plot" });
+  await plot.selectOption({ label: "alpha" });
+  for (const [range, label] of [["14d", "alpha"], ["7d", "alpha · no data"], ["30d", "alpha"]]) {
+    await page.getByRole("button", { name: range, exact: true }).click();
+    await expect(plot.locator("option:checked")).toHaveText(label);
+  }
+});
+
 test("Models keeps its scope from the chart through a session and the daily breakdown", async ({ page }) => {
   await page.goto("/models?range=30");
   const table = page.getByRole("table", { name: "Model comparison" });

@@ -10,7 +10,7 @@ export function modelSearch(raw: Readonly<Record<string, unknown>>) {
   const metric = tab !== "compare" && choice === "scatter" ? "cost" : choice;
   const str = (key: string) => typeof raw[key] === "string" ? raw[key] : "";
   return { tab, metric, unit: metric === "speed" || raw.unit === "session" ? "session" : "task",
-    split: raw.split === "1" ? "1" : "0", workload: str("workload"), left: str("left"), right: str("right") };
+    split: raw.split === "1" ? "1" : "0", workload: str("workload"), left: str("left"), right: str("right"), plot: str("plot") };
 }
 export type Selection = ReturnType<typeof modelSearch>;
 export const optionsOf = ({ metric, unit, split, workload }: Selection) => ({ metric, unit, split, workload });

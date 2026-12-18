@@ -29,7 +29,7 @@ function Scatter({ rows, pick }: Omit<Props, "metric">) {
   const intervals = Math.max(4, Math.ceil(longest * 1.08 / step));
   const maxN = points[0]!.n;
   const coords = points.map(p => ({ p, x: width * p.value! / maxX, y: height * (1 - p.y! / (step * intervals)),
-    radius: Math.max(4, 14 * Math.sqrt(p.n / maxN)) }));
+    radius: 14 * Math.sqrt(p.n / maxN) }));
   const frontier = coords.filter(a => !coords.some(b => b.x <= a.x && b.y >= a.y && (b.x < a.x || b.y > a.y)))
     .sort((a,b) => a.x - b.x);
   const boxes = coords.map(({ x, y, radius: r }) => ({ x: x-r-4, y: y-r-4, w: r*2+8, h: r*2+8 }));

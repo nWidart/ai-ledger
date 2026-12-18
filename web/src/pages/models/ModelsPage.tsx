@@ -7,9 +7,9 @@ import { queries } from "../../queries";
 import { setSearch, useSearchOf, useView } from "../../url";
 import { useApi } from "../../useApi";
 import { Compare } from "./Compare";
-import { Pair } from "./Breakdowns";
+import { absentLabel, Pair } from "./Breakdowns";
 import { Trends } from "./Trends";
-import { distribution, keyOf, label } from "./display";
+import { distribution, keyOf, label, shortName } from "./display";
 import { metrics, modelSearch, optionsOf } from "./search";
 import "./models.css";
 
@@ -40,6 +40,7 @@ export function ModelsPage() {
   const { data, loading, error, retry } = useApi(queries.models(view, options));
   useScopeProjects(data?.projects ?? []);
   const groups = data?.rows.filter(p => !p.day && !p.workload) ?? [];
+  const missingPlot = s.plot && !groups.some(p => keyOf(p) === s.plot);
   const [detail, setDetail] = useState<{ point: ModelPoint; scope: string; opener: Element | null }>();
   const scope = JSON.stringify([view, s]);
   const pick = (point: ModelPoint) => setDetail({ point, scope, opener: document.activeElement });
@@ -62,7 +63,7 @@ export function ModelsPage() {
         </select></label>
         <label>Group by <select disabled={metric === "speed"} value={unit} onChange={e => setSearch({ unit: e.target.value })}>
           <option value="task">Task</option><option value="session">Session</option></select></label>
-        <label><input type="checkbox" checked={split === "1"} onChange={e => setSearch({ split: e.target.checked, left: null, right: null })} /> Split by effort</label>
+        <label><input type="checkbox" checked={split === "1"} onChange={e => setSearch({ split: e.target.checked, left: null, right: null, plot: null })} /> Split by effort</label>
         {(data?.workloads.length || workload) ? <label>Workload <select value={workload} onChange={e => setSearch({ workload: e.target.value })}>
           <option value="">All workloads</option>{[...new Set([...(data?.workloads ?? []), workload])].map(w => w && <option key={w}>{w}</option>)}
         </select></label> : null}
@@ -70,10 +71,18 @@ export function ModelsPage() {
       <h2>{metric === "scatter" ? "Cost vs. time" : distribution(metric) ? "Median " + metrics[metric].toLowerCase() : metrics[metric]}
         {distribution(metric) || metric === "scatter" ? " per " + unit : ""}</h2>
       {metric === "speed" && <p className="hint">Output tokens per second of recorded model time. Only single-model sessions with timing qualify.</p>}
+      {tab === "trends" && data && (groups.length > 0 || s.plot) && <div className="trend-help">
+        <label>Plot <select value={s.plot} onChange={e => setSearch({ plot: e.target.value })}>
+          <option value="">All models</option>
+          {missingPlot && <option value={s.plot}>{absentLabel(s.plot)} · no data</option>}
+          {groups.toSorted((a,b) => b.eligible - a.eligible).map(p => <option key={keyOf(p)} value={keyOf(p)}>{shortName(p)}</option>)}
+        </select></label>
+      </div>}
       {error ? <p role="alert">Couldn’t load model comparisons. <button type="button" onClick={retry}>Retry</button></p> :
         !data ? <p>Loading models…</p> : !groups.length && tab !== "pair" ? <p>No eligible {unit}s. Try a wider date range or another source.</p> :
           tab === "pair" ? <Pair rows={data.rows} groups={groups} selection={s} pick={pick} /> :
-            tab === "trends" ? <Trends key={scope} rows={data.rows} metric={metric} pick={pick} /> :
+            tab === "trends" && missingPlot ? <p>No data for this model. Change the filters or choose another model.</p> :
+            tab === "trends" ? <Trends key={scope} solo={s.plot} rows={data.rows} metric={metric} pick={pick} /> :
               <Compare key={metric} rows={groups} metric={metric} pick={pick} />}
     </section>
     {detail?.scope === scope && <Evidence key={keyOf(detail.point) + detail.point.day + detail.point.workload}

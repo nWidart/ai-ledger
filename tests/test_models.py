@@ -44,6 +44,14 @@ class ModelTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.get(metric="bogus")
 
+    def test_result_only_calls_count_on_the_result_day_without_extending_a_task(self):
+        self.c.execute("""INSERT INTO tool_calls(tool_use_id,session_id,tool,end_ts,subagent) VALUES
+            ('old','s','Bash','2026-01-01 23:59:50',false), ('recent','s','Bash','2026-01-02 12:00',false)""")
+        self.assertEqual(self.get()["coverage"]["unlinked"], 2)
+        today = self.get(range="1")
+        self.assertEqual(today["coverage"]["unlinked"], 1)
+        self.assertEqual(today["rows"][0]["y"], 5)
+
     def test_unknown_price_and_ties(self):
         self.c.execute("""UPDATE requests SET reported_cost=NULL WHERE message_id='child';
             UPDATE requests SET reported_cost=0 WHERE message_id='two'""")

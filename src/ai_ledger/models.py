@@ -129,7 +129,7 @@ def payload(cur, q, workloads, prices=None, today=None):
       coverage AS (
         SELECT excluded, sum({'1' if sessions else 'copies'}) n FROM in_range GROUP BY excluded
         UNION ALL SELECT 'unlinked', count(*) FROM assigned a LEFT JOIN wl USING(session_id)
-          WHERE prompt_id IS NULL AND {metrics.day('ts')}>=? AND (?='' OR coalesce(workload,?)=?)),
+          WHERE prompt_id IS NULL AND {metrics.day('coalesce(ts, finished)')}>=? AND (?='' OR coalesce(workload,?)=?)),
       stats AS (
         SELECT model,effort,day,workload,count(*) eligible,count(*) FILTER(usable) n,{expr}
         FROM measured GROUP BY GROUPING SETS ((model,effort),(model,effort,day),(model,effort,workload)))

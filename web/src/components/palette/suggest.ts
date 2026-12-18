@@ -143,7 +143,7 @@ function candidates(data: SuggestData, sessions: boolean, project: boolean): Can
 export const searchesSessions = (t: Term) => t.sigil !== "#" && t.text.trim().length >= 2;
 
 /**
- * The rows for the term under the caret, best first: at most PER_KIND per kind and MAX_ROWS in all. # lists filters, plus
+ * The rows for the term under the caret, best first: at most PER_KIND per kind except page destinations and MAX_ROWS in all. # lists filters, plus
  * "open inspector (>)" for a tool, MCP server or skill it names exactly (tools are not filters); > lists the rest; no sigil
  * lists every kind. Rows already picked as chips are left out. path: the current page, to leave out a project page
  * that is already open.
@@ -182,7 +182,7 @@ export function suggest(term: Term, data: SuggestData, chips: readonly Chip[] = 
   const per = new Map<string, number>(), out: Row[] = [];
   for (const r of rows) {
     const key = r.project ? "projectpage" : r.kind, n = per.get(key) ?? 0;
-    if (n >= PER_KIND) continue;
+    if (key !== "page" && n >= PER_KIND) continue;
     per.set(key, n + 1);
     out.push(r);
     if (out.length >= MAX_ROWS) break;

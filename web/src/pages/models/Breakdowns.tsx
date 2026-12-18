@@ -5,7 +5,7 @@ import { color, format, keyOf, label, sample, shortName } from "./display";
 import type { Selection } from "./search";
 import type { Pick } from "./Compare";
 
-function absentLabel(key: string) {
+export function absentLabel(key: string) {
   try {
     const parts: unknown = JSON.parse(key);
     if (Array.isArray(parts) && parts.every(p => typeof p === "string")) return parts.filter(Boolean).join(" · ");
@@ -27,9 +27,9 @@ export function Pair({ groups, rows, selection, pick }: { groups: ModelPoint[]; 
     </select></label>;
   };
   const leftPoint = groups.find(p => keyOf(p) === a), rightPoint = groups.find(p => keyOf(p) === b);
-  const ceiling = Math.max(leftPoint?.value ?? 0, rightPoint?.value ?? 0) || 1;
+  const ceiling = Math.max(leftPoint?.p90 ?? leftPoint?.value ?? 0, rightPoint?.p90 ?? rightPoint?.value ?? 0) || 1;
   const cell = (p?: ModelPoint) => p ? <><button type="button" className="linkish" disabled={!p.n} onClick={() => pick(p)}>
-    {format(metric, p.value)}</button><small>{sample(p)}</small></> : "No data";
+    {format(metric, p.value)}</button>{p.p90 != null && <small>p90 {format(metric, p.p90)}</small>}<small>{sample(p)}</small></> : "No data";
   const line = (workload: string | null) => {
     const pair = rows.filter(p => !p.day && p.workload === workload);
     const x = pair.find(p => keyOf(p) === a), y = pair.find(p => keyOf(p) === b);
@@ -42,7 +42,11 @@ export function Pair({ groups, rows, selection, pick }: { groups: ModelPoint[]; 
     {a !== b && leftPoint && rightPoint && <div className="model-duel">
       {[leftPoint, rightPoint].map(p => <button key={keyOf(p)} type="button" disabled={!p.n} onClick={() => pick(p)}>
         {shortName(p)}<strong>{format(metric, p.value)}</strong>
-        <span className="model-track" style={{color: color(p)}}><i style={{width: (p.value ?? 0)/ceiling*100+"%"}} /></span>
+        <span className="model-track" style={{color: color(p)}}>
+          {p.p90 != null && <i style={{ width: p.p90 / ceiling * 100 + "%", opacity: .24 }} />}
+          <i style={{ width: (p.value ?? 0) / ceiling * 100 + "%" }} />
+        </span>
+        {p.p90 != null && <span>p90 {format(metric, p.p90)}</span>}
         <small>{sample(p)}</small>
       </button>)}
     </div>}

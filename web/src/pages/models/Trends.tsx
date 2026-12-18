@@ -27,13 +27,13 @@ function timeline(rows: ModelPoint[]) {
   const share = (p: ModelPoint) => p.eligible / totals.get(p.day!)!;
   const groups = rows.filter(p => !p.day && !p.workload).sort((a,b) => b.eligible - a.eligible).map(p => {
     const key = keyOf(p), points = byModel.get(key)!;
-    return { key, name: shortName(p), ink: color(p), points, data: days.map(day => points.get(day)?.value ?? null) };
+    return { key, point: p, name: shortName(p), ink: color(p), points, data: days.map(day => points.get(day)?.value ?? null) };
   });
   const shares = days.map(day => groups.map(g => {
     const p = g.points.get(day);
     return p ? share(p) : 0;
   }));
-  return { days, daily, totals, groups, shares, share };
+  return { days, totals, groups, shares, share };
 }
 
 // Keep the table and point reading at higher precision than the scale.
@@ -54,10 +54,9 @@ const layout = (scale: number, slider: boolean) => trackLayout(scale, {
   margin: { t: 32, r: 12, b: 34, l: 62 }, tracks: [{ fixed: 208, scaled: 44 }, { fixed: 82, scaled: 32 }], gap: 48, slider,
 });
 
-export function Trends({ rows, metric, pick }: { rows: ModelPoint[]; metric: Metric; pick: Pick }) {
+export function Trends({ rows, metric, pick, solo }: { solo: string; rows: ModelPoint[]; metric: Metric; pick: Pick }) {
   const model = useMemo(() => timeline(rows), [rows]);
-  const { days, daily, groups, share, shares, totals } = model;
-  const [solo, setSolo] = useState("");
+  const { days, groups, share, shares, totals } = model;
   const isolated = groups.find(g => g.key === solo);
   const [highlight, setHighlight] = useState("");
   const [pinned, pin] = useState("");
@@ -126,10 +125,6 @@ export function Trends({ rows, metric, pick }: { rows: ModelPoint[]; metric: Met
   };
   return <>
     <div className="trend-help">
-      <label>Plot <select value={isolated?.key ?? ""} onChange={e => setSolo(e.target.value)}>
-        <option value="">All models</option>
-        {groups.map(g => <option key={g.key} value={g.key}>{g.name}</option>)}
-      </select></label>
       <span>Click a day or press Enter to keep it.{zoom && " Use + and − to zoom."}</span>{button("Show all days")}
     </div>
     <div className="model-trends">
@@ -139,10 +134,15 @@ export function Trends({ rows, metric, pick }: { rows: ModelPoint[]; metric: Met
         readZoom={s => s ? dayLabel(days[s.from]!) + " to " + dayLabel(days[s.to]!) : "All days"}
         onActivate={i => pin(days[i]!)} />
     </div>
-    <p className="hint">Gaps mean no measurement. The table lists days with eligible work.</p>
+    <p className="hint">Gaps mean no measurement. A count of 0 / 0 means no eligible work.</p>
     <div className="model-scroll"><table aria-label="Daily measurements"><thead><tr><th>Day</th><th>Model</th><th>{metrics[metric]}</th>
-      <th>Share</th><th>Measured / eligible</th></tr></thead><tbody>{daily.map(p => <tr key={keyOf(p) + p.day}>
+      <th>Share</th><th>Measured / eligible</th></tr></thead><tbody>{days.map(day => groups.map(g => {
+        const p = g.points.get(day);
+        if (!p) return <tr key={g.key + day}><th scope="row">{dayLabel(day, true)}</th><td>{label(g.point)}</td>
+          <td>No data</td><td>{totals.has(day) ? pct(0, 2) : "–"}</td><td>0 / 0</td></tr>;
+        return <tr key={g.key + day}>
         <th scope="row">{dayLabel(p.day!, true)}</th><td><button className="linkish" type="button" disabled={!p.n} onClick={() => pick(p)}>{label(p)}</button></td>
-        <td>{reading(metric, p.value)}</td><td>{pct(share(p), 2)}</td><td>{sample(p)}</td></tr>)}</tbody></table></div>
+        <td>{reading(metric, p.value)}</td><td>{pct(share(p), 2)}</td><td>{sample(p)}</td></tr>;
+      }))}</tbody></table></div>
   </>;
 }
