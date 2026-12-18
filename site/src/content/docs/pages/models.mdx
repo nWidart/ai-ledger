@@ -8,9 +8,13 @@ Open **Models** in Review or enter `>models` in the command palette. Start with 
 
 ## Compare cost and time
 
-Each dot shows a model’s median estimated cost and median observed time. Both medians use the same tasks. Cost rises from left to right. Time rises from bottom to top. Larger dots represent more tasks, or more sessions in session mode. The dashed line connects models along the cost and time trade-off. For each of these models, going faster costs more and spending less takes longer. Hover over a model in the list or focus it with the keyboard to highlight its dot. Select the model to inspect its sessions.
+Each dot shows a model’s median estimated cost and median observed time. Both medians use the same tasks. Cost rises from left to right. Time rises from bottom to top. Larger dots represent more tasks, or more sessions in session mode. The dashed line connects models along the cost and time trade-off. For each of these models, going faster costs more and spending less takes longer. Hover over a model in the list or focus it with the keyboard to highlight its dot. Select a dot to inspect its sessions.
 
-Choose **Estimated cost** under **Measure** to include priced work even when timing is missing. The solid bar ends at the median. The lighter extension reaches the [p90](/ai-ledger/reference/glossary/#models). **Measured / eligible** shows how many observations contributed out of those assigned to the model. A small sample means fewer than five observations.
+If one model stretches the axes, click its name in the chart list to hide it. Both axes and the dashed line adjust to the remaining models. Click the name again to restore it. Shift-click a dot or list entry to show only that model. Choose **Show all** to reset the chart.
+
+Right-click a point or list entry, press **Shift+F10** while focused on it, or use **•••** for the same actions. These controls also work on single measures. Hiding a model affects only the chart. The table keeps all measurements. Changing the measure or filters resets chart visibility.
+
+Choose **Estimated cost** under **Measure** to include priced work even when timing is missing. The filled dot marks the median. The open circle marks the [p90](/ai-ledger/reference/glossary/#models). **Measured / eligible** shows how many observations contributed out of those assigned to the model. A small sample means fewer than five observations.
 
 AI Ledger uses [reported costs or configured rates](/ai-ledger/concepts/cost-estimates/). One unpriced request excludes the entire task from cost figures. The estimate does not tell you what your subscription charged.
 
@@ -26,7 +30,7 @@ A unit needs one known main model. Mixed models, unknown names, prompts without 
 
 ## Compare two settings
 
-Choose **Head to head** and select two models. Turn on **Split by effort** to compare reasoning settings. For measures with a median, compare the solid bars and their lighter p90 extensions. The table shows both values for each workload. The difference subtracts the first value from the second. Percentage change uses the first as its base and shows a dash when the base is zero.
+Choose **Head to head** and select two models. Turn on **Split by effort** to compare reasoning settings. For measures with a median, compare the distance between each median and its p90 on the shared scale. The table shows both values for each workload. The difference subtracts the first value from the second. Percentage change uses the first as its base and shows a dash when the base is zero.
 
 If you configured workloads, use **Workload** to narrow the comparison. The first matching prefix of a session’s first prompt sets its workload. Unmatched sessions use `default`.
 

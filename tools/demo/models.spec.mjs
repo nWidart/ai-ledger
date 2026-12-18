@@ -1,5 +1,37 @@
 import { expect, test } from "./fixture.mjs";
 
+test("Compare rescales around a hidden outlier and restores groups without changing evidence", async ({ page }) => {
+  const rows = [["alpha", .2, 45], ["beta", .5, 25], ["grok", 2.75, 984]].map(([model, value, y]) =>
+    ({ model, value, y, day: null, workload: null, effort: "", eligible: 10, n: 10 }));
+  await page.route("**/api/models?**", route => route.fulfill({ json: { rows, projects: [], coverage: {}, workloads: [] } }));
+  await page.goto("/models?range=30");
+  const legend = page.locator(".model-order");
+  const grok = legend.getByRole("button", { name: /^grok/i });
+  const dots = page.locator(".model-dot");
+  const x = page.locator(".model-tick").last(), y = page.locator(".model-grid").last();
+  await expect(dots).toHaveCount(3);
+  const xBefore = await x.innerText(), yBefore = await y.innerText();
+  await grok.click({ button: "right" });
+  await page.getByRole("menuitem", { name: "Hide model" }).click();
+  await expect(dots).toHaveCount(2);
+  await expect(x).not.toHaveText(xBefore);
+  await expect(y).not.toHaveText(yBefore);
+  await expect(page.getByRole("table").getByRole("rowheader")).toHaveCount(3);
+  await grok.click();
+  await expect(x).toHaveText(xBefore);
+  await grok.click({ modifiers: ["Shift"] });
+  await expect(dots).toHaveCount(1);
+  await expect(dots).toHaveAccessibleName(/grok/i);
+  await grok.press("Shift+F10");
+  await expect(page.getByRole("menu")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(grok).toBeFocused();
+  await page.getByRole("button", { name: "Show all", exact: true }).click();
+  await dots.last().click({ button: "right" });
+  await page.getByRole("menuitem", { name: "Show only this model" }).click();
+  await expect(dots).toHaveCount(1);
+});
+
 test("Models shows distribution tails, empty days and the selected model across filters", async ({ page }) => {
   const groups = ["alpha", "beta"].map((model, i) => ({
     model, effort: "", day: null, workload: null, n: 8, eligible: 8, value: 1, p90: 3 + i,
@@ -97,9 +129,13 @@ test("Models keeps its scope from the chart through a session and the daily brea
 
 test.describe("Models on touch screens", () => {
   test.use({ hasTouch: true, viewport: { width: 390, height: 844 } });
-  test("opens evidence from a ranked bar in dark and forced colors", async ({ page }) => {
+  test("opens evidence from a ranked dot plot in dark and forced colors", async ({ page }) => {
     await page.emulateMedia({ colorScheme: "dark" });
     await page.goto("/models?range=30&metric=tokens");
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
+    await page.locator(".model-ranking .model-more").first().tap();
+    await page.getByRole("menuitem", { name: "Show only this model" }).tap();
+    await expect(page.locator(".model-ranking .model-range")).toHaveCount(1);
     await page.locator(".model-ranking button").first().tap();
     await expect(page.locator(".model-evidence .linkish").first()).toBeVisible();
     await page.emulateMedia({ forcedColors: "active" });
