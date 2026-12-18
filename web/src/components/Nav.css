@@ -1,4 +1,4 @@
-.appnav { background: var(--surface-1); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: var(--z-nav); }
+.appnav { container: navigation / inline-size; background: var(--surface-1); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: var(--z-nav); }
 /* One row at every width: nothing wraps. The steps at the end of this file take room away as the window narrows, so that every item
    keeps its own size; only the project name in the palette button may shrink further, to an ellipsis. */
 .appnav-in { max-width: 1240px; margin: 0 auto; padding: 8px 16px; display: flex; flex-wrap: nowrap; gap: 6px; align-items: center; }
@@ -134,31 +134,28 @@
 }
 /* The steps, widest first, each taking room away so the bar stays one row: the wordmark goes; the palette button keeps its icon
    (and the project's dot) and the Docs link its book; the groups' names go (the rule between the groups stays, and so do their names for assistive
-   technology); the tabs tighten; then the page chooser takes the tabs' place, and the Docs link moves into its list. Each width is what the wider step needs, measured
-   with a long project name, the widest freshness state ("Stale" with its time; the flash floats and takes no room), the Limits
-   pill at "≈100%" and the Live badge, plus 16px to spare and 17px for a desktop scrollbar. They are in em, the browser's text
-   size, so a larger text size steps down sooner, as a narrower window does. */
-@media (max-width: 64em) {
+   technology); the tabs tighten; then the page chooser takes the tabs' place, and the Docs link moves into its list. Container queries in rem follow the actual root text size even when a stylesheet enlarges it. */
+@container navigation (max-width: 69rem) {
   .appnav-word { display: none; }
   .appnav-brand { margin-right: 4px; }
 }
-@media (max-width: 59.5em) {
+@container navigation (max-width: 64rem) {
   .appnav-palette .lbl, .appnav-scope b, .appnav-palette kbd { display: none; }
   /* The Docs link keeps its word in its name: hidden from sight only (the palette button has an aria-label; a docs link takes none). */
   .appnav-docs .lbl { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   .appnav .appnav-docs { padding: 4px 7px; }
 }
-@media (max-width: 56.5em) {
+@container navigation (max-width: 61rem) {
   .appnav-group .appnav-glabel { display: none; }
 }
-@media (max-width: 51em) {
+@container navigation (max-width: 55.5rem) {
   .appnav a { padding: 5px 7px; }
 }
 /* Phones: the page chooser and one row of 36px targets. The Docs link leaves the bar for the chooser's list (display: none takes
    this one out of the tab order and the accessibility tree, so one Docs link is exposed). The freshness control keeps both
    halves: the time goes, the toggletip button keeps its caret and shows the same details; Failed, Offline, Stale and Retry stay
    in words. */
-@media (max-width: 48.5em) {
+@container navigation (max-width: 53rem) {
   .appnav-tabs, .appnav .appnav-docs { display: none; }
   .appnav .appnav-chooser { display: inline-flex; }
   .appnav-in { padding: 6px 12px; gap: 4px; }
@@ -170,7 +167,7 @@
 }
 /* The narrowest phones: the logo and the chooser's caret go, and the targets and the bar's padding tighten. With the chooser's
    pill (a limits alert) and "Stale", the row above needs 384px, and this one 315px. */
-@media (max-width: 24em) {
+@container navigation (max-width: 24rem) {
   .appnav-brand { display: none; }
   .appnav-in { padding: 6px 8px; gap: 3px; }
   .appnav .appnav-palette, #navRefresh, .appnav-fresh .appnav-state, #navTheme { min-width: 32px; }

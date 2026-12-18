@@ -14,11 +14,12 @@ import { usePathname } from "./url";
 // Each page, and the palette, is its own chunk: a page's code loads when its route is first shown.
 const Palette = lazy(() => import("./components/palette/Palette").then(m => ({ default: m.Palette })));
 
-// One app, six tabs and the Project page: the path picks the page; the nav switches without a reload, so payloads stay in memory between them.
+// One app, seven tabs and the Project page: the path picks the page; the nav switches without a reload, so payloads stay in memory between them.
 // Activity holds two views, Overview and Judgments (pages/activity); /insights, once a page, redirects to the second (router.tsx).
 export const ROUTES = {
   "/usage": { title: "Activity · AI Ledger", Page: lazyRouteComponent(() => import("./pages/activity/ActivityPage"), "ActivityPage") },
   "/cost": { title: "Cost · AI Ledger", Page: lazyRouteComponent(() => import("./pages/cost/CostPage"), "CostPage") },
+  "/models": { title: "Models · AI Ledger", Page: lazyRouteComponent(() => import("./pages/models/ModelsPage"), "ModelsPage") },
   "/context": { title: "Context · AI Ledger", Page: lazyRouteComponent(() => import("./pages/context/ContextPage"), "ContextPage") },
   "/errors": { title: "Errors · AI Ledger", Page: lazyRouteComponent(() => import("./pages/errors/ErrorsPage"), "ErrorsPage") },
   "/limits": { title: "Limits · AI Ledger", Page: lazyRouteComponent(() => import("./pages/limits/LimitsPage"), "LimitsPage") },

@@ -66,7 +66,7 @@ describe("Nav", () => {
     const tabs = document.querySelector<HTMLElement>("nav.appnav .appnav-tabs")!;
     const groups = within(tabs).getAllByRole("group");
     expect(groups.map(g => g.getAttribute("aria-label"))).toEqual(["Now", "Review"]);
-    expect(groups.map(g => within(g).getAllByRole("link").map(a => a.textContent))).toEqual([["Live", "Limits"], ["Activity", "Cost", "Context", "Errors"]]);
+    expect(groups.map(g => within(g).getAllByRole("link").map(a => a.textContent))).toEqual([["Live", "Limits"], ["Activity", "Cost", "Models", "Context", "Errors"]]);
     // Each group shows its name; the same word names the group to assistive technology, so the visible one is hidden from it.
     for (const g of groups) {
       const shown = g.querySelector<HTMLElement>(".appnav-glabel")!;
@@ -75,7 +75,7 @@ describe("Nav", () => {
       expect(g.firstElementChild).toBe(shown);
     }
     expect(within(tabs).queryByRole("link", { name: "Insights" })).toBeNull();
-    expect(within(tabs).getAllByRole("link").map(a => a.getAttribute("href"))).toEqual(["/live", "/limits", "/usage", "/cost", "/context", "/errors"]
+    expect(within(tabs).getAllByRole("link").map(a => a.getAttribute("href"))).toEqual(["/live", "/limits", "/usage", "/cost", "/models", "/context", "/errors"]
       .map(p => p + "?project=foo&range=14&source=claude&auto=1"));
     expect(within(tabs).getAllByRole("link").filter(a => a.hasAttribute("aria-current")).map(a => a.textContent)).toEqual(["Errors"]);
   });
@@ -861,7 +861,7 @@ describe("Nav", () => {
     const alert: LimitsAlert = { kind: "at_limit", provider: "codex", provider_label: "Codex", label: "weekly", current: 100,
       at: "2026-11-14T12:00:00.000Z", resets_at: "2026-11-14T12:00:00.000Z", measured: true, count: 1 };
 
-    it("is a collapsed button named for the current page, whose list holds the six page links in the tabs' two groups, with the filters, the current one marked", async () => {
+    it("is a collapsed button named for the current page, whose list holds the seven page links in the tabs' two groups, with the filters, the current one marked", async () => {
       vi.stubGlobal("fetch", vi.fn(() => json(status)));
       history.replaceState(null, "", "/errors?project=foo&range=14");
       renderApp(<Nav />);
@@ -875,12 +875,12 @@ describe("Nav", () => {
       expect(btn.getAttribute("aria-expanded")).toBe("true");
       const groups = within(list()!).getAllByRole("group");
       const links = groups.flatMap(g => within(g).getAllByRole("link"));
-      expect(links.map(a => a.textContent)).toEqual(["Live", "Limits", "Activity", "Cost", "Context", "Errors"]);
+      expect(links.map(a => a.textContent)).toEqual(["Live", "Limits", "Activity", "Cost", "Models", "Context", "Errors"]);
       expect(links.every(a => a.parentElement!.tagName === "LI" && a.parentElement!.parentElement!.tagName === "UL")).toBe(true);
       // The list's last link, after the groups, is the Docs row.
       expect(within(list()!).getAllByRole("link").map(a => a.textContent)).toEqual([...links.map(a => a.textContent), "Docs, Errors page documentation, opens in a new tab"]);
       expect(groups.map(g => [g.getAttribute("aria-label"), g.querySelector(".appnav-glabel")!.textContent, within(g).getAllByRole("link").length]))
-        .toEqual([["Now", "Now", 2], ["Review", "Review", 4]]);
+        .toEqual([["Now", "Now", 2], ["Review", "Review", 5]]);
       expect(groups.every(g => g.querySelector(".appnav-glabel")!.getAttribute("aria-hidden") === "true")).toBe(true);
       expect(list()!.querySelector("[role=menu], [role=menuitem]")).toBeNull(); // links, not a menu
       expect(item("Errors").getAttribute("aria-current")).toBe("page");
@@ -1096,17 +1096,17 @@ describe("Nav", () => {
     const of = (sel: string) => rules.filter(r => r.sel.split(",").map(s => s.trim()).includes(sel));
     expect(of(".appnav-in")[0]!.body).toMatch(/flex-wrap:\s*nowrap/);
     expect(rules.filter(r => /flex-wrap:\s*wrap/.test(r.body))).toEqual([]);
-    const narrow = css.match(/@media \(max-width: ([\d.]+)em\) \{[^@]*\.appnav-tabs[^{}]*\{ display: none; \}[^@]*\.appnav \.appnav-chooser \{ display: inline-flex; \}/);
+    const narrow = css.match(/@container navigation \(max-width: ([\d.]+)rem\) \{[^@]*\.appnav-tabs[^{}]*\{ display: none; \}[^@]*\.appnav \.appnav-chooser \{ display: inline-flex; \}/);
     expect(narrow).not.toBeNull();
     expect(of(".appnav .appnav-chooser")[0]!.body).toMatch(/display:\s*none/); // hidden at full width
     // The Docs link goes to its icon at the palette button's step, by clipping its word, not removing it, so its name is the
     // same there. At the phone step, the one that swaps in the chooser, it leaves the bar by display: none, which takes it out
     // of the tab order and the accessibility tree (the chooser's list holds it); nothing else hides it.
-    const step = css.match(/@media \(max-width: ([\d.]+)em\) \{[^@]*\.appnav-palette \.lbl[^@]*\}\s*\}/);
+    const step = css.match(/@container navigation \(max-width: ([\d.]+)rem\) \{[^@]*\.appnav-palette \.lbl[^@]*\}\s*\}/);
     expect(step).not.toBeNull();
     expect(step![0]).toMatch(/\.appnav-docs \.lbl \{[^}]*position: absolute;[^}]*clip: rect\(0 0 0 0\)/);
     expect(narrow![0]).toMatch(/[{}]\s*[^{}]*\.appnav \.appnav-docs[^{}]*\{\s*display: none;\s*\}/);
-    const hides = [...css.matchAll(/@media \(max-width: ([\d.]+)em\) \{([^@]*)\}\s*\}/g)].filter(([, , body]) => /\.appnav-docs\b[^{}]*\{[^}]*display:\s*none/.test(body!));
+    const hides = [...css.matchAll(/@container navigation \(max-width: ([\d.]+)rem\) \{([^@]*)\}\s*\}/g)].filter(([, , body]) => /\.appnav-docs\b[^{}]*\{[^}]*display:\s*none/.test(body!));
     expect(hides.map(([, w]) => w)).toEqual([narrow![1]]);
     expect(rules.filter(r => /appnav-docs/.test(r.sel) && /visibility:\s*hidden/.test(r.body))).toEqual([]);
   });

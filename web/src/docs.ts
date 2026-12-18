@@ -32,6 +32,7 @@ export const DOCS = {
   // Activity's Judgments view: the page kept the address it had when Insights was a page of its own.
   "pages/insights": { path: "pages/insights/", title: "Judgments" },
   "pages/cost": { path: "pages/cost/", title: "Cost" },
+  "pages/models": { path: "pages/models/", title: "Models" },
   "pages/context": { path: "pages/context/", title: "Context" },
   "pages/errors": { path: "pages/errors/", title: "Errors" },
   "pages/project": { path: "pages/project/", title: "Project" },
@@ -90,7 +91,7 @@ export const docsUrl = (key: DocsKey): string => {
 
 const PAGE_DOCS: Readonly<Record<string, DocsKey>> = {
   "/live": "pages/live", "/limits": "pages/limits", "/usage": "pages/activity", "/cost": "pages/cost",
-  "/context": "pages/context", "/errors": "pages/errors", "/project": "pages/project",
+  "/models": "pages/models", "/context": "pages/context", "/errors": "pages/errors", "/project": "pages/project",
 };
 
 /** The docs page for a route: each page's own, Activity's Judgments view (view=judgments) the Judgments page, anything

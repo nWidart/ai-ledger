@@ -1,0 +1,24 @@
+import type { ModelPoint } from "../../api";
+import { dur, ms, num, pct } from "../../format";
+import type { Metric } from "./search";
+
+export const keyOf = (p: ModelPoint) => JSON.stringify([p.model, p.effort]);
+export const label = (p: ModelPoint) => p.model + (p.effort ? " · " + p.effort : "");
+export const sample = (p: ModelPoint) => `${num(p.n)} / ${num(p.eligible)}${p.n > 0 && p.n < 5 ? " · small sample" : ""}`;
+export function color(p: ModelPoint) {
+  let hash = 0;
+  for (const c of keyOf(p)) hash = (31 * hash + c.charCodeAt(0)) | 0;
+  return `var(--series-${1 + Math.abs(hash) % 6})`;
+}
+export function format(metric: Metric, n?: number | null): string {
+  if (n == null) return "–";
+  if (n < 0) return "−" + format(metric, -n);
+  switch (metric) {
+    case "scatter": case "cost": case "commit": return n > 0 && n < 0.0001 ? "<$0.0001" : "$" + num(n, n > 0 && n < 0.01 ? 4 : 2);
+    case "elapsed": case "retry": return n > 0 && n < 1 ? ms(n * 1000) : dur(n);
+    case "speed": return num(n, 1) + " tok/s";
+    case "cache": return pct(n, 1);
+    default: return num(n, Number.isInteger(n) ? 0 : 1);
+  }
+}
+export const distribution = (m: Metric) => !["scatter", "commit", "cache", "speed"].includes(m);

@@ -1,0 +1,54 @@
+import { expect, test } from "./fixture.mjs";
+
+test("Models keeps its scope from the chart through a session and the daily breakdown", async ({ page }) => {
+  await page.goto("/models?range=30");
+  const table = page.getByRole("table", { name: "Model comparison" });
+  await expect(table).toBeVisible();
+  await page.evaluate(() => document.fonts.ready);
+  for (const width of [1440, 1100, 1025, 1000, 955, 905, 820, 780, 640, 390, 320]) {
+    await page.setViewportSize({ width, height: 900 });
+    await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth - innerWidth), { message: String(width) }).toBe(0);
+    const nav = await page.locator(".appnav-in").evaluate(el => el.scrollWidth - el.clientWidth);
+    expect.soft(nav, "Navigation at " + width).toBeLessThanOrEqual(1);
+  }
+  await page.setViewportSize({ width: 1000, height: 800 });
+  await page.evaluate(() => { document.documentElement.style.fontSize = "200%"; });
+  await expect(page.locator(".appnav-chooser")).toBeVisible();
+  expect(await page.locator(".pg-models").evaluate(el => el.scrollWidth - el.clientWidth)).toBe(0);
+  await expect(page.locator(".scopebar-toggle")).toBeVisible();
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
+  await page.evaluate(() => { document.documentElement.style.fontSize = ""; });
+  await page.getByRole("group", { name: "Median cost versus observed time" }).getByRole("button").first().press("Enter");
+  await page.locator(".model-evidence .linkish").first().click();
+  await expect(page.getByRole("dialog").first()).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(table).toBeVisible();
+  await page.getByRole("combobox", { name: "Measure", exact: true }).selectOption("cost");
+  await expect(table.getByText("p90")).toBeVisible();
+  await page.getByRole("button", { name: "Head to head" }).click();
+  await expect(page.getByRole("table", { name: "Head to head" })).toBeVisible();
+  await page.getByRole("button", { name: "Trends" }).click();
+  await page.reload();
+  await expect(page.getByRole("table", { name: "Daily measurements" })).toBeVisible();
+  await expect(page.getByRole("combobox", { name: "Measure", exact: true })).toHaveValue("cost");
+  await expect(page).toHaveURL(/range=30/);
+  const slider = page.getByRole("slider", { name: "Read day" });
+  const last = await slider.getAttribute("aria-valuetext");
+  await slider.press("ArrowLeft");
+  await expect(slider).not.toHaveAttribute("aria-valuetext", last);
+});
+
+test.describe("Models on touch screens", () => {
+  test.use({ hasTouch: true, viewport: { width: 390, height: 844 } });
+  test("opens evidence from a ranked bar in dark and forced colors", async ({ page }) => {
+    await page.emulateMedia({ colorScheme: "dark" });
+    await page.goto("/models?range=30&metric=tokens");
+    await page.locator(".model-ranking button").first().tap();
+    await expect(page.locator(".model-evidence .linkish").first()).toBeVisible();
+    await page.emulateMedia({ forcedColors: "active" });
+    await page.getByRole("button", { name: "Close list" }).tap();
+    await page.getByRole("button", { name: "Trends" }).tap();
+    await expect(page.getByRole("table", { name: "Daily measurements" })).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
+  });
+});

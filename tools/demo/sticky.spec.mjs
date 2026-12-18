@@ -6,7 +6,7 @@
 import { expect, test } from "./fixture.mjs";
 
 const SIZES = [[1440, 900], [390, 844]];
-const PAGES = ["/live", "/limits?range=30", "/usage?range=30", "/usage?view=judgments&range=30", "/cost?range=30", "/context?range=30", "/errors?range=30",
+const PAGES = ["/live", "/limits?range=30", "/usage?range=30", "/usage?view=judgments&range=30", "/cost?range=30", "/models?range=30", "/context?range=30", "/errors?range=30",
   "/project?project=atlas-api&range=30"];
 
 /** The page bars stuck to the top after a scroll to y, and the two bars' boxes. */

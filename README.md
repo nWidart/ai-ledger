@@ -2,7 +2,7 @@
 
 **See what Claude Code, Codex and Grok did, what it cost, and where they got stuck.**
 
-AI Ledger reads your Claude Code, Codex and Grok CLI transcripts and turns them into local dashboards: Live, Limits, Activity, Cost, Context and Errors. Your agents delete old transcripts; AI Ledger keeps every line.
+AI Ledger reads your Claude Code, Codex and Grok CLI transcripts and turns them into local dashboards: Live, Limits, Activity, Cost, Models, Context and Errors. Your agents delete old transcripts; AI Ledger keeps every line.
 
 <picture><source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/nWidart/ai-ledger/main/docs/tour-light.gif"><img src="https://raw.githubusercontent.com/nWidart/ai-ledger/main/docs/tour.gif" alt="Tour of the pages"></picture>
 
@@ -33,6 +33,7 @@ Your data stays on your machine. The store keeps every transcript line, **includ
 - **Activity** shows the work trend. Select the comparison under the headline to see which projects gained or lost commits. Choose a day to inspect its sessions, or follow a finding below the chart. **Judgments** separates Claude Code’s ratings from transcript coverage.
 - **Project overview** beside the project picker compares periods. **Context** opens the sessions behind its first recommendation.
 - On [Cost](https://nwidart.github.io/ai-ledger/pages/cost/#explain-this-change), select **Explain this change** to see which projects raised or lowered the estimate. Expand a project to inspect sessions from either period.
+- [Models](https://nwidart.github.io/ai-ledger/pages/models/) compares estimated cost and observed time per user request. Select a model to inspect its sessions, compare two effort settings or follow daily trends.
 - **Errors** suggests the fix with the most retry time at stake. Choose **View incidents** to inspect failures or **Change** to see which types moved the rate. After marking a fix, use **Did the fix help?** to compare equal periods. The comparison flags small samples and cannot establish cause.
 
 To fix recurring tool failures, open a type on **Errors** and choose **Copy agent prompt** next to its instruction line. For all open fixes in one project, choose **Copy project prompt** in the project's **Errors** block. If multiple repositories share the project name, copy one fix at a time.

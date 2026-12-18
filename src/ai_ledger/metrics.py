@@ -231,21 +231,12 @@ INCIDENT_GAP_MINUTES = 10  # a failure more than this long after the previous on
 INCIDENT_MAX_OK = 2  # more successful calls of the tool than this between two failures start a new incident
 
 
-def incidents(cur):
-    """Failed calls grouped into incidents, a retry loop on one thing: failures of one tool by one agent (the main thread or
-    one subagent, told apart by the transcript file that holds its results) with the same category, each starting at most
-    INCIDENT_GAP_MINUTES after the previous one ended and with at most INCIDENT_MAX_OK successful calls of that tool in
-    between (ok counts them over the incident). More successes than that mean the agent moved on: a later failure is a new
-    attempt. Returns (incidents, {tool_use_id: incident index}). Each incident: s session, t tool, c category, p project, sub,
-    first/last (ISO start of the first failure, end of the last), ok, outcome of the agent's next call of that tool that
-    starts after the last failure ended ("recovered": it succeeded; "failed_again": it failed with another error, or later
-    than the gap or the successes allow; "gave_up": the agent never called that tool again), and for a recovery rid, ri
-    (its input, cut to 400) and rts (its start). Calls without a result yet take no part."""
-    got = cur.execute(f"""
-        WITH seq AS (
+def incident_ctes(calls="tool_calls"):
+    """Group completed calls into retry incidents, retaining the first failed call for attribution."""
+    return f"""seq AS (
           SELECT tool_use_id AS id, session_id, subagent, coalesce(result_file, '') AS agent, tool, category, is_error, end_ts,
                  coalesce(start_ts, end_ts) AS ts, sum(CASE WHEN is_error THEN 0 ELSE 1 END) OVER w AS oks
-          FROM tool_calls WHERE end_ts IS NOT NULL
+          FROM {calls} WHERE end_ts IS NOT NULL
           WINDOW w AS (PARTITION BY session_id, subagent, coalesce(result_file, ''), tool ORDER BY coalesce(start_ts, end_ts), tool_use_id)),
         fails AS (
           SELECT *, CASE WHEN ts - lag(end_ts) OVER f <= INTERVAL {INCIDENT_GAP_MINUTES} MINUTE
@@ -257,7 +248,21 @@ def incidents(cur):
         inc AS (
           SELECT session_id, subagent, agent, tool, category AS c, g, list(id ORDER BY ts, id) AS ids, min(ts) AS first,
                  max(end_ts) AS last, max(oks) - min(oks) AS ok
-          FROM grp GROUP BY 1, 2, 3, 4, 5, 6),
+          FROM grp GROUP BY 1, 2, 3, 4, 5, 6)"""
+
+
+def incidents(cur):
+    """Failed calls grouped into incidents, a retry loop on one thing: failures of one tool by one agent (the main thread or
+    one subagent, told apart by the transcript file that holds its results) with the same category, each starting at most
+    INCIDENT_GAP_MINUTES after the previous one ended and with at most INCIDENT_MAX_OK successful calls of that tool in
+    between (ok counts them over the incident). More successes than that mean the agent moved on: a later failure is a new
+    attempt. Returns (incidents, {tool_use_id: incident index}). Each incident: s session, t tool, c category, p project, sub,
+    first/last (ISO start of the first failure, end of the last), ok, outcome of the agent's next call of that tool that
+    starts after the last failure ended ("recovered": it succeeded; "failed_again": it failed with another error, or later
+    than the gap or the successes allow; "gave_up": the agent never called that tool again), and for a recovery rid, ri
+    (its input, cut to 400) and rts (its start). Calls without a result yet take no part."""
+    got = cur.execute(f"""
+        WITH {incident_ctes()},
         nxt AS (
           SELECT i.*, n.id AS n_id, n.is_error AS n_err FROM inc i ASOF LEFT JOIN seq n
             ON n.session_id = i.session_id AND n.subagent = i.subagent AND n.agent = i.agent AND n.tool = i.tool AND n.ts > i.last)

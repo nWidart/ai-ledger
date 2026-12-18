@@ -3,7 +3,7 @@
 // fields keys the same.
 import { infiniteQueryOptions, queryOptions } from "@tanstack/react-query";
 import {
-  calendarUrl, contextUrl, dayUrl, errorMarksUrl, errorUrl, errorsUrl, getJson, insightsUrl, limitsUrl, limitWindowUrl, liveSessionUrl, liveUrl, paletteUrl,
+  calendarUrl, contextUrl, modelsUrl, type ModelsPayload, type ModelEvidence, dayUrl, errorMarksUrl, errorUrl, errorsUrl, getJson, insightsUrl, limitsUrl, limitWindowUrl, liveSessionUrl, liveUrl, paletteUrl,
   promptUrl, sessionUrl, sessionsUrl, statusUrl, toolUrl, usageUrl,
   type BriefingPayload, type CalendarPayload, type ContextPayload, type Day, type DayView, type ErrorDetail, type ErrorsPayload, type InsightsPayload, type LimitHistoryRow,
   type LimitsPayload, type LimitWindowCurve, type LivePayload, type LiveSession, type PalettePayload, type SessionDetail, type SessionsPage,
@@ -63,6 +63,12 @@ export const queries = {
       queryFn: get<LimitWindowCurve>(limitWindowUrl(h)),
     }),
   insights: (v: View) => queryOptions({ queryKey: ["insights", view(v)], queryFn: get<InsightsPayload>(insightsUrl(v)) }),
+  models: (v: View, options: Record<string, string>) => queryOptions({
+    queryKey: ["models", view(v), options], queryFn: get<ModelsPayload>(modelsUrl(v, options)),
+  }),
+  evidence: (v: View, options: Record<string, string>) => queryOptions({
+    queryKey: ["models", "sessions", view(v), options], queryFn: get<ModelEvidence>(modelsUrl(v, options)),
+  }),
   context: (v: View) => queryOptions({ queryKey: ["context", view(v)], queryFn: get<ContextPayload>(contextUrl(v)) }),
   errors: queryOptions({
     queryKey: ["errors"], refetchOnMount: "always",

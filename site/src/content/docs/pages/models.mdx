@@ -1,0 +1,35 @@
+---
+title: Models
+description: Compare cost and time per user prompt, inspect the sessions behind each model and follow daily trends.
+spec: [models-dashboard]
+---
+
+Open **Models** in Review or enter `>models` in the command palette. Start with one project and a period when you used both models for similar work. A model you reserve for harder tasks may take longer even if it handles the same task faster.
+
+## Compare cost and time
+
+Each dot shows a model’s median estimated cost and median observed time. Both medians use the same tasks. Cost rises from left to right. Time rises from bottom to top. Larger dots represent more tasks, or more sessions in session mode. Select a dot or a model in the table to inspect its sessions.
+
+Choose **Estimated cost** under **Measure** to include priced work even when timing is missing. The table shows the median and [p90](/ai-ledger/reference/glossary/#models). **Measured / eligible** shows how many observations contributed out of those assigned to the model. A small sample means fewer than five observations.
+
+AI Ledger uses [reported costs or configured rates](/ai-ledger/concepts/cost-estimates/). One unpriced request excludes the entire task from cost figures. The estimate does not tell you what your subscription charged.
+
+## Count tasks or sessions
+
+A task starts at a user prompt. It includes main requests and tool calls that start before the next prompt. A helper linked to that prompt stays with it even if the helper finishes later. Unlinked work appears in the count below the table.
+
+Observed time ends at the last recorded request or tool result. It can include waits and can end before the agent finishes. **Session** adds up the tasks, including any overlapping time. The first prompt sets the local day for the whole unit. Cost can differ from the [Cost page](/ai-ledger/pages/cost/), which counts individual requests in range.
+
+A unit needs one known main model. Mixed models, unknown names, prompts without a main request and prompts tied at the same timestamp appear in the exclusions. One such task excludes the session in session mode.
+
+**Output speed** uses whole sessions with a single model across helpers and main requests. It divides output tokens by recorded model time. Codex lacks this timing. **Cost per commit** divides total fully priced cost, including work without commits, by successful commits in that work. A dash means the measure is unavailable.
+
+## Compare two settings
+
+Choose **Head to head** and select two models. Turn on **Split by effort** to compare reasoning settings. The difference subtracts the first value from the second. Percentage change uses the first as its base and shows a dash when the base is zero.
+
+If you configured workloads, use **Workload** to narrow the comparison. The first matching prefix of a session’s first prompt sets its workload. Unmatched sessions use `default`.
+
+## Follow a trend
+
+Choose **Trends** to see a daily measure beside each model’s share of eligible work. Tap a chart or use the **Read day** slider to read both figures for the same day. Gaps mean no measurement. Select a model in a daily row to inspect that day’s sessions. Copy the page URL to return to the same settings.

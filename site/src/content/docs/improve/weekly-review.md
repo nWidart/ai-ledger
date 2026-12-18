@@ -19,7 +19,7 @@ Skip the week when Activity's heading reads "No agent activity in the last 7 day
 
 ## Diagnose
 
-Make one pass over seven stops: the six pages in the navigation, and Activity's Judgments view. At each stop, read the figures named, compare them with the "off" column, and write down what is off. Fix nothing yet.
+Make one pass over seven stops: six pages in the navigation, and Activity's Judgments view. At each stop, read the figures named, compare them with the "off" column, and write down what is off. Fix nothing yet.
 
 Start on Activity. Set the range to **7d**, the project to **All projects**, the source to **All**, and leave **Include automated sessions** off. The navigation carries these filters to each page you open next. To open the review in one step, bookmark this address:
 

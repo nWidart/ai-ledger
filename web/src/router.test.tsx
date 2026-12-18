@@ -8,7 +8,7 @@ import { setSearch } from "./url";
 
 // The tabs; the Project page has none and needs a project, so it has tests of its own below.
 const PATHS = (Object.keys(ROUTES) as (keyof typeof ROUTES)[]).filter(p => p !== "/project");
-const TABS: Record<string, string> = { "/usage": "Activity", "/cost": "Cost", "/context": "Context", "/errors": "Errors", "/limits": "Limits", "/live": "Live" };
+const TABS: Record<string, string> = { "/usage": "Activity", "/cost": "Cost", "/models": "Models", "/context": "Context", "/errors": "Errors", "/limits": "Limits", "/live": "Live" };
 const status = { ingesting: false, last_ingest: null, last_change: null, last_stats: null, error: null, counts: {}, interval: 60, project_order: [] };
 const here = () => location.pathname + location.search + location.hash;
 const title = (path: keyof typeof ROUTES) => ROUTES[path].title;
