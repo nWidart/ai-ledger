@@ -50,7 +50,7 @@ export function ModelsPage() {
       <div className="seg" role="group" aria-label="Models view">{Object.entries(tabs).map(([id, title]) =>
         <button type="button" aria-pressed={tab === id} key={id} onClick={() => setSearch({ tab: id, ...(id === "pair" ? pair : {}) }, { push: true })}>{title}</button>)}</div>
     </div>
-    <p className="sub">A task starts with one user prompt and includes linked helper work. Different task mixes can change the ranking.
+    <p className="sub">Each task starts with one user prompt. Compare similar work for a fairer ranking.
       <HowMeasured what="model comparisons" docs="pages/models">The first prompt sets the local day. Observed time runs through the last recorded request or tool result.
         Sessions sum their tasks. Estimates use reported costs or API prices and exclude partially priced work. They do not measure subscription charges.
         Speed uses only single-model sessions with recorded model time. A small sample has fewer than five observations.</HowMeasured></p>
@@ -66,7 +66,7 @@ export function ModelsPage() {
           <option value="">All workloads</option>{[...new Set([...(data?.workloads ?? []), workload])].map(w => w && <option key={w}>{w}</option>)}
         </select></label> : null}
       </div>
-      <h2>{metric === "scatter" ? "Median estimated cost and observed time" : distribution(metric) ? "Median " + metrics[metric].toLowerCase() : metrics[metric]}
+      <h2>{metric === "scatter" ? "Cost vs. time" : distribution(metric) ? "Median " + metrics[metric].toLowerCase() : metrics[metric]}
         {distribution(metric) || metric === "scatter" ? " per " + unit : ""}</h2>
       {metric === "speed" && <p className="hint">Output tokens per second of recorded model time. Only single-model sessions with timing qualify.</p>}
       {error ? <p role="alert">Couldn’t load model comparisons. <button type="button" onClick={retry}>Retry</button></p> :

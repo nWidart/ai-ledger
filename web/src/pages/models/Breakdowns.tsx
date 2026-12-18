@@ -2,7 +2,7 @@ import { useState } from "react";
 import type { ModelPoint } from "../../api";
 import { dayLabel, pct } from "../../format";
 import { setSearch } from "../../url";
-import { color, format, keyOf, label, sample } from "./display";
+import { color, format, keyOf, label, sample, shortName } from "./display";
 import { metrics, type Metric, type Selection } from "./search";
 import type { Pick } from "./Compare";
 
@@ -27,6 +27,8 @@ export function Pair({ groups, rows, selection, pick }: { groups: ModelPoint[]; 
       {groups.map(p => <option key={keyOf(p)} value={keyOf(p)} disabled={keyOf(p) === (first ? b : a)}>{label(p)}</option>)}
     </select></label>;
   };
+  const leftPoint = groups.find(p => keyOf(p) === a), rightPoint = groups.find(p => keyOf(p) === b);
+  const ceiling = Math.max(leftPoint?.value ?? 0, rightPoint?.value ?? 0) || 1;
   const cell = (p?: ModelPoint) => p ? <><button type="button" className="linkish" disabled={!p.n} onClick={() => pick(p)}>
     {format(metric, p.value)}</button><small>{sample(p)}</small></> : "No data";
   const line = (workload: string | null) => {
@@ -38,6 +40,13 @@ export function Pair({ groups, rows, selection, pick }: { groups: ModelPoint[]; 
   };
   return <>
     <div className="model-controls">{chooser(true)}{chooser(false)}</div>
+    {a !== b && leftPoint && rightPoint && <div className="model-duel">
+      {[leftPoint, rightPoint].map(p => <button key={keyOf(p)} type="button" disabled={!p.n} onClick={() => pick(p)}>
+        {shortName(p)}<strong>{format(metric, p.value)}</strong>
+        <span className="model-track" style={{color: color(p)}}><i style={{width: (p.value ?? 0)/ceiling*100+"%"}} /></span>
+        <small>{sample(p)}</small>
+      </button>)}
+    </div>}
     {!a || !b || a === b ? <p>Choose two distinct models or split by effort to compare settings.</p> :
       <div className="model-scroll"><table aria-label="Head to head"><thead><tr><th>Workload</th><th>First</th><th>Second</th>
         <th>Second − first</th><th>Change</th></tr></thead><tbody>{line(null)}
@@ -58,20 +67,21 @@ export function Trends({ rows, metric, pick }: { rows: ModelPoint[]; metric: Met
     if (!series.has(key)) series.set(key, []);
     series.get(key)!.push(p);
   }
+  const [highlight, setHighlight] = useState("");
   const [chosen, choose] = useState<number>();
   const span = (last - first) / dayMs;
   const index = Math.min(chosen ?? span, span);
   const day = new Date(first + index * dayMs).toISOString().slice(0, 10);
   const position = span ? 1 + 98 * index / span : 50;
   const chart = (title: string, value: (p: ModelPoint) => number | null, kind: Metric) => {
-    const max = Math.max(...daily.map(p => value(p) ?? 0)) || 1;
+    const max = kind === "cache" ? 1 : daily.reduce((m,p) => Math.max(m,value(p) ?? 0),0) || 1;
     return <div><h3>{title}</h3>
       <div className="model-line" aria-hidden="true" onPointerDown={e => {
         const rect = e.currentTarget.getBoundingClientRect();
         choose(Math.max(0, Math.round(((e.clientX - rect.left) / rect.width - 0.01) * span / 0.98)));
       }}>
         <i style={{ left: position + "%" }} />
-        <span>{format(kind, max)}</span>
+        {[0, .5, 1].map(t => <span key={t} style={{bottom: (6 + t * 148)/160*100 + "%"}}>{format(kind, max*t)}</span>)}
         <svg viewBox="0 0 1000 160" preserveAspectRatio="none">
           {[...series].map(([key, points]) => {
             let previous = -Infinity;
@@ -83,7 +93,7 @@ export function Trends({ rows, metric, pick }: { rows: ModelPoint[]; metric: Met
               previous = t;
               return `${command}${x},${154 - 148 * y / max}h0.01`;
             }).join("");
-            return <path key={key} d={path} fill="none" stroke={color(points[0]!)} strokeWidth="3" vectorEffect="non-scaling-stroke" strokeLinecap="round" />;
+            return <path key={key} d={path} fill="none" stroke={color(points[0]!)} strokeOpacity={highlight && highlight !== key ? .13 : 1} strokeWidth={highlight === key ? 3.5 : 2} vectorEffect="non-scaling-stroke" strokeLinecap="round" />;
           })}
         </svg>
       </div>
@@ -97,11 +107,11 @@ export function Trends({ rows, metric, pick }: { rows: ModelPoint[]; metric: Met
         aria-valuetext={dayLabel(day, true)} onChange={e => choose(e.target.valueAsNumber)} /></label>
       <b aria-live="polite">{dayLabel(day, true)}</b>
     </div>
-    <div className="model-key">
+    <div className="model-key" onPointerLeave={() => setHighlight("")} onBlur={() => setHighlight("")}>
       {[...series].map(([key, points]) => {
         const p = points.find(row => row.day === day);
-        return <button key={key} type="button" disabled={!p?.n} onClick={() => p && pick(p)}>
-          <i style={{ background: color(points[0]!) }} />{label(points[0]!)} · {p ? format(metric, p.value) + " · " + pct(share(p), 1) : "No data"}
+        return <button key={key} type="button" onFocus={() => setHighlight(key)} onPointerEnter={() => setHighlight(key)} aria-disabled={!p?.n} onClick={() => { if (p?.n) pick(p); }}>
+          <i style={{ background: color(points[0]!) }} />{shortName(points[0]!)} · {p ? format(metric, p.value) + " · " + pct(share(p), 1) : "No data"}
         </button>;
       })}
     </div>

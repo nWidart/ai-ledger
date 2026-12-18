@@ -8,9 +8,18 @@ test("Models keeps its scope from the chart through a session and the daily brea
   for (const width of [1440, 1100, 1025, 1000, 955, 905, 820, 780, 640, 390, 320]) {
     await page.setViewportSize({ width, height: 900 });
     await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth - innerWidth), { message: String(width) }).toBe(0);
+    await expect.poll(() => page.locator(".model-grid span").evaluateAll(labels => labels.length > 1 && labels.every(el => {
+      const range = document.createRange();
+      range.selectNodeContents(el);
+      return range.getClientRects().length === 1 && el.getBoundingClientRect().left >= 0;
+    }))).toBe(true);
     const nav = await page.locator(".appnav-in").evaluate(el => el.scrollWidth - el.clientWidth);
     expect.soft(nav, "Navigation at " + width).toBeLessThanOrEqual(1);
   }
+  await page.setViewportSize({ width: 1180, height: 900 });
+  await expect.poll(() => page.locator(".model-tag").count()).toBeGreaterThan(3);
+  const tags = await page.locator(".model-tag").evaluateAll(nodes => nodes.map(n => n.getBoundingClientRect().toJSON()));
+  expect(tags.some((a,i) => tags.slice(i+1).some(b => a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top))).toBe(false);
   await page.setViewportSize({ width: 1000, height: 800 });
   await page.evaluate(() => { document.documentElement.style.fontSize = "200%"; });
   await expect(page.locator(".appnav-chooser")).toBeVisible();
