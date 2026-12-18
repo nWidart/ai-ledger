@@ -1,7 +1,8 @@
 import type { ModelPoint } from "../../api";
 import { pct } from "../../format";
 import { setSearch } from "../../url";
-import { color, format, keyOf, label, sample, shortName } from "./display";
+import { RangeDots } from "./ChartControls";
+import { format, keyOf, label, sample, shortName } from "./display";
 import type { Selection } from "./search";
 import type { Pick } from "./Compare";
 
@@ -42,10 +43,7 @@ export function Pair({ groups, rows, selection, pick }: { groups: ModelPoint[]; 
     {a !== b && leftPoint && rightPoint && <div className="model-duel">
       {[leftPoint, rightPoint].map(p => <button key={keyOf(p)} type="button" disabled={!p.n} onClick={() => pick(p)}>
         {shortName(p)}<strong>{format(metric, p.value)}</strong>
-        <span className="model-track" style={{color: color(p)}}>
-          {p.p90 != null && <i style={{ width: p.p90 / ceiling * 100 + "%", opacity: .24 }} />}
-          <i style={{ width: (p.value ?? 0) / ceiling * 100 + "%" }} />
-        </span>
+        <RangeDots point={p} max={ceiling} />
         {p.p90 != null && <span>p90 {format(metric, p.p90)}</span>}
         <small>{sample(p)}</small>
       </button>)}

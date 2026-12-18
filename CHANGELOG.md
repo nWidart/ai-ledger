@@ -7,6 +7,8 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- Hide or isolate models in Compare and rescale the chart without changing the table. Connected dots show the median and p90 in Compare and Head to head.
+
 - Models compares cost, time, tokens and tool failures per task or session. The chart labels models directly and highlights cost and time trade-offs. Compare medians and p90s by model or reasoning effort, keep a model selected across date ranges, zoom into daily trends and open the sessions behind a figure.
 - Errors can copy a prompt for a coding agent to apply one instruction line. Errors and Project can group open fixes into one prompt when the project identifies a single checkout or its worktrees. Each rule links to its failures, and the JSON for each failure identifies the project, tool and agent. Project names and transcript text stay out of the prompt. The preview stays open as new failures arrive.
 - Cost now explains the headline change with ranked project increases and decreases, unpriced requests and links to sessions in both periods. The daily chart starts with a single total, and the monthly projection names the agents it covers.

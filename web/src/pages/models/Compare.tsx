@@ -1,4 +1,6 @@
 import { useState, useLayoutEffect, useRef } from "react";
+import { big, niceStep } from "../../format";
+import { RangeDots, useChartControls, type Controls } from "./ChartControls";
 import type { ModelPoint } from "../../api";
 import { color, distribution, format, keyOf, label, sample, shortName } from "./display";
 import { metrics, type Metric } from "./search";
@@ -6,7 +8,7 @@ import { metrics, type Metric } from "./search";
 export type Pick = (point: ModelPoint) => void;
 type Props = { rows: ModelPoint[]; metric: Metric; pick: Pick };
 
-function Scatter({ rows, pick }: Omit<Props, "metric">) {
+function Scatter({ rows, controls }: { rows: ModelPoint[]; controls: Controls }) {
   const [active, setActive] = useState("");
   const ref = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState({ width: 0, height: 0, rem: 16 });
@@ -20,14 +22,13 @@ function Scatter({ rows, pick }: Omit<Props, "metric">) {
     measure();
     return () => observer.disconnect();
   }, [rows]);
-  const points = rows.filter(p => p.value != null && p.y != null).sort((a,b) => b.n - a.n);
-  if (!points.length) return <p>No observations with both price and elapsed time. Try a single measure.</p>;
+  const points = controls.visible.toSorted((a,b) => b.n - a.n);
   const { width, height, rem } = size;
-  const maxX = ceiling(Math.max(...points.map(p => p.value!)) * 1.07);
-  const longest = Math.max(...points.map(p => p.y!));
+  const maxX = ceiling(Math.max(0, ...points.map(p => p.value!)) * 1.07);
+  const longest = Math.max(0, ...points.map(p => p.y!));
   const step = longest >= 180 ? Math.ceil(longest / 480) * 60 : Math.max(.001, ceiling(longest * 1.1 / 6));
   const intervals = Math.max(4, Math.ceil(longest * 1.08 / step));
-  const maxN = points[0]!.n;
+  const maxN = points[0]?.n ?? 1;
   const coords = points.map(p => ({ p, x: width * p.value! / maxX, y: height * (1 - p.y! / (step * intervals)),
     radius: 14 * Math.sqrt(p.n / maxN) }));
   const frontier = coords.filter(a => !coords.some(b => b.x <= a.x && b.y >= a.y && (b.x < a.x || b.y > a.y)))
@@ -59,14 +60,16 @@ function Scatter({ rows, pick }: Omit<Props, "metric">) {
   const read = (p: ModelPoint) => [label(p), format("cost", p.value), format("elapsed", p.y), sample(p)].join(" · ");
   const current = points.find(p => keyOf(p) === active);
   const ticks = width > 36 * rem ? 5 : 2;
-  const select = (p: ModelPoint) => ({
-    onFocus: () => setActive(keyOf(p)), onPointerEnter: () => setActive(keyOf(p)), onClick: () => pick(p),
-    "data-dim": !!active && active !== keyOf(p),
+  const select = (p: ModelPoint, legend = false) => ({
+    ...controls.actions(p, legend),
+    onFocus: () => setActive(keyOf(p)), onPointerEnter: () => setActive(keyOf(p)),
+    "data-dim": !!current && active !== keyOf(p),
   });
   return <div className="model-scatter" role="group" aria-label="Median cost versus observed time"
     onPointerLeave={() => setActive("")} onBlur={() => setActive("")} onKeyDown={e => { if (e.key === "Escape") setActive(""); }}>
     <div className="model-map"><div className="model-captions"><b>Observed time</b><span>↙ Lower cost & shorter time</span></div>
     <div className="model-plot" ref={ref}>
+      {!points.length && <span className="model-empty">All models hidden. Choose Show all to restore them.</span>}
       {Array.from({length: intervals+1}, (_, i) => <div key={i} className="model-grid" style={{ bottom: i/intervals * 100 + "%" }}>
         <span>{format("elapsed", step*i)}</span></div>)}
       {Array.from({length: ticks+1}, (_, i) => <div className="model-tick" key={i} style={{ left: i/ticks*100 + "%" }}>
@@ -96,10 +99,12 @@ function Scatter({ rows, pick }: Omit<Props, "metric">) {
     </div>
     <div className="model-order">
       <div className="model-captions"><b>Models</b><span>Median cost</span></div>
-      {points.toSorted((a,b) => a.value! - b.value!).map(p => <button key={keyOf(p)} type="button" {...select(p)}>
+      <small>Click to hide or restore</small>
+      {rows.toSorted((a,b) => a.value! - b.value!).map(p => <div className="model-choice" key={keyOf(p)}>
+        <button type="button" aria-pressed={controls.shown(p)} {...select(p,true)}>
         <i style={{ background: color(p) }} /><strong>{shortName(p)}</strong><b>{format("cost",p.value)}</b>
         <small>{p.n.toLocaleString()} {p.n === 1 ? "sample" : "samples"} · {format("elapsed",p.y)}</small>
-      </button>)}
+      </button>{controls.more(p)}</div>)}
     </div>
   </div>;
 }
@@ -110,19 +115,28 @@ function ceiling(value: number) {
   return Math.ceil(value / base * 2) * base / 2;
 }
 
-function Ranking({ rows, metric, pick }: Props) {
+function Ranking({ rows, metric, controls }: { rows: ModelPoint[]; metric: Metric; controls: Controls }) {
   const direction = metric === "speed" || metric === "cache" ? -1 : 1;
-  const ranked = rows.filter(p => p.value != null).sort((a,b) => direction * (a.value! - b.value!));
-  const max = Math.max(...ranked.map(p => Math.max(p.value!, p.p90 ?? 0)), 0) || 1;
+  const ranked = rows.toSorted((a,b) => direction * (a.value! - b.value!));
+  const peak = Math.max(0, ...controls.visible.map(p => p.p90 ?? p.value!));
+  const step = niceStep(peak / 4);
+  const max = metric === "cache" ? 1 : !peak ? 1 : peak <= 3 * step ? 3 * step : 4 * step;
+  const tick = (v: number) => metric === "tokens" ? big(v) : format(metric, v);
+  const tails = distribution(metric);
   return <div className="model-ranking">
     <div className="model-captions"><b>{direction < 0 ? "Higher is better" : "Lowest first"}</b>
-      <span>{distribution(metric) ? "Solid bar · median     /     Light bar · p90" : "Pooled across eligible work"}</span></div>
-    {ranked.map((p,i) => <button type="button" key={keyOf(p)} onClick={() => pick(p)} title={readRank(p,metric)}>
-      <small>{String(i+1).padStart(2,"0")}</small><strong>{shortName(p)}</strong>
-      <span className="model-track" style={{ color:color(p) }}>
-        {p.p90 != null && <i style={{ width:p.p90/max*100+"%",opacity:.24 }} />}
-        <i style={{ width:p.value!/max*100+"%" }} /></span>
-      <b>{format(metric,p.value)}</b></button>)}</div>;
+      <span>{tails ? "● Median   ───   ○ p90" : "Pooled across eligible work"}</span></div>
+    <div className="model-scale" aria-hidden="true"><div>{[0,.25,.5,.75,1].map(t =>
+      <span key={t} style={{ left: t*100+"%" }}>{tick(max*t)}</span>)}</div></div>
+    {ranked.map(p => <div key={keyOf(p)} className="model-choice">
+      <button type="button" {...controls.actions(p)} aria-label={controls.shown(p) ? readRank(p,metric) : "Show " + label(p)}
+        data-hidden={!controls.shown(p)}>
+        <strong>{shortName(p)}<small>{sample(p)}</small></strong>
+        {controls.shown(p) ? <><RangeDots point={p} max={max} />
+          <span><b>{format(metric,p.value)}</b>{tails && <small>p90 {format(metric,p.p90)}</small>}</span></>
+          : <span>Hidden · restore</span>}
+      </button>{controls.more(p)}
+    </div>)}</div>;
 }
 
 function readRank(p: ModelPoint, metric: Metric) {
@@ -130,6 +144,8 @@ function readRank(p: ModelPoint, metric: Metric) {
 }
 
 export function Compare({ rows, metric, pick }: Props) {
+  const points = rows.filter(p => p.value != null && (metric !== "scatter" || p.y != null));
+  const controls = useChartControls(points, pick);
   type Column = "model" | "value" | "y" | "n" | "p90";
   const [sort, setSort] = useState<{ col: Column; dir: number }>({ col: "value", dir: 1 });
   const { col, dir } = sort;
@@ -143,7 +159,10 @@ export function Compare({ rows, metric, pick }: Props) {
     <button type="button" className="linkish" onClick={() => setSort({ col: key, dir: col === key ? -dir : 1 })}>
       {title}{col === key ? dir > 0 ? " ↑" : " ↓" : ""}</button></th>;
   return <>
-    {metric === "scatter" ? <Scatter rows={rows} pick={pick} /> : <Ranking rows={rows} metric={metric} pick={pick} />}
+    {!points.length ? <p>No measurements. Try another measure or a wider range.</p> : <>
+      {controls.toolbar}
+      {metric === "scatter" ? <Scatter rows={points} controls={controls} /> : <Ranking rows={points} metric={metric} controls={controls} />}
+    </>}
     <div className="model-scroll"><table aria-label="Model comparison"><thead><tr>{th("model", "Model")}
       {th("value", metric === "scatter" ? "Median cost" : distribution(metric) ? "Median" : metrics[metric])}
       {metric === "scatter" && th("y", "Median time")}{distribution(metric) && th("p90", "p90")}{th("n", "Measured / eligible")}

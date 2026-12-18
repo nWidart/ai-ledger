@@ -83,7 +83,7 @@ export function ModelsPage() {
           tab === "pair" ? <Pair rows={data.rows} groups={groups} selection={s} pick={pick} /> :
             tab === "trends" && missingPlot ? <p>No data for this model. Change the filters or choose another model.</p> :
             tab === "trends" ? <Trends key={scope} solo={s.plot} rows={data.rows} metric={metric} pick={pick} /> :
-              <Compare key={metric} rows={groups} metric={metric} pick={pick} />}
+              <Compare key={scope} rows={groups} metric={metric} pick={pick} />}
     </section>
     {detail?.scope === scope && <Evidence key={keyOf(detail.point) + detail.point.day + detail.point.workload}
       point={detail.point} options={options} view={view} close={() => {
