@@ -19,6 +19,7 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- Models and other pages no longer fail to load when two pages load at once or an ingest runs. Queries now use 4 threads, which keeps them within the app's memory cap. A failed read now returns an error instead of dropping the connection.
 - Activity, Judgments and the session sheet now use the same context window as Context. Sessions that recorded their own window could be missing from the near-limit list.
 - Activity and the shell tool sheet now count every test or build run with a known outcome, even without an end time. Passed and failed runs add up to the total.
 

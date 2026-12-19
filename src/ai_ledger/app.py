@@ -22,6 +22,8 @@ from datetime import date, datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlsplit
 
+import duckdb
+
 from . import context, insights, limits, live, measure, metrics, models, prom, store, titles
 
 HOST, PORT = "127.0.0.1", 8765  # PORT is the default; --port changes it
@@ -35,6 +37,10 @@ WAITING_TTL = 15  # seconds the nav's waiting count is kept: every open page pol
 # DuckDB's memory cap while serving. Its default, 80% of RAM, lets the cache of read pages grow toward the whole store over
 # days, as pages and ingests touch new sessions; past this cap DuckDB evicts them, and a larger query spills to its temp files.
 MEMORY_LIMIT = "512MB"
+# DuckDB's threads per query while serving. Its default, one per core, gives each thread of a query its own buffers: on 16 cores
+# one Models query needed over 256MB, and two pages loading at once, or a page during an ingest, ran out of MEMORY_LIMIT.
+# Four threads keep each query well under it, and answer as fast on a 5 GB store.
+THREADS = 4
 ASSET_TYPES = {".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".svg": "image/svg+xml",
                ".png": "image/png", ".woff2": "font/woff2", ".json": "application/json; charset=utf-8"}
 MAX_BODY = 4096  # a POST body is one small JSON object
@@ -576,6 +582,9 @@ def handler(app, port=PORT, metrics_hosts=(), proxy_hosts=()):
                     self.send(404, "not found\n", "text/plain")
             except ValueError as e:
                 self.send(400, json.dumps(dict(error=str(e))))
+            except duckdb.Error as e:  # answer, instead of dropping the connection. The type only: the message could carry stored text
+                print(f"{url.path} failed: {type(e).__name__}", file=sys.stderr, flush=True)
+                self.send(500, json.dumps(dict(error="internal error")))
 
         def do_POST(self):
             if not self.checked_host():
@@ -638,6 +647,7 @@ def can_open():
 
 def serve(con, roots, port=PORT, open_page=False, metrics_hosts=(), proxy_hosts=()):
     con.execute(f"SET memory_limit = '{MEMORY_LIMIT}'")
+    con.execute(f"SET threads = {THREADS}")
     app = App(con, roots)
     try:
         httpd = ThreadingHTTPServer((HOST, port), handler(app, port, metrics_hosts, proxy_hosts))
