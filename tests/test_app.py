@@ -331,6 +331,7 @@ class AppTest(unittest.TestCase):
             with self.assertRaises(SystemExit) as cm:
                 app.serve(self.con, {}, port)
         self.assertEqual(self.con.execute("SELECT current_setting('memory_limit')").fetchone()[0], "488.2 MiB")  # 512MB, as DuckDB shows it
+        self.assertEqual(self.con.execute("SELECT current_setting('threads')").fetchone()[0], app.THREADS)
         self.assertIn(f"127.0.0.1:{port}", str(cm.exception.code))
         self.assertIn("--port", str(cm.exception.code))
 
@@ -505,6 +506,11 @@ class FixEndpointTest(unittest.TestCase):
             self.assertTrue(self.app.lock.acquire(timeout=1), fn)
             self.app.lock.release()
         self.assertEqual(self.post({"category": "x", "day": None})[0], 200)  # the server still answers
+        err = io.StringIO()  # a read answers too, instead of dropping the connection, and logs the type only
+        with mock.patch.object(metrics, "error_marks", side_effect=duckdb.OutOfMemoryException("secret-detail")), contextlib.redirect_stderr(err):
+            self.assertEqual(self.get("/api/errors/marks"), (500, {"error": "internal error"}))
+        self.assertIn("OutOfMemoryException", err.getvalue())
+        self.assertNotIn("secret-detail", err.getvalue())
 
     def test_marks_are_read_alone(self):
         self.assertEqual(self.get("/api/errors/marks"), (200, self.answer()))
