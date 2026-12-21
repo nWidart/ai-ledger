@@ -16,6 +16,7 @@ and versions follow [Semantic Versioning](https://semver.org/).
 - Errors highlights the open fix costing the most retry time and links to its incidents. **Did the fix help?** compares equal periods around each recorded fix, flags small samples and links to incidents on either side. **Break down by type** switches the chart from totals to colored type layers.
 - Activity breaks down the change in commits by project. Errors shows how much each type moved the error rate, with failure counts and call volumes for both periods.
 - Prices for OpenAI `gpt-6.3-astra`, so Codex sessions on that model show an estimated cost.
+- Prices for Anthropic `claude-opus-5-6` and `claude-sonnet-5-6`, so Claude Code sessions on those models show an estimated cost.
 
 ### Fixed
 
