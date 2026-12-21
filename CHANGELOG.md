@@ -5,6 +5,8 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.11.0] - 2026-12-21
+
 ### Added
 
 - Hide or isolate models in Compare and rescale the chart without changing the table. Connected dots show the median and p90 in Compare and Head to head.
@@ -454,6 +456,7 @@ First release on PyPI.
   `$XDG_DATA_HOME/ai-ledger/` (or `~/.local/share/ai-ledger/`) elsewhere. A source checkout's `data/ai-ledger.duckdb`
   moves there on the first start.
 
+[0.11.0]: https://github.com/nWidart/ai-ledger/releases/tag/v0.11.0
 [0.10.0]: https://github.com/nWidart/ai-ledger/releases/tag/v0.10.0
 [0.9.1]: https://github.com/nWidart/ai-ledger/releases/tag/v0.9.1
 [0.9.0]: https://github.com/nWidart/ai-ledger/releases/tag/v0.9.0
