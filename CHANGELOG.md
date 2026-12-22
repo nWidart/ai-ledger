@@ -8,6 +8,7 @@ and versions follow [Semantic Versioning](https://semver.org/).
 ### Fixed
 
 - Live and `GET /api/agents` use much less CPU on a large store. A tool that polls every 2 seconds, such as herdview, could keep AI Ledger at about 20% of a core.
+- Opening a session with large tool output on Live no longer fails with a 500 error.
 
 ## [0.11.0] - 2026-12-21
 

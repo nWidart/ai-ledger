@@ -761,15 +761,16 @@ def session(cur, sid, after="", text=False, now=None, prices=None, lines=None):
         return None
     s = info[0]
     if after:
-        rows = cur.execute(f"""SELECT {ROW_COLS} FROM {ROW_FROM} WHERE r.session_id = ? AND r.ts >= ? AND r.parsed
+        rows = cur.execute(f"""SELECT {KEY_COLS} FROM {ROW_FROM} WHERE r.session_id = ? AND r.ts >= ? AND r.parsed
             ORDER BY r.ts, r.file, r.line_no""", [sid, iso(parse_ts(after) - OVERLAP)]).fetchall()
         more = False
     else:
-        rows = cur.execute(f"""SELECT * FROM (SELECT {ROW_COLS}, r.line_no FROM {ROW_FROM}
+        rows = cur.execute(f"""SELECT * FROM (SELECT {KEY_COLS}, r.line_no FROM {ROW_FROM}
             WHERE r.session_id = ? AND r.ts IS NOT NULL AND r.parsed ORDER BY r.ts DESC, r.file, r.line_no DESC LIMIT ?)
             ORDER BY 3, 2, 7""", [sid, FIRST_LINES + 1]).fetchall()
         more = len(rows) > FIRST_LINES
         rows = [r[:6] for r in rows[-FIRST_LINES:]]
+    rows = with_text(cur, sid, rows)
     copied = forked(cur, [sid], lines)
     events, results = assemble(rows, copied, lines, cur)
     window = rows[0][2] if rows else None  # where the rows start, for the lookup of earlier uses
@@ -814,6 +815,15 @@ def session(cur, sid, after="", text=False, now=None, prices=None, lines=None):
                 pulse=pulse(cur, sid, now), **f)
 
 
+def with_text(cur, sid, rows):
+    """The session's rows, in time order and picked with KEY_COLS, with their text. Read apart from the query that orders
+    them: a sort holds all it carries in memory, and the text of a session with large lines runs the store past its limit."""
+    if not rows:
+        return []
+    texts = dict(cur.execute("SELECT key, json FROM raw_lines WHERE session_id = ? AND ts >= ? AND parsed", [sid, rows[0][2]]).fetchall())
+    return [(*r[:5], texts[r[0]]) for r in rows if r[0] in texts]
+
+
 def open_before(cur, sid, source, before, cut, copied, lines=None):
     """The tool events an interrupt in a catch-up's window (cut, from interrupt_cut) ends whose calls started before the
     window (before): an earlier poll sent them open, so they are sent again, ended. Read from the lines between the
@@ -825,8 +835,8 @@ def open_before(cur, sid, source, before, cut, copied, lines=None):
     starts = [r[3] for r in turn_mark_rows(cur, [sid], turns, starts=True, before=before, lines=lines)]
     if not starts:
         return []
-    rows = cur.execute(f"""SELECT {ROW_COLS} FROM {ROW_FROM} WHERE r.session_id = ? AND r.ts >= ? AND r.ts < ? AND r.parsed
-        ORDER BY r.ts, r.file, r.line_no""", [sid, min(starts), before]).fetchall()
+    rows = with_text(cur, sid, cur.execute(f"""SELECT {KEY_COLS} FROM {ROW_FROM} WHERE r.session_id = ? AND r.ts >= ? AND r.ts < ? AND r.parsed
+        ORDER BY r.ts, r.file, r.line_no""", [sid, min(starts), before]).fetchall())
     evs = [e for e in assemble(rows, copied, lines, cur)[0] if e["k"] == "tool" and e["end"] is None]
     close_interrupted(evs, cut)
     return [e for e in evs if e["end"] is not None]

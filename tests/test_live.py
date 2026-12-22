@@ -411,6 +411,16 @@ class SessionTest(LiveCase):
         self.ingest()
         self.assertEqual([e["key"] for e in self.run_session(after=at(200))["events"]], ["a3#1"])  # nothing from a minute before
 
+    def test_large_lines_are_read_within_the_memory_limit(self):
+        self.write("s1.jsonl", "".join(assistant(f"a{i}", f"m{i}", at(i), [tool_use(f"t{i}", "Bash", command="ls")])
+                                       + result(f"r{i}", at(i), f"t{i}", f"{i} " + "x" * 200_000) for i in range(200)))
+        self.ingest()
+        self.con.execute("SET threads = 4")
+        self.con.execute("SET memory_limit = '96MB'")  # the lines weigh 40 MB: a sort that carries them needs more
+        for after in ("", at(0)):
+            with self.subTest(after=after):
+                self.assertEqual(len(self.run_session(after=after)["events"]), 200)
+
     def test_catch_up_reads_a_line_written_late(self):
         self.write("s1.jsonl", assistant("a1", "m1", at(0), [tool_use("t1", "Read", file_path="x")]))
         self.write("s1/subagents/agent-a7.jsonl", line(type="assistant", uuid="x1", timestamp=at(20), message=dict(
