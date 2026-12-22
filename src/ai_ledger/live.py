@@ -282,6 +282,9 @@ def derive(text, src):
     return tuple(src.live_items(d)), ordinal if isinstance(ordinal, int) else None
 
 
+# The raw_lines r of a list of sessions, its one parameter. A semi-join: list_contains runs on every stored line, and took
+# about four times the CPU on a store of 3 million lines, for reads that local tools repeat every 2 seconds.
+OF_SESSIONS = "r.session_id IN (SELECT unnest(CAST(? AS VARCHAR[])))"
 FORK_START = "try_cast(json_extract_string(json, '$.payload.subagent_history_start_ordinal') AS BIGINT)"
 
 
@@ -292,8 +295,8 @@ def forked(cur, sids, lines=None):
     each line's start."""
     if not sids:
         return {}
-    rows = cur.execute("""SELECT key, split_part(key, ':', 2) FROM raw_lines
-        WHERE list_contains(?, session_id) AND subagent AND type = 'session_meta' AND parsed AND starts_with(key, 'codex:')""",
+    rows = cur.execute(f"""SELECT r.key, split_part(r.key, ':', 2) FROM raw_lines r
+        WHERE {OF_SESSIONS} AND r.subagent AND r.type = 'session_meta' AND r.parsed AND starts_with(r.key, 'codex:')""",
                        [list(sids)]).fetchall()
     starts = (Lines() if lines is None else lines).values(cur, [key for key, _ in rows], FORK_START)
     out = {}
@@ -524,13 +527,13 @@ def closed(cur, sids):
     kinds = [f"{name}:{src.close_type}" for name, src in store.SOURCES.items() if src.close_type]
     if not sids or not kinds:
         return set()
-    return {r[0] for r in cur.execute("""SELECT session_id FROM (
+    return {r[0] for r in cur.execute(f"""SELECT session_id FROM (
             SELECT r.session_id, r.file, max(r.ts) AS ts, coalesce(
               max(r.ts) FILTER (WHERE close) >= max(r.ts),
               max(r.line_no) FILTER (WHERE close) > max(r.line_no) FILTER (WHERE r.ts IS NOT NULL), false) AS closed
             FROM (SELECT r.*, list_contains(?, coalesce(f.source, 'claude') || ':' || r.type) AS close
                   FROM raw_lines r LEFT JOIN files f ON f.path = r.file
-                  WHERE list_contains(?, r.session_id) AND r.parsed AND NOT r.subagent) r GROUP BY 1, 2)
+                  WHERE {OF_SESSIONS} AND r.parsed AND NOT r.subagent) r GROUP BY 1, 2)
         GROUP BY 1 HAVING arg_max(closed, ts)""", [kinds, list(sids)]).fetchall()}
 
 
@@ -691,7 +694,7 @@ def turn_mark_rows(cur, sids, turns, starts=False, before=None, lines=None):
     marks = set(turns.start if starts else turns.start + turns.end)
     where, params = ("r.type = ?", [turns.type]) if turns.path else ("list_contains(?, r.type)", [list(marks)])
     rows = cur.execute(f"""SELECT r.session_id, {KEY_COLS}, r.line_no, r.type FROM {ROW_FROM}
-            WHERE list_contains(?, r.session_id) AND r.ts IS NOT NULL AND r.parsed AND {where} AND (CAST(? AS VARCHAR) IS NULL OR r.ts < ?)""",
+            WHERE {OF_SESSIONS} AND r.ts IS NOT NULL AND r.parsed AND {where} AND (CAST(? AS VARCHAR) IS NULL OR r.ts < ?)""",
                        [list(sids)] + params + [before, before]).fetchall()
     if turns.path:  # the marks share one raw type: the value at the path tells them
         value = (Lines() if lines is None else lines).values(cur, [r[1] for r in rows], f"json_extract_string(json, '{turns.path}')")
@@ -718,7 +721,7 @@ def recent(cur, sids, lines=None):
     out = {}
     if sids:
         rows = cur.execute(f"""SELECT r.session_id, {KEY_COLS}, r.line_no FROM {ROW_FROM}
-                WHERE list_contains(?, r.session_id) AND r.ts IS NOT NULL AND r.parsed
+                WHERE {OF_SESSIONS} AND r.ts IS NOT NULL AND r.parsed
                 QUALIFY row_number() OVER (PARTITION BY r.session_id, r.subagent ORDER BY r.ts DESC, r.file, r.line_no DESC) <= {STATE_LINES}""",
                            [sids]).fetchall()
         for src in store.SOURCES.values():
@@ -954,7 +957,7 @@ def unheld_files(cur, sessions, rows, figs, starters):
     out = {}
     if lost:
         for sid, path, source in cur.execute(f"""SELECT DISTINCT r.session_id, r.file, coalesce(f.source, 'claude') FROM {ROW_FROM}
-                WHERE list_contains(?, r.session_id) AND r.subagent""", [list(lost)]).fetchall():
+                WHERE {OF_SESSIONS} AND r.subagent""", [list(lost)]).fetchall():
             if lane_of(path, source) in lost[sid]:
                 out.setdefault(sid, []).append((None, path, None, True, source, None))
     return out
