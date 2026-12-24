@@ -143,7 +143,7 @@ The menu of a tool, MCP server or skill SHALL offer Open inspector and Copy name
 - **THEN** that MCP server's sheet opens on Context
 
 ### Requirement: Offer an error type's actions
-An error type's menu SHALL offer Open on Errors and Copy name. On Errors it SHALL also offer "Mute this type", or "Unmute" for a muted type, which SHALL write through the same queue and show the same feedback as the type detail's button. The mute item SHALL be left out for `infra` and `user_denied`.
+An error type's menu SHALL offer Open on Errors and Copy name. On Errors it SHALL also offer "Mute this type", or "Unmute" for a muted type, which SHALL write through the same queue and show the same feedback as the type detail's button. The mute item SHALL be left out for the always-noise types.
 
 #### Scenario: Open an error type from the Project page
 - **WHEN** the user picks Open on Errors in the menu of an error type on the Project page
