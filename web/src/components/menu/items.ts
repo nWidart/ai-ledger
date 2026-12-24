@@ -26,13 +26,11 @@ export interface MenuCtx {
   here: Here;
   /** A session subject's details; missing reads as loading. */
   session?: SessionState | undefined;
-  /** The error type's mute toggle: the Errors page gives it, for that type; none elsewhere. */
+  /** The error type's mute toggle: the Errors page gives it, for that type; none for an always-noise type, and none elsewhere. */
   mute?: { muted: boolean; toggle: () => void } | null | undefined;
 }
 
 export const LOADING = "Loading…", UNAVAILABLE = "Not available";
-/** Error types whose noise is fixed: they cannot be muted or unmuted. */
-const FIXED_NOISE = ["infra", "user_denied"];
 const SHOW_ON = [["/cost", "Cost"], ["/errors", "Errors"], ["/context", "Context"], ["/live", "Live"]] as const;
 
 /** The href a palette commit of these chips writes from here, the current filters kept. */
@@ -80,7 +78,7 @@ function sessionItems(id: string, here: Here, s: SessionState = { state: "loadin
 
 function categoryItems(id: string, ctx: MenuCtx): MenuItem[][] {
   const open: MenuItem[] = [{ id: "open-errors", label: "Open on Errors", type: "nav", href: via(ctx.here, { kind: "category", value: id, label: id }) }];
-  if (ctx.mute && ctx.here.path === "/errors" && !FIXED_NOISE.includes(id)) {
+  if (ctx.mute && ctx.here.path === "/errors") {
     open.push({ id: "mute", label: ctx.mute.muted ? "Unmute" : "Mute this type", type: "action", run: ctx.mute.toggle });
   }
   return [open, [{ id: "copy-name", label: "Copy name", type: "copy", text: id }]];

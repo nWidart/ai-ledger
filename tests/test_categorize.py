@@ -1,6 +1,6 @@
 import unittest
 
-from ai_ledger.categorize import RULES, categorize, input_pattern, runs_tests
+from ai_ledger.categorize import RULES, categorize, input_pattern, runs_tests, statements
 
 
 class InputPatternTest(unittest.TestCase):
@@ -62,10 +62,10 @@ class BadCallTest(unittest.TestCase):
     def test_shell_output_is_not_bad_call(self):
         doc = "---\nname: quick-fix\ndescription: A small fix.\n---\nUse at most one builder. Pass the plan path.\n"
         for tool, err, cmd, want in [
-            ("Bash", "Exit code 1\n" + doc + "cat: missing.md: No such file or directory", "cat SKILL.md missing.md", "no_file"),
+            ("Bash", "Exit code 1\n" + doc + "cat: missing.md: No such file or directory", "cat SKILL.md missing.md", "search_empty"),
             ("Bash", "Exit code 1\n" + doc + "Pass either a path or a name, at most once.", "cat SKILL.md; false", "chained"),
             ("exec_command", "Exit code 2\n" + doc + "1 failed", "npm test", "tests"),
-            ("Bash", "Exit code 1\n" + doc + "Invalid parameters: fatal", "git show HEAD:SKILL.md", "git"),
+            ("Bash", "Exit code 1\n" + doc + "Invalid parameters: fatal", "git show HEAD:SKILL.md && git push", "git"),
             ("Bash", "Exit code 1\n" + doc + "build failed", "cat SKILL.md && ./deploy.sh", "exit_other"),
         ]:
             self.assertEqual(categorize(err, tool, cmd), want, cmd)
@@ -98,6 +98,26 @@ class RunsTestsTest(unittest.TestCase):
             self.assertFalse(runs_tests(cmd), cmd)
 
 
+class StatementsTest(unittest.TestCase):
+    def test_splits_at_the_top_level_only(self):
+        for cmd, want in [
+            ("a; b & c\nd", [["a"], ["b"], ["c"], ["d"]]),
+            ("a && b || c | d; e", [["a", "b", "c", "d"], ["e"]]),
+            ("a |\n  b", [["a", "b"]]),
+            ("rg 'a; b && c' \"d; $(e; f) | g\" h\\;i; j", [["rg 'a; b && c' \"d; $(e; f) | g\" h\\;i"], ["j"]]),
+            ("(cd a; b) && c", [["(cd a; b)", "c"]]),
+            ("f() {\n  a; b\n}; { c; echo ${d}; }", [["f() {\n  a; b\n}"], ["{ c; echo ${d}; }"]]),
+            ("a >x 2>&1; b &>y; c >|z", [["a >x 2>&1"], ["b &>y"], ["c >|z"]]),
+            ("a # b; c\nd#e; f", [["a"], ["d#e"], ["f"]]),
+            ("cat <<'EOF' | a; b\nc; it's\nEOF\nd", [["cat <<'EOF'", "a"], ["b"], ["d"]]),
+            ("echo $((1<<2))\na; b <<< 'c'", [["echo $((1<<2))"], ["a"], ["b <<< 'c'"]]),
+            ("bash -lc 'a; b'", [["a"], ["b"]]),
+            ("a 'unclosed; b", [["a 'unclosed; b"]]),
+            ("", []),
+        ]:
+            self.assertEqual(statements(cmd), want, cmd)
+
+
 class RulesTest(unittest.TestCase):
     """Synthetic errors for the rules that depend on the command word, the tool, or a harness phrase."""
 
@@ -124,17 +144,64 @@ class RulesTest(unittest.TestCase):
             ("Bash", "Exit code 1\nFAIL src/a.test.ts", "cd web && npm test", "tests"),
             ("Bash", "Exit code 101\nerror[E0308]: mismatched types", "cargo build", "tests"),
             ("Bash", "Exit code 2\nsed: 1: \"x\": unterminated substitute", "sed -n 1p Cargo.toml", "exit_other"),
-            ("Bash", "Exit code 1\nbad", "which npm", "exit_other"),
+            ("Bash", "Exit code 1\nbad", "which npm", "search_empty"),
             ("Bash", "Exit code 1\nerror: pathspec 'x' did not match", "git checkout x", "git"),
             ("Bash", "Exit code 1\nerror: could not open", "cd /repo && gh pr view 3", "git"),
             ("Bash", "Exit code 128\nfatal: not a git repository", "./publish.sh", "git"),
-            ("Bash", "Exit code 1\nerror: unexpected value", "cat notes.md | grep 'git push'", "exit_other"),
+            ("Bash", "Exit code 1\nerror: unexpected value", "./run.sh | grep 'git push'", "exit_other"),
         ])
 
     def test_no_file_ignores_case(self):
         self.check([
-            ("Bash", "Exit code 1\nls: missing: No such file or directory", "ls missing", "no_file"),
+            ("Bash", "Exit code 2\nrg: missing: No such file or directory (os error 2)", "rg x missing", "no_file"),
             ("Bash", "Exit code 1\nopen x: no such file or directory", "go run .", "no_file"),
+        ])
+
+    def test_lookup_that_found_nothing(self):
+        empty, missing = "Exit code 1", "Exit code 1\nls: src/missing: No such file or directory"
+        self.check([
+            ("Bash", empty, "git status; sed -n 1,40p a.ts; rg -n 'needle' src", "search_empty"),
+            ("exec_command", empty, "bash -lc \"npm run x; rg 'a; b && c' src | head -3 2>/dev/null\"", "search_empty"),
+            ("run_terminal_command", missing, "ls src/missing", "search_empty"),
+            ("Bash", missing, "cat a.md > b.md; cd src && git -C . log -1 -- missing", "search_empty"),
+            ("Bash", empty, "npm test; DIR=\"/a b\" command -v magick", "search_empty"),
+            # Not a lookup: a step that may write, an unknown command, another exit code, a script any step can end.
+            ("Bash", empty, "rg -n old src; sed -i '' s/old/new/ a.ts", "exit_other"),
+            ("Bash", empty, "rg old src > found.txt", "exit_other"),
+            ("Bash", empty, "find . -name '*.tmp' -delete", "exit_other"),
+            ("Bash", empty, "./deploy.sh && ls", "exit_other"),
+            ("Bash", empty, "git branch -D old", "git"),
+            ("Bash", empty, "set -euo pipefail; ./deploy.sh; ls", "exit_other"),
+            ("Bash", "Exit code 2\nregex parse error", "rg '(' src", "exit_other"),
+            # The shell gave up before the last statement.
+            ("Bash", "Exit code 1\nzsh:1: no matches found: *.foo", "cat *.foo; ls", "zsh_glob"),
+            ("Bash", "Exit code 1\n(eval):3: read-only variable: status", "status=$?; ls", "exit_other"),
+        ])
+
+    def test_failed_check(self):
+        saved, missing = "cargo test > t.log 2>&1; rc=$?; tail t.log; exit $rc", "\ncat: missing.md: No such file or directory"
+        self.check([
+            ("Bash", "Exit code 1" + missing, "cat missing.md; npm test", "tests"),
+            ("Bash", "Exit code 101" + missing, saved, "tests"),
+            ("exec_command", "Exit code 65" + missing, "cd ios && xcodebuild -scheme App", "tests"),
+            ("exec_command", "Exit code 1" + missing, "PORT=1 CHROME=\"/a b\" node tools/browser-check.mjs out", "tests"),
+            ("Bash", "Exit code 1" + missing, "npx -y prettier --check .", "tests"),
+            ("Bash", "Exit code 1\n1 failed", "npm test; rg -n fail t.log", "search_empty"),
+            ("Bash", "Exit code 1\n", "npx prettier --write .", "exit_other"),
+            # The check did not run to its end.
+            ("Bash", "Exit code 1\n(eval):cd:1: no such file or directory: web", "cd web && npm test", "no_file"),
+            ("Bash", "Exit code 127\nzsh:1: command not found: pytest", "pytest", "cmd_not_found"),
+            ("Bash", "Exit code 143\nCommand timed out after 2m 0s", "npm test", "timeout"),
+            ("Bash", "Exit code 137", "cargo build", "exit_other"),
+        ])
+
+    def test_stopped_and_pending(self):
+        self.check([
+            ("Bash", "Exit code 143\n  Local: http://localhost:5382/", "npx vite --port 5382", "stopped"),
+            ("exec_command", "Exit code -1\nready", "npm run dev", "stopped"),
+            ("exec_command", "Exit code 1\npress h + enter to show help\n^C", "npx vite preview", "stopped"),
+            ("Bash", "Exit code 129\nusage: git revert <commit>", "git revert --bad", "git"),
+            ("Bash", "Exit code 8\nbuild\tpending", "gh pr checks 12", "checks_pending"),
         ])
 
     def test_network_browser_mcp_and_timeout(self):

@@ -15,7 +15,7 @@ This playbook applies when one of these holds:
 - Live: the rail's footer reads "N waiting for you" most times you look, or the **Live** tab in the navigation carries a count badge on any page you are on. On Live itself the browser tab title carries the count too, as in `(2) Live · AI Ledger`. The count adds the sessions under **approval?** and **your turn**.
 - [Activity](/ai-ledger/pages/activity/), the line below the **Work health** tiles: **prompts interrupted** reads "up from". The app marks it when the share goes up against the previous period of equal length.
 - Rule of thumb: **Prompts interrupted** is above 5% at **30d**.
-- Rule of thumb: on [Errors](/ai-ledger/pages/errors/), the type **User rejected the action** or **Permission / safety check denied** is among the five types with the most errors.
+- Rule of thumb: on [Errors](/ai-ledger/pages/errors/), the type **User rejected the action** or **Permission / safety check denied** is among the five types with the most errors. Turn **Hide noise and muted** off to see rejections.
 
 Two lines of Activity's **Needs attention** also mean that you step in, but they belong to other playbooks:
 
@@ -29,7 +29,7 @@ Find out why the sessions need you. Steps 1 and 2 are on Live, while you work. S
 1. Keep Live open in a tab for one working day. When a session moves under **approval?**, select it. The state at the start of the status strip names the call, such as "Bash pending 45s: likely waiting for your approval" (an example). The last tool row of the stream shows its command. Write the command down. The state is inferred: transcripts record no permission prompt. A shell call that the agent started with a timeout above 120 seconds never reads **approval?**, however long it runs.
 2. When a session moves under **your turn**, read the agent's last reply in your terminal. Note what it did: asked a question, asked to go on, reported the task done, or stopped part way. After 5 minutes with no new line, the session reads **idle** instead, so a session you leave waiting long drops out of **your turn**.
 3. On Activity, set the range to **30d**. Write down the line below the **Work health** tiles: "N% of prompts interrupted; N turns and N tool calls per prompt".
-4. On Errors, set the range to **30d** and leave **Hide noise and muted** off: on, it hides user rejections. Open the types **User rejected the action** and **Permission / safety check denied** in turn. In each type's detail, select **By message** and read the examples: they name the calls you rejected, or the calls a permission check blocked.
+4. On Errors, set the range to **30d** and turn **Hide noise and muted** off: on, it hides user rejections. Open the types **User rejected the action** and **Permission / safety check denied** in turn. In each type's detail, select **By message** and read the examples: they name the calls you rejected, or the calls a permission check blocked.
 5. In the Sessions tab on Activity, open the session sheet of a session you remember stopping. Its line of figures counts its interrupted prompts. In Claude Code, a tool call you reject counts as an interrupted prompt too.
 
 | What you see | Cause | Fix |

@@ -5,7 +5,7 @@ import { HowMeasured } from "../../components/HowMeasured";
 import { ProjectDot } from "../../components/ProjectDot";
 import { dur, num as fmt, plural } from "../../format";
 import { useErrors } from "./context";
-import { label, NOISE, summary, type Compare } from "./model";
+import { alwaysNoise, label, summary, type Compare } from "./model";
 
 const Vital = ({ v, l, note, cls = "" }: { v: ReactNode; l: string; note: string; cls?: string }) => (
   <div className="vital"><div className={"v " + cls}>{v}</div><div className="l">{l}</div><div className="d">{note}</div></div>
@@ -28,7 +28,7 @@ function ErrorChanges({ comparison: { a, b, cmp } }: { comparison: Compare }) {
     entries={entries} total={{ id: null, label: "Total", ...counts(a.e, b.e) }} />;
 }
 
-/** The briefing (the period's answer as one sentence), the date span, the uncategorized share and the vitals. Every width shows all of
+/** The briefing (the period's answer as one sentence), the date span, how many errors "Hide noise and muted" hides, the uncategorized share and the vitals. Every width shows all of
  *  them, as on the other pages: a narrow screen puts the vitals two to a row. */
 export const Summary = memo(function Summary() {
   const { m, v, f, fixes, advice, update, after, setMode, setQ } = useErrors(), s = summary(m, v, f, fixes);
@@ -60,9 +60,11 @@ export const Summary = memo(function Summary() {
         : <><b>{fmt(n)}</b> failed tool call{n === 1 ? "" : "s"}{where} (<b>{fmt(r, 1)}%</b>).</>}
     </h1>
     <p className="sub" id="gen">{gen}</p>
+    {f.hidden > 0 && <p className="sub" id="hidden">{plural(f.hidden, "expected or muted error")} hidden.{" "}
+      <button type="button" className="linkish" onClick={() => { update({ noise: false }, true); after(() => document.getElementById("lede")?.focus()); }}>Show {f.hidden === 1 ? "it" : "them"}</button></p>}
     {lead && <div className="lead-fix">
       <span>Where to start</span>
-      <b>{m.cats[lead.c]!.label}{NOISE.has(lead.c) && " · noise"}</b>
+      <b>{m.cats[lead.c]!.label}{alwaysNoise(m, lead.c) && " · noise"}</b>
       <span>{plural(lead.n, "error")}{lead.lost ? ` · ${dur(lead.lost / 1000)} lost in retries` : ""}</span>
       <button type="button" className="linkbtn" onClick={() => showIncidents(lead.c)}>View incidents <span aria-hidden="true">→</span></button>
     </div>}

@@ -16,7 +16,7 @@ import { Ctx, Keyed, RowContext, tableFocus, type ErrorsCtx, type RowCtx } from 
 import { Detail } from "./Detail";
 import { useLendMute, type MuteFor } from "../../components/menu/mute";
 import { useMarks } from "./marks";
-import { bucketLabel, countBy, filtered, inBucket, makeModel, messageOf, msgOpenKey, NOISE, settle, TYPE_SORT, viewTypes, whereToStart, withMuted, type TypeKey, type View } from "./model";
+import { alwaysNoise, bucketLabel, countBy, filtered, inBucket, isNoise, makeModel, messageOf, msgOpenKey, settle, TYPE_SORT, viewTypes, whereToStart, withMuted, type TypeKey, type View } from "./model";
 import { RateChart } from "./RateChart";
 import { Summary } from "./Summary";
 import { TypeTable } from "./TypeTable";
@@ -56,6 +56,14 @@ export function ErrorsPage() {
   const view = useMemo(() => (m ? settle(m, read.view) : read.view), [m, read.view]);
   const viewRef = useRef(view);
   viewRef.current = view;
+  // A URL that names a noise type shows noise unless it says otherwise (readView), so a view that hides it over such a type says so:
+  // the toggle turned on, or a type muted, with an example of it linked. By both models: the payload's and the one with the mutes as of now.
+  const models = useRef({ base, m });
+  models.current = { base, m };
+  const write = useCallback((v: View, push: boolean) => {
+    const { base, m } = models.current, c = v.noise && v.cat;
+    setSearch({ ...viewPatch(v), ...(c && (base && isNoise(base, c) || m && isNoise(m, c)) && { noise: "0" }) }, { push });
+  }, []);
 
   const [mode, setModeS] = useState<Mode>(loadMode), [q, setQ] = useState("");
   // The type table's sort and filter text last the page visit, across view changes (not in the URL, not saved).
@@ -86,8 +94,8 @@ export function ErrorsPage() {
     if (patch.cat !== undefined && patch.cat !== cur.cat) { setQ(""); if (patch.tool === undefined) patch = { ...patch, tool: null }; }
     // A bucket key belongs to its granularity: the other one starts with none selected.
     if (patch.gran && patch.gran !== cur.gran && patch.at === undefined) patch = { ...patch, at: null };
-    setSearch(viewPatch({ ...cur, ...patch }), { push });
-  }, []);
+    write({ ...cur, ...patch }, push);
+  }, [write]);
   const focusDetail = useCallback(() => {
     const t = $("#detailTitle");
     if (!t) return;
@@ -129,7 +137,7 @@ export function ErrorsPage() {
   useEffect(() => { selecting.current = false; });
 
   // The view is the URL: write it back whole (a closed type drops out, an empty URL takes the saved view), and remember it.
-  useLayoutEffect(() => { if (m) setSearch(viewPatch(view), { push: false }); }, [m, view]);
+  useLayoutEffect(() => { if (m) write(view, false); }, [m, view, write]);
   useEffect(() => {
     if (!m) return;
     saved.current = savedOf(view);
@@ -244,7 +252,7 @@ export function ErrorsPage() {
   // The context menu's mute item: the type detail's own toggle, so it goes through the same queue with the same "Saving…" (in the
   // detail when the type is open, else in the type table's note). None for a fixed noise type or one the page does not know.
   const lendMute = useCallback<MuteFor>(cat => {
-    if (!m?.cats[cat] || NOISE.has(cat)) return null;
+    if (!m?.cats[cat] || alwaysNoise(m, cat)) return null;
     const muted = m.muted.has(cat);
     return { muted, toggle: () => setMuted(cat, !muted, !muted && view.noise) };
   }, [m, view.noise, setMuted]);

@@ -98,7 +98,7 @@ export default {
   {
    "id": "tests",
    "label": "Tests / build / lint failed",
-   "why": "Real failures in the project's checks; often expected while iterating.",
+   "why": "A test, build or lint run reported a problem in the project; expected while iterating.",
    "fix": "Track whether the same suite fails repeatedly. Flaky or slow suites deserve a CLAUDE.md note on how to run a single test.",
    "errors": 4
   }

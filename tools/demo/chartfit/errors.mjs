@@ -1,4 +1,4 @@
-// Errors' rate chart on /errors?range=30: the error rate's track above the failed calls stacked by type, on one frame. The
+// Errors' rate chart on /errors?range=30&noise=1: the error rate's track above the failed calls stacked by type, on one frame. The
 // demo store leaves a day without errors (today, before its first session), and a day without a bar draws no column for
 // the readers: every view here is answered with each of the last 30 days given a call and an error where it had none, so
 // every day draws a bar. Its descriptor, the shared checks of checks.mjs, and its own:
@@ -250,7 +250,7 @@ export async function errors(h) {
   const DAYS = pointsOf(full(structuredClone(store)), 30).map(p => p.k);
   const kept = [["heading", "#chartTitle"], ["hint", "#chartHint"]];
   const c = chart(h, {
-    name: "errors", path: "/errors?range=30", root: ROOT, points: DAYS, label: day, unit: { one: "day", many: "days" }, at: 9, // day 10
+    name: "errors", path: "/errors?range=30&noise=1", root: ROOT, points: DAYS, label: day, unit: { one: "day", many: "days" }, at: 9, // day 10
     data: DATA, setup: errReaders, answer: full,
     // Today's failed calls up, in its first row, so the bars change and day 10 does not.
     newer: (d, more) => { const i = d.error_days.findIndex(r => r[0] === d.today && r[3] > 0); d.error_days[i] = [...d.error_days[i].slice(0, 3), d.error_days[i][3] + more, ...d.error_days[i].slice(4)]; return d; },
@@ -334,7 +334,7 @@ export async function errors(h) {
   {
     const J = I + 3, Q = 20;
     const answer = d => fixed(quiet(full(d), [Q, Q + 1]), { tests: 4, edit_nomatch: 24 });
-    const page = await c.openOn({ path: `/errors?range=30&at=${DAYS[J]}`, answer, points: N - 2 }, "forced colors, selected", { forcedColors: "active" });
+    const page = await c.openOn({ path: `/errors?range=30&noise=1&at=${DAYS[J]}`, answer, points: N - 2 }, "forced colors, selected", { forcedColors: "active" });
     const t = await tracks(page), hl = await probe(page, "Highlight"), ct = await probe(page, "CanvasText"), cv = await probe(page, "Canvas");
     await page.mouse.move(centre(t.g, I), (t.bars.t + t.bars.b) / 2);
     const got = await until(() => ev(page, () => ({ band: window.errfit.band(), frame: window.errfit.selection(), rate: window.errfit.rate(), dots: window.chartfit.dots(), fixes: window.errfit.fixes(), idle: window.errfit.idle() })), r => r.band);
@@ -382,7 +382,7 @@ export async function errors(h) {
     const at16 = await measure(p16);
     await fills(p16, "16px root", 348, I);
     await p16.done();
-    const p7 = await c.openOn({ path: "/errors?range=7", points: 7 }, "7 days");
+    const p7 = await c.openOn({ path: "/errors?range=7&noise=1", points: 7 }, "7 days");
     await fills(p7, "7 days, no slider", 320, 3, N - 7);
     await p7.done();
     const p32 = await c.open("32px root, tracks", {}, root32);
@@ -837,9 +837,9 @@ export async function errors(h) {
   // as 13 points.
   {
     const cut = n => d => { const keep = new Set(span(plus(d.today, -(n - 1)), d.today)); d.calls = d.calls.filter(r => keep.has(r[0])); d.error_days = d.error_days.filter(r => keep.has(r[0])); return d; };
-    const cases = [["14 days", "/errors?range=14", d => full(d), 14, 14], ["13 days", "/errors?range=14", d => cut(13)(full(d)), 13, 13],
-      ["30 days, a fold of 17 as one: 14 points", "/errors?range=30", d => quiet(full(d), Array.from({ length: 17 }, (_, i) => i + 1)), 14, 13],
-      ["30 days, a fold of 18 as one: 13 points", "/errors?range=30", d => quiet(full(d), Array.from({ length: 18 }, (_, i) => i + 1)), 13, 12]];
+    const cases = [["14 days", "/errors?range=14&noise=1", d => full(d), 14, 14], ["13 days", "/errors?range=14&noise=1", d => cut(13)(full(d)), 13, 13],
+      ["30 days, a fold of 17 as one: 14 points", "/errors?range=30&noise=1", d => quiet(full(d), Array.from({ length: 17 }, (_, i) => i + 1)), 14, 13],
+      ["30 days, a fold of 18 as one: 13 points", "/errors?range=30&noise=1", d => quiet(full(d), Array.from({ length: 18 }, (_, i) => i + 1)), 13, 12]];
     const got = [];
     for (const [what, path, answer, points, cols] of cases) {
       const page = await c.openOn({ path, answer, points: cols }, what);
@@ -894,7 +894,7 @@ export async function errors(h) {
     await page.done();
     // No failed calls: the message in the chart's box, its words, Space, the ring.
     const none = d => { d.error_days = []; d.errors = []; d.incidents = []; return d; };
-    const pm = await h.open({ path: "/errors?range=30", root: ROOT, setup: errReaders, data: DATA, answer: d => none(full(d)), ready: p => p.waitForSelector(".chart-card #chart .empty") }, "no failed calls");
+    const pm = await h.open({ path: "/errors?range=30&noise=1", root: ROOT, setup: errReaders, data: DATA, answer: d => none(full(d)), ready: p => p.waitForSelector(".chart-card #chart .empty") }, "no failed calls");
     const msg = await ev(pm, () => { const b = document.querySelector("#chart"); return { text: b.textContent, label: b.getAttribute("aria-label"), hint: document.querySelector("#chartHint").textContent, svg: !!document.querySelector(".chart-card svg"), cls: b.className }; });
     line("no failed calls: the message replaces the drawing, and its label and hint say nothing of zoom", /^No failed tool calls in this range, out of [\d,]+\.$/.test(msg.text) && !msg.svg && !/plus and minus/i.test(msg.label + msg.hint),
       `"${msg.text}"; ${msg.svg ? "an svg drawn" : "no svg"}; label "${msg.label}"`);
@@ -919,7 +919,7 @@ export async function errors(h) {
     await pm.done();
     // The mini rate chart in the open type's detail shows once #chartView scrolls away.
     // With a type open the other layers dim, so the readers' columns are fewer: drawn means its svg is there.
-    const pd = await h.open({ path: "/errors?range=30&cat=tests", root: ROOT, setup: errReaders, data: DATA, answer: full, ready: p => p.waitForSelector(".chart-card .echart-plot svg") }, "mini chart");
+    const pd = await h.open({ path: "/errors?range=30&noise=1&cat=tests", root: ROOT, setup: errReaders, data: DATA, answer: full, ready: p => p.waitForSelector(".chart-card .echart-plot svg") }, "mini chart");
     await ev(pd, () => scrollTo(0, 0));
     await pd.locator(ROOT).scrollIntoViewIfNeeded();
     const inView = await until(() => ev(pd, () => document.querySelector("#mini")?.hidden), x => x === true);
@@ -936,7 +936,7 @@ export async function errors(h) {
   {
     const answer = d => fixed(renamed(full(d)), { tests: 29 });
     const WEEKS = pointsOf(answer(structuredClone(store)), 90, true).map(p => p.k);
-    const weekly = { name: "errors-weeks", path: "/errors?range=90&gran=week", root: ROOT, unit: { one: "week", many: "weeks" }, at: 3,
+    const weekly = { name: "errors-weeks", path: "/errors?range=90&noise=1&gran=week", root: ROOT, unit: { one: "week", many: "weeks" }, at: 3,
       label: week, said: k => day(k), data: DATA, setup: errReaders, newer: d => d, kept, points: WEEKS, answer };
     const narrow = async (on, page, what, big) => {
       const cols = await on.edges(page, what);
@@ -1008,7 +1008,7 @@ export async function errors(h) {
     const answer = d => fixed(older(full(d), 8), { tests: 29 });
     const W98 = pointsOf(answer(structuredClone(store)), 0, true).map(p => p.k);
     const J = W98.length - 30;
-    const wk = chart(h, { name: "errors-98", path: `/errors?range=0&gran=week&at=${W98[J]}`, root: ROOT, unit: { one: "week", many: "weeks" }, at: 3, label: week, said: k => day(k), data: DATA, setup: errReaders, newer: d => d, kept, points: W98, answer });
+    const wk = chart(h, { name: "errors-98", path: `/errors?range=0&noise=1&gran=week&at=${W98[J]}`, root: ROOT, unit: { one: "week", many: "weeks" }, at: 3, label: week, said: k => day(k), data: DATA, setup: errReaders, newer: d => d, kept, points: W98, answer });
     const page = await wk.open(`${PHONE}px window, ${W98.length} weeks`, { viewport: { width: PHONE, height: 900 } });
     const got = await ev(page, () => ({ frame: window.errfit.selection(), g: window.chartfit.grid(), fixes: window.errfit.fixes().lines }));
     const band = (got.g.r - got.g.l) / W98.length;
@@ -1038,7 +1038,7 @@ export async function errors(h) {
   // Newer figures keep the selection, and say nothing.
   {
     const J = I + 1;
-    const page = await c.openOn({ path: `/errors?range=30&at=${DAYS[J]}` }, "refresh, selected");
+    const page = await c.openOn({ path: `/errors?range=30&noise=1&at=${DAYS[J]}` }, "refresh, selected");
     let more = 0;
     await c.newerOn(page, () => more);
     const bars = () => ev(page, () => JSON.stringify(window.chartfit.bars().map(r => [Math.round(r.l), Math.round(r.t), Math.round(r.h)])));

@@ -19,13 +19,13 @@ This playbook applies when one of these shows. The thresholds are the app's own.
 | [Errors](/ai-ledger/pages/errors/), **Where to start** | **Open fixes** lists a type | A type has a ready-made fix that you have not marked applied. |
 | Errors, **Where to start** | **Rising fastest** lists a type | Its error rate rose by more than 10% of its earlier value, with at least 5 errors now. |
 
-Failed test runs ("N failed test runs") also start here: their type is **Tests / build / lint failed**.
+Failed test runs ("N failed test runs") also start here: their type is **Tests / build / lint failed**. Errors hides it as an expected result. Select **Show them** under the heading to see it.
 
 ## Diagnose
 
 Find out which of five causes you have. Errors counts automated sessions too; it has no **Include automated sessions** control.
 
-1. Open Errors with the range at **30d**. Turn on **Hide noise and muted**, in the type table's toolbar: harness errors, user rejections and muted types leave the view.
+1. Open Errors with the range at **30d**. Leave **Hide noise and muted** on, in the type table's toolbar: it keeps [noise](/ai-ledger/pages/errors/#muting-and-noise), such as a search that found nothing, out of the view.
 2. Use **View incidents** near the headline to inspect the type with the most retry time among open fixes. If **Open fixes** reads "Nothing open with a known fix.", sort the **Error types** table by **Time lost** and open the top row.
 3. In the type detail, read the incident line, such as "40 errors in 12 incidents, 25% did not recover … Largest: 6 attempts over 4m" (an example). Then read **By project** and **By agent**: they tell you which project and which agent to fix.
 4. Read **Potential fix**. Note whether it has a line to paste with **Copy instruction line**, or names a shell or agent setting.
@@ -43,7 +43,7 @@ import detailLight from "../../../assets/shots/errors-detail-light.png";
 | **Potential fix** has an instruction line. | The agent may lack a rule. | [Ask an agent to apply it](#ask-an-agent-to-apply-the-fix) or [paste the line](#paste-the-ready-made-fix) |
 | **Potential fix** names your shell, permissions or sandbox. | A setting of the machine or the agent. | [Change the setting](#change-the-setting) |
 | No line to paste, and one message leads **By message**. | A cause no ready-made fix covers. | [Write your own rule](#write-your-own-rule) |
-| The type is harmless and expected, such as **grep/rg found nothing (exit 1)**. | Noise that hides the real failures. | [Mute the noise](#mute-the-noise) |
+| The type is harmless and expected, such as **Chained command: one step failed**. | Noise that hides the real failures. | [Mute the noise](#mute-the-noise) |
 | Loops of many attempts, of any type, in which the agent repeats the same call. | The agent retries instead of changing its approach. | [Stop blind retries](#stop-blind-retries) |
 
 ## Act
@@ -93,8 +93,8 @@ The ready-made lines, as the app shows them:
 | Network / DNS unreachable | The sandbox has no network access. Ask before running commands that download or call remote services. |
 | Browser automation failed | Browser automation: snapshot before acting, use fresh element refs, and wait for an element instead of a fixed delay. |
 | Command timed out | Run dev servers and long test suites with run_in_background. |
-| grep/rg found nothing (exit 1) | grep/rg exit 1 means no matches; use the Grep tool or append `\|\| true`. |
-| Chained command: one step failed | End optional probes in chained commands with `\|\| true` so the call does not report failure. |
+| Search or lookup found nothing | Exit code 1 from rg, grep, ls or test at the end of a command means "nothing found", not a failure. |
+| Chained command: one step failed | End optional steps in chained commands with `\|\| true` so the call does not report failure. |
 | Tests / build / lint failed | Run a single test with: &lt;command&gt;. Full suite: &lt;command&gt;. |
 | git / gh error | Run git status before git operations that change branches or history. |
 
@@ -145,7 +145,7 @@ For **MCP tool error**, read **By tool**: if one server leads, check that it is 
 
 ### Mute the noise
 
-For a type you expect and accept, such as **grep/rg found nothing (exit 1)** or **Chained command: one step failed**, select **Mute this type** in its detail. Both also have a ready-made line. Rule of thumb: paste it when **Time lost**, the time in retry loops, shows a time; mute the type when it shows "–". A muted type needs no **Mark fix applied**. With **Hide noise and muted** on, it leaves the error rate, the chart, the type table and the comparison, so the real failures show. It stays out of the suggested fixes. **Harness / connection failure** and **User rejected the action** are always noise and cannot be muted.
+For a type you expect and accept, such as **Chained command: one step failed**, select **Mute this type** in its detail. That type also has a ready-made line. Rule of thumb: paste it when **Time lost**, the time in retry loops, shows a time; mute the type when it shows "–". A muted type needs no **Mark fix applied**. With **Hide noise and muted** on, it leaves the error rate, the chart, the type table and the comparison, so the real failures show. It stays out of the suggested fixes. Some types, such as **Search or lookup found nothing**, are [always noise](/ai-ledger/pages/errors/#muting-and-noise) and need no mute.
 
 ### Stop blind retries
 

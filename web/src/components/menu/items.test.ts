@@ -97,8 +97,9 @@ describe("error type menu", () => {
     expect(href(g, "open-errors")).toBe("/errors?project=jobdesk&range=7&cat=timeout");
     expect(text(g, "copy-name")).toBe("timeout");
   });
-  it("mutes on Errors only, never infra or user_denied, and says Unmute for a muted type", () => {
+  it("mutes on Errors only, where the page lends a mute, and says Unmute for a muted type", () => {
     const toggle = vi.fn<() => void>();
+    expect(find(items(timeout, "/errors", { mute: null }), "mute")).toBeUndefined(); // an always-noise type
     expect(find(items(timeout, "/errors?range=30"), "mute")).toBeUndefined();
     expect(find(items(timeout, "/usage", { mute: { muted: false, toggle } }), "mute")).toBeUndefined();
     const g = items(timeout, "/errors?range=30", { mute: { muted: false, toggle } });
@@ -107,9 +108,6 @@ describe("error type menu", () => {
     if (m?.type === "action") m.run();
     expect(toggle).toHaveBeenCalledOnce();
     expect(find(items(timeout, "/errors", { mute: { muted: true, toggle } }), "mute")?.label).toBe("Unmute");
-    for (const value of ["infra", "user_denied"]) {
-      expect(find(items({ kind: "category", value }, "/errors", { mute: { muted: false, toggle } }), "mute")).toBeUndefined();
-    }
   });
 });
 

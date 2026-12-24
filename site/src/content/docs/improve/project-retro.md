@@ -41,7 +41,7 @@ The stops follow the page: the left column (Activity, Cost, Context), then the r
 Notes on the stops:
 
 - The project sheet's figures have no comparison of their own. To compare **per commit** with the other projects, open Cost with **All projects**; for **errors per 100 calls** and **error loops**, open Activity's **Projects** tab or [Errors](/ai-ledger/pages/errors/).
-- **Errors** counts automated sessions too, whatever the filter says, so its **error rate** can differ from the sheet's **errors per 100 calls**.
+- **Errors** counts automated sessions too, whatever the filter says, and leaves out [noise](/ai-ledger/pages/errors/#muting-and-noise), so its **error rate** can differ from the sheet's **errors per 100 calls**.
 - **Session judgments** covers only Claude Code sessions that `/insights` analysed: "N of M Claude Code sessions analysed". If M is much larger than N, run `/insights` in Claude Code, select **Refresh**, and read the block again.
 - The **Context** block's snapshot is the project's latest, whatever the range. Select **Measure now** if it is older than the stretch you review.
 

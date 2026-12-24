@@ -5,7 +5,7 @@ import os
 from datetime import date, timedelta
 
 from . import store, titles
-from .categorize import RULES, SHELL_TOOLS, input_pattern
+from .categorize import SHELL_TOOLS, TYPES, input_pattern
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 NEAR_LIMIT = 0.8  # share of the context window that counts as "near the limit"
@@ -221,7 +221,7 @@ def errors_payload(cur, last_ingest=None, today=None):
                count(*) FILTER (WHERE t.subagent), coalesce(s.source, 'claude') AS src
         FROM tool_calls t LEFT JOIN sessions s USING (session_id)
         WHERE t.start_ts IS NOT NULL GROUP BY 1, 2, 5 ORDER BY 1, 2, 5""").fetchall()
-    return dict(generated=last_ingest, today=(today or local_today(cur)).isoformat(), project_order=project_order(cur), categories=[{k: r[k] for k in ("id", "label", "why", "fix", "snippet")} for r in RULES],
+    return dict(generated=last_ingest, today=(today or local_today(cur)).isoformat(), project_order=project_order(cur), categories=TYPES,
                 errors=errs, calls=[list(c) for c in calls], error_days=error_days(cur), incidents=inc, **error_marks(cur),
                 ambiguous_projects=ambiguous_projects(cur),
                 incident_gap_minutes=INCIDENT_GAP_MINUTES, incident_max_ok=INCIDENT_MAX_OK)
@@ -411,7 +411,7 @@ def view(project, range_days, prices, today, automated=False, source="", user_pr
 def briefing(cur, now, prices=None):
     """Global visit snapshot, at naive UTC now. The second latest failure tells the browser which types repeated
     after its last visit without asking when that was. Only labels from the built-in rules can reach the briefing."""
-    labels = {r["id"]: r["label"] for r in RULES if r["id"] not in ("infra", "user_denied", "other")}
+    labels = {t["id"]: t["label"] for t in TYPES if not t["noise"] and t["id"] != "other"}
     repeated = cur.execute("""
         SELECT category, max(end_ts, 2)[2] AS second_last FROM tool_calls
         WHERE is_error AND end_ts <= ? AND category NOT IN (SELECT category FROM error_marks WHERE muted)
@@ -752,7 +752,7 @@ def tool_detail(cur, kind, name, project="", range_days=0, today=None, automated
             other = [other[0] + n, other[1] + e]
         patterns = rate_rows([dict(pattern=k, calls=n, errors=e) for k, (n, e) in ranked[:TOP_PATTERNS] + ([("other", other)] if other[0] else [])])
 
-    rules = {r["id"]: r for r in RULES}
+    rules = {t["id"]: t for t in TYPES}
     categories = [dict(id=c, label=rules.get(c, {}).get("label", c), why=rules.get(c, {}).get("why", ""), fix=rules.get(c, {}).get("fix", ""),
                        errors=n)
                   for c, n in cur.execute(f"SELECT t.category, count(*) FROM {tc} AND t.is_error GROUP BY 1 ORDER BY 2 DESC, 1", p).fetchall()]
@@ -803,7 +803,7 @@ def palette(cur, project="", range_days=0, today=None, automated=False, source="
     rate = lambda col: rate_rows(rows(cur, f"""SELECT {col} AS name, count(*) AS calls, count(*) FILTER (WHERE t.is_error) AS errors
         FROM {tc} AND {col} IS NOT NULL GROUP BY 1 ORDER BY calls DESC, 1""", fp))
     _, _, _, efp, EW, _, _ = view(project, range_days, {}, today, True, source)
-    labels = {r["id"]: r["label"] for r in RULES}
+    labels = {t["id"]: t["label"] for t in TYPES}
     cats = cur.execute(f"""SELECT t.category, count(*) FROM tool_calls t JOIN sessions s USING (session_id)
         WHERE t.is_error AND t.end_ts IS NOT NULL AND {EW('t.end_ts')} GROUP BY 1 ORDER BY 2 DESC, 1""", efp).fetchall()
     return dict(project=project, range=range_days, automated=bool(automated), source=source,

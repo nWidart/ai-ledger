@@ -13,7 +13,7 @@ import { FixResult, Scorecard } from "./FixResult";
 import { Spark } from "./Spark";
 import type { Mode } from "./view";
 import {
-  bucketOf, buckets, breakdown, byWeight, exHit, exList, incSpan, incSummary, inBucket, inTool, NOISE, RECOVERED_NOTE, series,
+  alwaysNoise, bucketOf, buckets, breakdown, byWeight, exHit, exList, incSpan, incSummary, inBucket, inTool, RECOVERED_NOTE, series,
   label, MIN_PCT_ERRORS, msgGroups, msgList, typeColor, type Err, type Group, type MsgGroup,
 } from "./model";
 
@@ -48,7 +48,7 @@ function WhereToStart() {
       <p className="why tight">{`Error rate ${cmp}, as in the table's Change.`}</p>
       {/* Too few errors before for a percent: the counts, as in the table. */}
       {rising.length ? rising.map(x => <Pick key={x.c} c={x.c} top={<span className="rise">{x.e1 < MIN_PCT_ERRORS ? `${fmt(x.e1)} → ${fmt(x.e2)}` : `+${fmt(x.d, 0)}%`}</span>}
-        sub={`${x.e1 < MIN_PCT_ERRORS ? `Error rate ${fmt(x.r1, 2)}% → ${fmt(x.r2, 2)}%` : `${fmt(x.e1)} → ${fmt(x.e2)} errors`}${NOISE.has(x.c) ? " · noise" : ""}`}
+        sub={`${x.e1 < MIN_PCT_ERRORS ? `Error rate ${fmt(x.r1, 2)}% → ${fmt(x.r2, 2)}%` : `${fmt(x.e1)} → ${fmt(x.e2)} errors`}${alwaysNoise(m, x.c) ? " · noise" : ""}`}
         act={fixes[x.c] ? "Check the fix" : "See what changed"} />)
         : <div className="empty slim">{why ? `${why}, nothing to compare.` : "Nothing is rising in this range."}</div>}
     </>}
@@ -60,7 +60,7 @@ function WhereToStart() {
 function TypeDetail({ cat }: { cat: string }) {
   const x = useErrors(), { m, v, f, fixes, mode, q } = x, c = m.cats[cat]!, fixDay = fixes[cat], busy = x.saving.has(cat);
   const fixErr = x.markErrors.find(e => e.cat === cat && e.kind === "fix"), muteErr = x.markErrors.find(e => e.cat === cat && e.kind === "mute");
-  const isMuted = m.muted.has(cat), muteBusy = x.muting.has(cat), fixedNoise = NOISE.has(cat);
+  const isMuted = m.muted.has(cat), muteBusy = x.muting.has(cat), fixedNoise = alwaysNoise(m, cat);
   const head = useRef<HTMLDivElement>(null), bar = useRef<HTMLDivElement>(null);
   // ofType: the type's errors in the bucket; base: those of the selected tool too, which every list and count of the detail uses.
   // The message groups follow base only: a keystroke in the search box, or a click that doesn't change the errors, never groups them again.

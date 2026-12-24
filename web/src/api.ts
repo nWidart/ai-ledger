@@ -195,7 +195,8 @@ export interface SessionDetail {
 
 export interface PromptPayload { text: string }
 
-export interface Category { id: string; label: string; why: string; fix: string; snippet: string }
+/** noise: an expected result or a failure outside the agent's reach; Errors leaves it out by default, and it cannot be muted. */
+export interface Category { id: string; label: string; why: string; fix: string; snippet: string; noise: boolean }
 /** One failed call. p project, s session, t tool, c category, i input, e error, r followup, d day, n incident index, src source. */
 export interface ErrorRow { id: string; ts: Ts; p: string; s: string; t: string; c: string | null; i: string; e: string; r: string; sub: 0 | 1; src: Source; d: Day; n: number | null;
   /** Omitted for calls ending on their start day. Null means no recorded start. */

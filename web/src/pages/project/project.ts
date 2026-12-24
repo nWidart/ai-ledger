@@ -9,13 +9,15 @@ export interface ErrorTypeRow { cid: string; label: string; n: number; rate: num
 export interface ErrorsBlock {
   /** Failed tool calls and all tool calls in the view; rate is a percent, null with no call. */
   errors: number; calls: number; rate: number | null;
+  /** The noise and muted errors left out of the rest. */
+  hidden: number;
   /** The five most frequent types, in the type table's order, with the comparison's words ("vs previous 30 days"). */
   types: ErrorTypeRow[]; cmp: string;
   rules: Category[];
   failures: Err[];
 }
 
-/** The Errors page's default view (day granularity, subagents in, noise shown) for the project, range and source. The page's
+/** The Errors page's default view (day granularity, subagents in, noise hidden) for the project, range and source. The page's
  *  other filters belong to the Errors page and are not in the Project page's URL. */
 const errorsView =(v: { project: string; range: number; source: Source | "" }) => ({ ...DEFAULT_VIEW, project: v.project, range: v.range as typeof DEFAULT_VIEW.range, source: v.source });
 
@@ -24,7 +26,7 @@ export function errorsBlock(m: Model, v: { project: string; range: number; sourc
   const view = errorsView(v), f = filtered(m, view), calls = sumCalls(view, f.calls), errors = f.errs.length;
   const rows = typeRows(m, view, f), rules = openFixes(m, effectiveFixes(m.data, localFixes, m.lastDay), rows).map(r => m.cats[r.cid]!);
   const types = rows.slice(0, TOPN).map(row => ({ cid: row.cid, label: m.cats[row.cid]?.label ?? row.cid, n: row.n, rate: row.rate, delta: row.delta, row }));
-  return { errors, calls, rate: rate(errors, calls), types, rules, failures: f.errs, cmp: compare(m, view, f).cmp };
+  return { errors, calls, rate: rate(errors, calls), hidden: f.hidden, types, rules, failures: f.errs, cmp: compare(m, view, f).cmp };
 }
 
 export interface LimitWindowRow { key: string; name: string; share: number; points: number | null }

@@ -325,15 +325,15 @@ class MetricsTest(unittest.TestCase):
         c = self.con.cursor()
         c.begin()
         try:
-            c.execute("UPDATE tool_calls SET category = 'tests' WHERE is_error")
+            c.execute("UPDATE tool_calls SET category = 'no_file' WHERE is_error")
             c.execute("INSERT INTO error_marks (category, muted) VALUES ('git', true)")
             store.insert(c, "tool_calls", ["tool_use_id", "end_ts", "is_error", "category", "error"],
                          [(f"{cat}{i}", f"2026-11-04 10:0{i}:00", True, cat, "private")
-                          for cat in ("git", "infra", "user_denied", "other", "private") for i in (1, 2)])
+                          for cat in ("git", "infra", "stopped", "other", "private") for i in (1, 2)])
             snapshot = lambda at: metrics.briefing(c, datetime.fromisoformat(at), PRICES)
             self.assertEqual(snapshot("2026-11-04 10:01:01")["repeated"], [])  # one failure, the rest are in the future
             got = snapshot("2026-11-04 13:00")
-            self.assertEqual(got["repeated"], [dict(id="tests", label="Tests / build / lint failed", second_last="2026-11-04T10:07:02.000Z")])
+            self.assertEqual(got["repeated"], [dict(id="no_file", label="File or directory not found", second_last="2026-11-04T10:07:02.000Z")])
             self.assertAlmostEqual(got["cost_24h"], 15.8)  # includes the subagent but excludes the automated project
             self.assertIsNone(snapshot("2026-11-05 09:01")["cost_24h"])  # one unpriced request
             self.assertEqual(snapshot("2026-11-06 09:01")["cost_24h"], 0)  # exactly 24h old
