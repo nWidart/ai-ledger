@@ -14,81 +14,125 @@ export default {
    "label": "Path outside isolated worktree",
    "why": "The agent ran inside a worktree but touched a path in the main checkout (or another repo).",
    "fix": "Use paths relative to the worktree root, or the worktree's absolute path. Give subagents the worktree path in their brief, never the main checkout path.",
-   "snippet": "- When working in a git worktree, only use paths inside that worktree. Never cd to or edit the main checkout."
+   "snippet": "- When working in a git worktree, only use paths inside that worktree. Never cd to or edit the main checkout.",
+   "noise": false
   },
   {
    "id": "worktree_verify",
    "label": "Command too complex for worktree check",
    "why": "The agent ran inside an isolated worktree, and the harness could not verify that a command stays inside it: compound commands, heredocs, scripts fed to an interpreter, or values computed at runtime.",
    "fix": "Run single, simple commands with literal arguments from the worktree root: no heredocs, no `$(\u2026)` or variables, no long `&&` or `;` chains. Write longer scripts to a file and run the file.",
-   "snippet": "- In a worktree, run one simple command per call with literal arguments: no heredocs, `$(\u2026)`, variables or chained commands."
+   "snippet": "- In a worktree, run one simple command per call with literal arguments: no heredocs, `$(\u2026)`, variables or chained commands.",
+   "noise": false
   },
   {
    "id": "sleep_poll",
    "label": "Sleep-then-poll blocked",
    "why": "The agent tried to wait with `sleep N; cat output` instead of letting background work notify it.",
    "fix": "Run long work with run_in_background and wait for the notification, or use Monitor with an until-condition.",
-   "snippet": "- Never sleep-poll. Use run_in_background and wait for the completion notice."
+   "snippet": "- Never sleep-poll. Use run_in_background and wait for the completion notice.",
+   "noise": false
+  },
+  {
+   "id": "stopped",
+   "label": "Stopped by a signal",
+   "noise": true,
+   "why": "The command was interrupted or terminated: usually a dev server or a watcher the agent stopped when it was done with it.",
+   "fix": "Nothing to fix. If long commands are stopped often, run them in the background.",
+   "snippet": ""
+  },
+  {
+   "id": "checks_pending",
+   "label": "CI checks still pending",
+   "noise": true,
+   "why": "`gh pr checks` exits with code 8 while a check is still running.",
+   "fix": "Nothing to fix. To wait for the result, use `gh pr checks --watch` in the background.",
+   "snippet": ""
+  },
+  {
+   "id": "search_empty",
+   "label": "Search or lookup found nothing",
+   "noise": true,
+   "why": "The command's last step only reads, and it exited with code 1: a search without a match, a test that said no, or a path that does not exist. The harness reports the whole call as failed.",
+   "fix": "Usually harmless: the agent reads the answer and goes on. If one wrong path recurs, write the right one in CLAUDE.md or AGENTS.md.",
+   "snippet": "- Exit code 1 from rg, grep, ls or test at the end of a command means \"nothing found\", not a failure."
+  },
+  {
+   "id": "tests",
+   "label": "Tests / build / lint failed",
+   "noise": true,
+   "why": "A test, build or lint run reported a problem in the project; expected while iterating.",
+   "fix": "Track whether the same suite fails repeatedly. Flaky or slow suites deserve a CLAUDE.md note on how to run a single test.",
+   "snippet": "- Run a single test with: <command>. Full suite: <command>."
   },
   {
    "id": "ls_alias",
    "label": "ls aliased to eza",
    "why": "Your shell aliases ls to eza with --icons, which swallows the next argument as its value.",
    "fix": "Make the alias interactive-only in ~/.zshrc (`[[ -o interactive ]] && alias ls='eza --icons'`), or have the agent use `command ls`.",
-   "snippet": "- `ls` is aliased to eza; use `command ls` in shell commands."
+   "snippet": "- `ls` is aliased to eza; use `command ls` in shell commands.",
+   "noise": false
   },
   {
    "id": "cli_flags",
    "label": "Wrong CLI flags (BSD vs GNU, gh)",
    "why": "The agent used GNU syntax on macOS BSD tools (sed -i, date, stat) or invalid gh flag combos.",
    "fix": "Note in CLAUDE.md or AGENTS.md that the machine is macOS with BSD tools (sed -i '' \u2026), or install GNU coreutils/gnu-sed.",
-   "snippet": "- macOS: BSD sed/date/stat. Use sed -i '' and check `gh <cmd> --help` for flag combos."
+   "snippet": "- macOS: BSD sed/date/stat. Use sed -i '' and check `gh <cmd> --help` for flag combos.",
+   "noise": false
   },
   {
    "id": "zsh_glob",
    "label": "zsh glob had no matches",
    "why": "zsh aborts the whole command when an unquoted glob matches nothing (bash would pass it through).",
    "fix": "Quote glob patterns passed to find/grep/rg, or use `find`/Glob instead of shell globs. Optionally add `setopt nonomatch` to ~/.zshenv.",
-   "snippet": "- The shell is zsh: quote glob patterns (e.g. find . -name '*.ts'); unmatched globs abort the command."
+   "snippet": "- The shell is zsh: quote glob patterns (e.g. find . -name '*.ts'); unmatched globs abort the command.",
+   "noise": false
   },
   {
    "id": "cmd_not_found",
    "label": "Command not found",
    "why": "The agent assumed a CLI was installed or on PATH.",
    "fix": "List the project's available tooling in CLAUDE.md or AGENTS.md (e.g. pnpm vs npm, python3 vs python). Check with `command -v` before relying on a tool.",
-   "snippet": "- Available CLIs: <list them>. Use python3 (not python). Check `command -v X` before using an unfamiliar tool."
+   "snippet": "- Available CLIs: <list them>. Use python3 (not python). Check `command -v X` before using an unfamiliar tool.",
+   "noise": false
   },
   {
    "id": "no_file",
    "label": "File or directory not found",
    "why": "The agent guessed a path instead of looking it up first.",
    "fix": "Locate files with Glob/ls before reading. Keep a short map of key directories in CLAUDE.md or AGENTS.md.",
-   "snippet": "- Do not guess file paths: list or glob first. Key dirs: <src/\u2026, tests/\u2026>."
+   "snippet": "- Do not guess file paths: list or glob first. Key dirs: <src/\u2026, tests/\u2026>.",
+   "noise": false
   },
   {
    "id": "edit_unread",
    "label": "Edit/Write before Read",
    "why": "The Edit/Write tool requires the file to have been read in this session.",
    "fix": "Read the file (or the relevant range) before editing. Usually self-corrects in one step; low cost.",
-   "snippet": "- Always Read a file before Edit/Write on it."
+   "snippet": "- Always Read a file before Edit/Write on it.",
+   "noise": false
   },
   {
    "id": "edit_stale",
    "label": "File changed since read",
    "why": "A formatter, hook, the user or another agent changed the file after the agent read it.",
    "fix": "Re-read before editing. If a format-on-save hook causes this, run the formatter after edits instead of on every write.",
-   "snippet": ""
+   "snippet": "",
+   "noise": false
   },
   {
    "id": "edit_nomatch",
    "label": "Edit old_string mismatch",
    "why": "The agent reconstructed old_string from memory (whitespace/indent drift) or it was not unique.",
    "fix": "Copy old_string exactly from a fresh Read; include more surrounding context for uniqueness.",
-   "snippet": "- For Edit, copy old_string verbatim from a recent Read, with enough context to be unique."
+   "snippet": "- For Edit, copy old_string verbatim from a recent Read, with enough context to be unique.",
+   "noise": false
   },
   {
    "id": "user_denied",
    "label": "User rejected the action",
+   "noise": true,
    "why": "You declined or interrupted a tool call.",
    "fix": "Look at the examples: recurring rejections point to a preference worth writing down (e.g. 'never push without asking').",
    "snippet": "- <Your preference that the agent kept missing>"
@@ -98,25 +142,29 @@ export default {
    "label": "Permission / safety check denied",
    "why": "Auto-mode classifier, safety check or sandbox blocked the call.",
    "fix": "Allow recurring safe commands in settings.json permissions, or steer the agent away from the blocked pattern.",
-   "snippet": ""
+   "snippet": "",
+   "noise": false
   },
   {
    "id": "hook_block",
    "label": "Blocked by hook or harness rule",
    "why": "A PreToolUse hook or harness guard refused the call (e.g. sleep-polling, subagent writing files).",
    "fix": "If the hook fires often for valid work, fix the hook; otherwise add the rule it enforces to CLAUDE.md or AGENTS.md so the agent avoids it up front.",
-   "snippet": ""
+   "snippet": "",
+   "noise": false
   },
   {
    "id": "bad_call",
    "label": "Wrong tool name or parameters",
    "why": "The agent called a tool that is not loaded, or with a malformed input.",
    "fix": "Mostly harness/skill-doc issues. If one tool dominates, its instructions or skill are unclear; tighten them.",
-   "snippet": ""
+   "snippet": "",
+   "noise": false
   },
   {
    "id": "infra",
    "label": "Harness / connection failure",
+   "noise": true,
    "why": "Transient app or MCP connection issue, not the agent's reasoning.",
    "fix": "Not fixable by prompting. Update the app / MCP server if it spikes.",
    "snippet": ""
@@ -126,84 +174,80 @@ export default {
    "label": "Network / DNS unreachable",
    "why": "A command needed the network, but a host name did not resolve: the sandbox blocks network access (Codex's default), or the machine was offline.",
    "fix": "Allow network access for sessions that need it (in Codex, the sandbox's network setting), or have the agent ask before commands that download or call remote services.",
-   "snippet": "- The sandbox has no network access. Ask before running commands that download or call remote services."
+   "snippet": "- The sandbox has no network access. Ask before running commands that download or call remote services.",
+   "noise": false
   },
   {
    "id": "browser",
    "label": "Browser automation failed",
    "why": "A browser or UI automation tool (preview, Chrome, Playwright, computer use) failed: a stale element ref, a bad selector, a wait that timed out, or no browser available.",
    "fix": "Take a fresh snapshot before each action and act on its refs; wait for a specific element rather than a fixed delay; check the page's server is running before driving it.",
-   "snippet": "- Browser automation: snapshot before acting, use fresh element refs, and wait for an element instead of a fixed delay."
+   "snippet": "- Browser automation: snapshot before acting, use fresh element refs, and wait for an element instead of a fixed delay.",
+   "noise": false
   },
   {
    "id": "timeout",
    "label": "Command timed out",
    "why": "A long-running command or script hit the tool's timeout.",
    "fix": "Run servers and watchers in the background; pass longer timeouts for slow test suites or scripts.",
-   "snippet": "- Run dev servers and long test suites with run_in_background."
-  },
-  {
-   "id": "search_empty",
-   "label": "grep/rg found nothing (exit 1)",
-   "why": "grep/rg exit 1 means 'no match'; the harness reports it as an error.",
-   "fix": "Harmless signal. Append `|| true` when an empty result is expected, or prefer the Grep tool.",
-   "snippet": "- grep/rg exit 1 means no matches; use the Grep tool or append `|| true`."
+   "snippet": "- Run dev servers and long test suites with run_in_background.",
+   "noise": false
   },
   {
    "id": "chained",
    "label": "Chained command: one step failed",
-   "why": "A `a; b; c` or `&&` chain produced useful output but a trailing probe (often ls/grep on an optional path) exited non-zero, so the whole call is flagged.",
-   "fix": "Append `|| true` to optional probes, or split exploratory commands. Often harmless noise.",
-   "snippet": "- End optional probes in chained commands with `|| true` so the call does not report failure."
-  },
-  {
-   "id": "tests",
-   "label": "Tests / build / lint failed",
-   "why": "Real failures in the project's checks; often expected while iterating.",
-   "fix": "Track whether the same suite fails repeatedly. Flaky or slow suites deserve a CLAUDE.md note on how to run a single test.",
-   "snippet": "- Run a single test with: <command>. Full suite: <command>."
+   "why": "A `a; b; c` or `&&` chain produced useful output, but a step exited non-zero, so the whole call is flagged.",
+   "fix": "Append `|| true` to optional steps, or split exploratory commands.",
+   "snippet": "- End optional steps in chained commands with `|| true` so the call does not report failure.",
+   "noise": false
   },
   {
    "id": "git",
    "label": "git / gh error",
    "why": "git state was not what the agent assumed (branch, remote, dirty tree, auth).",
    "fix": "Check `git status` / current branch before branch-changing commands.",
-   "snippet": "- Run git status before git operations that change branches or history."
+   "snippet": "- Run git status before git operations that change branches or history.",
+   "noise": false
   },
   {
    "id": "python",
    "label": "Script error (Python/Node)",
    "why": "An ad-hoc inline script crashed (often bad assumptions about data shape).",
    "fix": "Inspect input shape before writing parsing scripts; write longer scripts to a file instead of heredocs.",
-   "snippet": ""
+   "snippet": "",
+   "noise": false
   },
   {
    "id": "os_perm",
    "label": "OS permission / sandbox",
    "why": "Sandbox or file permissions blocked the command.",
    "fix": "Use the scratchpad dir for temp files; add needed paths to sandbox allow-lists.",
-   "snippet": ""
+   "snippet": "",
+   "noise": false
   },
   {
    "id": "exit_other",
    "label": "Other non-zero exit",
    "why": "A shell command failed for a reason no other type covers.",
    "fix": "Open the examples to spot a repeated cause. If one recurs, write it down in CLAUDE.md or AGENTS.md so the agent avoids it.",
-   "snippet": ""
+   "snippet": "",
+   "noise": false
   },
   {
    "id": "mcp",
    "label": "MCP tool error",
    "why": "A tool from an MCP server or app connector returned an error: the server was unavailable or unauthorized, or rejected its input.",
    "fix": "Open the examples by tool. If one server dominates, check that it is connected and authorized, or update it.",
-   "snippet": ""
+   "snippet": "",
+   "noise": false
   },
   {
    "id": "other",
    "label": "Other",
    "why": "A tool error no other type covers.",
    "fix": "Open the examples to spot a repeated cause. If one recurs, write it down in CLAUDE.md or AGENTS.md so the agent avoids it.",
-   "snippet": ""
+   "snippet": "",
+   "noise": false
   }
  ],
  "errors": [

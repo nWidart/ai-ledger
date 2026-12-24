@@ -5,6 +5,20 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+> Run `ai-ledger rebuild` once after upgrading, with the app stopped. Until then, past errors keep their old types.
+
+### Added
+
+- Errors says how many expected or muted errors it hides, with a button that shows them.
+- Two error types: **Stopped by a signal**, and **CI checks still pending** for `gh pr checks`.
+
+### Changed
+
+- Errors now sorts a failed shell call by its last step, the one that sets its exit code. A search that found nothing or a failed test no longer reads as "File or directory not found" because an earlier step missed a file.
+- **Hide noise and muted** on Errors is on by default. It also leaves out expected results: lookups that found nothing, failed tests, builds and lints, stopped commands and pending CI checks. The error rate therefore drops on upgrade, on Errors and in a project's **Errors** block, although your agents did not change. Other pages still count every failed call.
+- **grep/rg found nothing (exit 1)** is now **Search or lookup found nothing**. It covers every last step that only reads, a wrong path included.
+- The `category` label of the Prometheus metric `ai_ledger_tool_errors_total` follows the new types. The total stays the same.
+
 ### Fixed
 
 - Live and `GET /api/agents` use much less CPU on a large store. A tool that polls every 2 seconds, such as herdview, could keep AI Ledger at about 20% of a core.

@@ -1,4 +1,4 @@
-// The Errors keys of the query string, typed: sub=0 (no subagents), noise=0 (noise hidden), gran=week, cat (open type), ex (one
+// The Errors keys of the query string, typed: sub=0 (no subagents), noise=1 (noise shown), gran=week, cat (open type), ex (one
 // linked example), at (the chart bucket) and etool (the tool the open type's detail narrows to). The keys every page shares
 // (project, range, source) come from validateRoot.
 

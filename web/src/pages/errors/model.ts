@@ -8,7 +8,6 @@ import { sessionSheetHref } from "../../components/sheets/session";
 import { parseSearch, type Range } from "../../url";
 import { viewLink } from "./view";
 
-export const NOISE = new Set(["infra", "user_denied"]); // always noise; the types the user muted join them (Model.muted)
 export const CATCH_ALL = new Set(["other", "exit_other", "mcp"]); // the types no specific rule matched
 export const TOPN = 5;
 const FIX_DAYS = 14;
@@ -46,7 +45,7 @@ export interface Model {
   data: ErrorsPayload; errors: Err[]; cats: Record<string, Category>; byId: Record<string, Err>;
   /** Error types by all-time count: the five busiest keep their color in every view. */
   allRank: string[];
-  /** The types the user muted: noise, beside NOISE. The page swaps its copy in with withMuted as the store's changes. */
+  /** The types the user muted: noise, beside the always-noise ones (Category.noise). The page swaps its copy in with withMuted as the store's changes. */
   muted: ReadonlySet<string>;
   lastDay: Day; firstDay: Day; incidents: Incident[]; gap: number; maxOk: number;
   /** Every project with errors or tool calls, by all-time errors. */
@@ -58,7 +57,7 @@ export interface Model {
 /** The payload indexed once. A type the rules don't list (or none) still gets a category, named by its id. */
 export function makeModel(data: ErrorsPayload): Model {
   const cats: Record<string, Category> = Object.fromEntries(data.categories.map(c => [c.id, c]));
-  const known = (c: string | null) => { const id = c ?? "other"; cats[id] ??= { id, label: id, why: "", fix: "", snippet: "" }; return id; };
+  const known = (c: string | null) => { const id = c ?? "other"; cats[id] ??= { id, label: id, why: "", fix: "", snippet: "", noise: false }; return id; };
   const errors = data.errors.map(e => ({ ...e, c: known(e.c) }));
   const errorDays = data.error_days.map(([d, p, c, n, s, src]) => [d, p, known(c), n, s, src] as [Day, string, string, number, number, Source]);
   const byId = Object.fromEntries(errors.filter(e => e.id).map(e => [e.id, e]));
@@ -76,8 +75,10 @@ export function makeModel(data: ErrorsPayload): Model {
 
 /** The same model with another set of muted types: the rest is shared, so a mute doesn't index the payload again. */
 export const withMuted = (m: Model, muted: Iterable<string>): Model => ({ ...m, muted: new Set(muted) });
-/** Noise: a fixed noise type or a muted one. The "Hide noise and muted" toggle leaves these out. */
-export const isNoise = (m: Model, c: string) => NOISE.has(c) || m.muted.has(c);
+/** A type its rule marks as noise: it cannot be muted or unmuted. */
+export const alwaysNoise = (m: Pick<Model, "cats">, c: string) => !!m.cats[c]?.noise;
+/** Noise: an always-noise type or a muted one. The "Hide noise and muted" toggle leaves these out. */
+export const isNoise = (m: Pick<Model, "cats" | "muted">, c: string) => alwaysNoise(m, c) || m.muted.has(c);
 
 export function countBy(errs: readonly { c: string }[]): Record<string, number> {
   const m: Record<string, number> = {};
@@ -102,16 +103,17 @@ export const bucketLabel = (m: Model, v: View) => `${v.gran === "week" ? "Week o
 /** The row's project and source pass the view's filters. */
 export const inScope = (v: View, project: string, src: Source) => (!v.project || project === v.project) && (!v.source || src === v.source);
 const callIn = (v: View) => (c: CallRow) => inScope(v, c[1], c[4]);
-/** start: the range's first day; from: its first day with a tool call (start without any), where charts begin. */
-export interface Filtered { start: Day; from: Day; errs: Err[]; calls: CallRow[] }
+/** start: the range's first day; from: its first day with a tool call (start without any), where charts begin. hidden: how many
+ *  of the view's errors "Hide noise and muted" leaves out of errs. */
+export interface Filtered { start: Day; from: Day; errs: Err[]; hidden: number; calls: CallRow[] }
 /** The view's errors and calls, from its first day to the last (today): a day past it, from a clock ahead of the server's,
  *  has no bucket. */
 export function filtered(m: Model, v: View): Filtered {
   const start = rangeStart(m, v), scoped = callIn(v), on = (d: Day) => d >= start && d <= m.lastDay;
-  const errs = m.errors.filter(e => on(e.d) && inScope(v, e.p, e.src) && (v.sub || !e.sub) && (!v.noise || !isNoise(m, e.c)));
+  const all = m.errors.filter(e => on(e.d) && inScope(v, e.p, e.src) && (v.sub || !e.sub)), errs = v.noise ? all.filter(e => !isNoise(m, e.c)) : all;
   const calls = m.data.calls.filter(c => on(c[0]) && scoped(c));
   const from = calls.reduce((s, c) => (nCalls(v, c) && (!s || c[0] < s) ? c[0] : s), "") || start;
-  return { start, from, errs, calls };
+  return { start, from, errs, hidden: all.length - errs.length, calls };
 }
 /** Tool calls in a [day, project, calls, subagent calls] row, matching the subagent toggle. */
 export const nCalls = (v: View, c: CallRow) => (v.sub ? c[2] : c[2] - c[3]);

@@ -204,6 +204,7 @@ export function ErrorsBlock({ errors, scope }: { errors: ApiState<ErrorsPayload>
     <Block id="errors" title="Errors" page="Errors" href={errorsHref(scope.project, scope.range, undefined, { source: scope.source })} state={state}>
       {e => <>
         {!scope.auto && <div className="hint">Errors counts automated sessions too, whatever the filter says.</div>}
+        {e.hidden > 0 && <div className="hint">{plural(e.hidden, "expected or muted error")} left out, as on Errors.</div>}
         {e.errors === 0 ? <p className="empty">No errors in this view.</p> : <>
           <Facts facts={[[num(e.errors), "failed tool calls"], [e.rate == null ? "n/a" : `${num(e.rate, 1)}%`, `error rate, ${num(e.calls)} calls`]]} />
           <TopErrorTypes types={e.types} cmp={e.cmp} scope={scope} />

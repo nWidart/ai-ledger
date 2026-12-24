@@ -24,28 +24,148 @@ TEST_SCRIPT = re.compile(r"(test|tests|build|lint|check|typecheck|type-check|ana
 # Words that run the tool named after them: `npx vitest`, `uv run pytest`, `pnpm exec tsc`.
 LAUNCHERS = {"npx", "pnpx", "bunx", "uvx"}
 LAUNCH_SUBCOMMANDS = {"run", "exec", "dlx", "x"}
+# Tools whose failure is a check's verdict, beside those of a test run. They type errors only: runs_tests, which feeds the test
+# pass rates, does not count them.
+CHECK_TOOLS = {"xcodebuild", "gradlew", "phpstan", "pint", "oxlint", "biome", "rustc", "swiftc", "shellcheck", "actionlint"}
+# The same, for tools that check only with one of these arguments.
+CHECK_ARGS = {"swift": {"test", "build"}, "openspec": {"validate"}, "node": {"--test"}, "prettier": {"--check", "-c"}, "rustfmt": {"--check"}}
+# A project's own check script: `check.mjs`, `browser-check.py`, `test-unit.sh`, `a11y.spec.mjs`.
+CHECK_SCRIPT = re.compile(r"(?:.*[-_.])?(?:check|test|tests|spec|lint|verify)(?:[-_].*)?\.(?:sh|py|php|[cm]?[jt]s)")
+INTERPRETER = re.compile(r"(?:ba|z)?sh|node|bun|tsx|php|ruby|python[\d.]*")
+# Commands that only read, whatever their arguments. Exit code 1 from one means "nothing found", "no" or a wrong path.
+READ_ONLY = {"rg", "grep", "egrep", "fgrep", "ugrep", "ls", "eza", "cat", "bat", "head", "tail", "less", "sed", "awk", "find", "fd", "wc", "sort",
+             "uniq", "cut", "tr", "nl", "column", "comm", "diff", "cmp", "jq", "tree", "stat", "file", "du", "df", "ps", "pgrep", "lsof",
+             "basename", "dirname", "realpath", "readlink", "which", "type", "test", "[", "[[", "cd", "pwd", "echo", "printf", "true",
+             "date", "strings", "xxd", "od", "shasum", "md5", "nm", "otool", "mdfind", "uname", "whoami", "hostname", "printenv"}
+# The read-only forms of words command_words drops: `command -v rg` and a bare `env`.
+READ_ONLY_FORM = re.compile(r"command\s+-[vV]\s|env\s*$")
+# git subcommands that only read the local repository.
+GIT_READ = {"status", "log", "diff", "show", "grep", "rev-parse", "rev-list", "ls-files", "ls-tree", "blame", "describe", "cat-file", "merge-base",
+            "for-each-ref", "show-ref", "check-ignore", "shortlog", "diff-tree", "range-diff", "name-rev"}
+# The forms of other git subcommands that only read: the subcommand and its first argument.
+GIT_READ_FORMS = {("worktree", "list"), ("stash", "list"), ("stash", "show"), ("config", "--get"), ("branch", "--list"), ("branch", "--show-current"),
+                  ("branch", "-r"), ("branch", "-a")}
+# Env assignments before a command, whose quoted values may hold spaces: `CHROME="/Applications/Google Chrome" node …`.
+LEADING_ENV = re.compile(r"""(?:[A-Za-z_]\w*=(?:"(?:\\.|[^"\\])*"|'[^']*'|\\.|[^\s"'\\])*\s+)+""", re.S)
+# What makes a read-only command write: `sed -i`, `find -delete`, `find -exec`, `sort -o` and an output redirection to a file.
+WRITE_ARGS = {"sed": re.compile(r"-[nEru]*i.*|--in-place.*"), "find": re.compile(r"-(delete|exec|execdir|ok|okdir|fprint\w*)"),
+              "fd": re.compile(r"-[xX]|--exec.*"), "sort": re.compile(r"-o.*|--output.*")}
+REDIRECT = re.compile(r"""'[^']*'|"(?:\\.|[^"\\])*"|\\.|(?P<to>>[>|]?&?\s*(?![\s>|&-]|/dev/null|\d\b)\S)""", re.S)
+HEREDOC = re.compile(r"<<-?[ \t]*(['\"]?)\\?([\w.-]+)\1")
+# Options that end a script at any failing step, so the last statement says nothing.
+ERREXIT = re.compile(r"(?:^|[\s;(])set\s+(?:-\w*e|-o\s+errexit)|(?:^|[\s;(])(?:ba|z)?sh\s+-\w*e")
+EXIT_CODE = re.compile(r"\s*Exit code (-?\d+)")
+EXIT_SAVED = re.compile(r"exit\s+[\"']?\$\{?\w+\}?[\"']?")
+# The shell gave up before the last statement: a script it cannot parse, a glob without a match, a read-only variable.
+SHELL_ABORT = re.compile(r"^(?:\S*(?:sh|\(eval\)))(?::| line )[^\n]{0,20}?(?:no matches found|read-only variable|parse error|unmatched |bad pattern|syntax error)", re.M)
+# A `cd` that failed, so the check after `&&` never ran.
+CD_FAILED = re.compile(r"^\S*(?:sh|\(eval\)):.{0,12}?\bcd: ?.{0,120}?(?:no such file|not a directory)|^\S*(?:sh|\(eval\)):cd:", re.M | re.I)
+# The harness ended the call at its time limit.
+TIMED_OUT = re.compile(r"^Command timed out after", re.M)
+# Exit codes that say a check did not run to its end: not executable, not found, killed by force.
+NO_VERDICT = {126, 127, 137}
+# 128 plus a signal: interrupted, terminated, or stopped by the harness; Codex says -1. Not 129, which is git's own code for
+# a wrong option, and not 137, a forced kill that can mean the machine ran out of memory.
+STOPPED = {130, 143, 144, -1}
+# Ctrl-C, as Codex's terminal echoes it: servers such as Vite then exit with code 1.
+INTERRUPTED = re.compile(r"\^C\s*\Z")
 # A shell command that runs `git commit`, allowing global options such as `-C <dir>`.
 GIT_COMMIT = re.compile(r"\bgit\b(\s+-\S+(\s+\S+)?)*\s+commit\b")
 # Tool names that run a shell command, per source: Claude Code's, Codex's and Grok's. runs_tests and GIT_COMMIT apply to these.
 SHELL_TOOLS = {"Bash", "exec_command", "run_terminal_command"}
 
 
-def commands(cmd):
-    """The words of each simple command in a shell command line, unwrapped from `bash -lc '…'`, without env assignments
-    or wrappers such as sudo, and with the command word reduced to its basename (`./vendor/bin/pest` is `pest`)."""
+def unwrap(cmd):
+    """The script inside `bash -lc '…'`, or the command itself."""
     cmd = cmd or ""
     while m := SHELL_WRAP.match(cmd):
         cmd = m.group(2)
-    for seg in SEGMENT_SPLIT.split(cmd):
-        words = seg.split()
-        while words and (ASSIGN.match(words[0]) or words[0] in WRAPPERS):
-            w = words.pop(0)
-            while words and words[0].startswith("-"):
-                words.pop(0)
-            if w == "timeout" and words:
-                words.pop(0)
-        if words:
-            yield [os.path.basename(words[0])] + words[1:]
+    return cmd
+
+
+def command_words(seg):
+    """One simple command's words, without env assignments or wrappers such as sudo, the first reduced to its basename."""
+    words = seg.split()
+    while words and (ASSIGN.match(words[0]) or words[0] in WRAPPERS):
+        w = words.pop(0)
+        while words and words[0].startswith("-"):
+            words.pop(0)
+        if w == "timeout" and words:
+            words.pop(0)
+    return [os.path.basename(words[0])] + words[1:] if words else []
+
+
+def commands(cmd):
+    """The words of each simple command in a shell command line, unwrapped from `bash -lc '…'`, without env assignments
+    or wrappers such as sudo, and with the command word reduced to its basename (`./vendor/bin/pest` is `pest`)."""
+    for seg in SEGMENT_SPLIT.split(unwrap(cmd)):
+        if words := command_words(seg):
+            yield words
+
+
+def statements(cmd):
+    """A shell command line's statements, in order: each the text of the commands that `&&`, `||` and `|` join. `;`, `&` and
+    newlines end a statement. Quotes, heredocs, comments, `$(…)`, backticks, subshells and `{ …; }` groups are never cut."""
+    cmd = unwrap(cmd)
+    out, cur, start, i, closers, heredocs = [], [], 0, 0, [], []
+
+    def cut(end, last):
+        nonlocal cur
+        if text := cmd[start:end].strip():
+            cur.append(text)
+        if last and cur:
+            out.append(cur)
+            cur = []
+
+    while i < len(cmd):
+        c, q = cmd[i], closers[-1] if closers else ""
+        if c == "\\" and q != "'":
+            i += 2
+            continue
+        if q in ("'", '"', "`"):
+            if c == q:
+                closers.pop()
+            elif q == '"' and cmd.startswith("$(", i):
+                closers.append(")")
+                i += 1
+        elif c in "'\"`":
+            closers.append(c)
+        elif c == "#" and (i == 0 or cmd[i - 1] in " \t\n;"):
+            end = cmd.find("\n", i)
+            end = len(cmd) if end < 0 else end
+            cmd = cmd[:i] + cmd[end:]
+            continue
+        elif c == "<" and cmd.startswith("<<<", i):
+            i += 3
+            continue
+        elif c == "<" and (m := HEREDOC.match(cmd, i)):
+            heredocs.append(m[2])
+            i = m.end()
+            continue
+        elif c == "\n" and heredocs:  # the bodies start here: drop them
+            end = i
+            for word in heredocs:
+                m = re.compile(rf"^[ \t]*{re.escape(word)}[ \t]*$", re.M).search(cmd, end + 1)
+                end = m.end() if m else end  # no such line: not a heredoc, such as the shift in $((1<<2))
+            heredocs = []
+            cmd = cmd[:i] + cmd[end:]
+            continue
+        elif c == "(" or (c == "{" and (cmd[i + 1:i + 2].isspace() or cmd[i - 1:i] == "$")):
+            closers.append(")" if c == "(" else "}")
+        elif c == q:
+            closers.pop()
+        elif not closers and c in ";\n|&" and not (c == "&" and (cmd[i - 1:i] in ("<", ">") or cmd[i + 1:i + 2] == ">")) \
+                and not (c == "|" and cmd[i - 1:i] == ">"):
+            joins = cmd[i:i + 2] in ("&&", "||", "|&")
+            cut(i, last=not joins and c != "|")
+            i += 2 if joins else 1
+            if joins or c == "|":  # the statement goes on, on the next line too
+                i += len(cmd[i:]) - len(cmd[i:].lstrip())
+            start = i
+            continue
+        i += 1
+    cut(len(cmd), last=True)
+    return out
 
 
 def is_test_run(words):
@@ -77,6 +197,73 @@ def runs_tests(cmd):
     return any(is_test_run(words) for words in commands(cmd))
 
 
+def without_env(command):
+    """A command without the env assignments before it."""
+    m = LEADING_ENV.match(command)
+    return command[m.end():] if m else command
+
+
+def is_read_only(command):
+    """Whether one simple command only reads."""
+    command = without_env(command)
+    if READ_ONLY_FORM.match(command):
+        return True
+    words = command_words(command)
+    if not words or command[0] in "({" or any(m["to"] for m in REDIRECT.finditer(command)):
+        return False
+    word, args = words[0], words[1:]
+    if word == "git":
+        while args and args[0].startswith("-"):
+            args = args[2 if args[0] in ("-C", "-c") else 1:]
+        return bool(args) and (args[0] in GIT_READ or tuple(args[:2]) in GIT_READ_FORMS)
+    return word in READ_ONLY and not (word in WRITE_ARGS and any(WRITE_ARGS[word].fullmatch(a) for a in args))
+
+
+def is_check(words):
+    """Whether one simple command's words run a check: a test run, or one of the tools and scripts that only type errors."""
+    if not words:
+        return False
+    word, args = words[0], words[1:]
+    if is_test_run(words) or word in CHECK_TOOLS or CHECK_ARGS.get(word, set()) & set(args) or CHECK_SCRIPT.fullmatch(word):
+        return True
+    while args and args[0].startswith("-"):
+        args = args[1:]
+    if args and INTERPRETER.fullmatch(word) and CHECK_SCRIPT.fullmatch(os.path.basename(args[0])):
+        return True
+    return is_check(args if word in LAUNCHERS else args[1:] if args[:1] and args[0] in LAUNCH_SUBCOMMANDS else [])
+
+
+def exit_code(err):
+    """The exit code a shell call's error starts with, or None."""
+    m = EXIT_CODE.match(err)
+    return int(m[1]) if m else None
+
+
+def ends_in_lookup(err, tool, cmd):
+    """Whether a shell call failed because its last statement, which only reads, found nothing."""
+    if tool not in SHELL_TOOLS or exit_code(err) != 1 or ERREXIT.search(cmd or "") or SHELL_ABORT.search(err):
+        return False
+    last = statements(cmd)[-1:]
+    return bool(last) and all(is_read_only(c) for c in last[0])
+
+
+def verdict_possible(err):
+    """Whether a check's exit code can be its verdict: the check ran to its end."""
+    return exit_code(err) not in NO_VERDICT and TIMED_OUT.search(err) is None
+
+
+def ends_in_check(err, tool, cmd):
+    """Whether a shell call failed with a check's exit code: its last statement runs one, or exits with the saved result of an
+    earlier one."""
+    if tool not in SHELL_TOOLS or exit_code(err) is None or not verdict_possible(err) or SHELL_ABORT.search(err):
+        return False
+    done = statements(cmd)
+    if not done or CD_FAILED.search(err):
+        return False
+    checks = lambda statement: any(is_check(words) for part in statement for words in commands(without_env(part)))
+    return checks(done[-1]) or (EXIT_SAVED.fullmatch(done[-1][-1]) is not None and any(map(checks, done)))
+
+
 def runs_git(cmd):
     """Whether a shell command runs git or gh."""
     return any(words[0] in ("git", "gh") for words in commands(cmd))
@@ -88,7 +275,13 @@ BROWSER_TOOL = re.compile(r"(?i)^mcp__.*(preview|browser|chrome|playwright|puppe
 NETWORK = re.compile(r"(?i:could not resolve host|name or service not known|nodename nor servname|temporary failure in name "
                      r"resolution|failed to lookup address|network is unreachable)|\b(ENOTFOUND|EAI_AGAIN)\b")
 
-# First matching rule wins. Each rule: id, label, test(err, tool, cmd) -> bool, why, fix, snippet.
+# First matching rule wins. Each rule: id, label, test(err, tool, cmd) -> bool, why, fix, snippet, and noise: an expected result
+# or a failure outside the agent's reach, which Errors leaves out by default. TESTS is one type that two rules give.
+TESTS = dict(
+    id="tests", label="Tests / build / lint failed", noise=True,
+    why="A test, build or lint run reported a problem in the project; expected while iterating.",
+    fix="Track whether the same suite fails repeatedly. Flaky or slow suites deserve a CLAUDE.md note on how to run a single test.",
+    snippet="- Run a single test with: <command>. Full suite: <command>.")
 RULES = [
     dict(id="worktree", label="Path outside isolated worktree",
          test=lambda e, t, c: "isolated in the worktree" in e and re.search(r"shared[ -]checkout|outside that worktree", e) is not None,
@@ -107,6 +300,24 @@ RULES = [
          why="The agent tried to wait with `sleep N; cat output` instead of letting background work notify it.",
          fix="Run long work with run_in_background and wait for the notification, or use Monitor with an until-condition.",
          snippet="- Never sleep-poll. Use run_in_background and wait for the completion notice."),
+    # The statement that set the exit code, before the rules below that search the output of every step.
+    dict(id="stopped", label="Stopped by a signal", noise=True,
+         test=lambda e, t, c: t in SHELL_TOOLS and TIMED_OUT.search(e) is None
+         and (exit_code(e) in STOPPED or (exit_code(e) is not None and INTERRUPTED.search(e) is not None)),
+         why="The command was interrupted or terminated: usually a dev server or a watcher the agent stopped when it was done with it.",
+         fix="Nothing to fix. If long commands are stopped often, run them in the background.",
+         snippet=""),
+    dict(id="checks_pending", label="CI checks still pending", noise=True,
+         test=lambda e, t, c: t in SHELL_TOOLS and exit_code(e) == 8 and re.search(r"\bgh\s+pr\s+checks\b", c or "") is not None,
+         why="`gh pr checks` exits with code 8 while a check is still running.",
+         fix="Nothing to fix. To wait for the result, use `gh pr checks --watch` in the background.",
+         snippet=""),
+    dict(id="search_empty", label="Search or lookup found nothing", noise=True,
+         test=ends_in_lookup,
+         why="The command's last step only reads, and it exited with code 1: a search without a match, a test that said no, or a path that does not exist. The harness reports the whole call as failed.",
+         fix="Usually harmless: the agent reads the answer and goes on. If one wrong path recurs, write the right one in CLAUDE.md or AGENTS.md.",
+         snippet="- Exit code 1 from rg, grep, ls or test at the end of a command means \"nothing found\", not a failure."),
+    dict(TESTS, test=ends_in_check),
     dict(id="ls_alias", label="ls aliased to eza",
          test=lambda e, t, c: "--icons [<WHEN>]" in e,
          why="Your shell aliases ls to eza with --icons, which swallows the next argument as its value.",
@@ -147,7 +358,7 @@ RULES = [
          why="The agent reconstructed old_string from memory (whitespace/indent drift) or it was not unique.",
          fix="Copy old_string exactly from a fresh Read; include more surrounding context for uniqueness.",
          snippet="- For Edit, copy old_string verbatim from a recent Read, with enough context to be unique."),
-    dict(id="user_denied", label="User rejected the action",
+    dict(id="user_denied", label="User rejected the action", noise=True,
          test=lambda e, t, c: "doesn't want to" in e or "Request interrupted by user" in e,
          why="You declined or interrupted a tool call.",
          fix="Look at the examples: recurring rejections point to a preference worth writing down (e.g. 'never push without asking').",
@@ -169,7 +380,7 @@ RULES = [
          why="The agent called a tool that is not loaded, or with a malformed input.",
          fix="Mostly harness/skill-doc issues. If one tool dominates, its instructions or skill are unclear; tighten them.",
          snippet=""),
-    dict(id="infra", label="Harness / connection failure",
+    dict(id="infra", label="Harness / connection failure", noise=True,
          test=lambda e, t, c: any(s in e for s in ("AbortError", "no active turn", "WebSocket is not defined", "session ended", "fetch failed", "snapshot timed out", "Stream closed")),
          why="Transient app or MCP connection issue, not the agent's reasoning.",
          fix="Not fixable by prompting. Update the app / MCP server if it spikes.",
@@ -189,21 +400,12 @@ RULES = [
          why="A long-running command or script hit the tool's timeout.",
          fix="Run servers and watchers in the background; pass longer timeouts for slow test suites or scripts.",
          snippet="- Run dev servers and long test suites with run_in_background."),
-    dict(id="search_empty", label="grep/rg found nothing (exit 1)",
-         test=lambda e, t, c: re.match(r"\s*(cd [^&;]+(&&|;)\s*)?(grep|rg|egrep|git grep)\b", c or "") is not None and e.strip().startswith("Exit code 1"),
-         why="grep/rg exit 1 means 'no match'; the harness reports it as an error.",
-         fix="Harmless signal. Append `|| true` when an empty result is expected, or prefer the Grep tool.",
-         snippet="- grep/rg exit 1 means no matches; use the Grep tool or append `|| true`."),
     dict(id="chained", label="Chained command: one step failed",
          test=lambda e, t, c: e.lstrip().startswith("Exit code") and len(e) > 80 and not re.search(r"(?i)error|fatal|fail|denied|not found|invalid|cannot|unable|traceback|panic|conflict|exception", e),
-         why="A `a; b; c` or `&&` chain produced useful output but a trailing probe (often ls/grep on an optional path) exited non-zero, so the whole call is flagged.",
-         fix="Append `|| true` to optional probes, or split exploratory commands. Often harmless noise.",
-         snippet="- End optional probes in chained commands with `|| true` so the call does not report failure."),
-    dict(id="tests", label="Tests / build / lint failed",
-         test=lambda e, t, c: runs_tests(c),
-         why="Real failures in the project's checks; often expected while iterating.",
-         fix="Track whether the same suite fails repeatedly. Flaky or slow suites deserve a CLAUDE.md note on how to run a single test.",
-         snippet="- Run a single test with: <command>. Full suite: <command>."),
+         why="A `a; b; c` or `&&` chain produced useful output, but a step exited non-zero, so the whole call is flagged.",
+         fix="Append `|| true` to optional steps, or split exploratory commands.",
+         snippet="- End optional steps in chained commands with `|| true` so the call does not report failure."),
+    dict(TESTS, test=lambda e, t, c: runs_tests(c) and verdict_possible(e)),
     dict(id="git", label="git / gh error",
          test=lambda e, t, c: "fatal:" in e or runs_git(c),
          why="git state was not what the agent assumed (branch, remote, dirty tree, auth).",
@@ -235,6 +437,10 @@ RULES = [
          fix="Open the examples to spot a repeated cause. If one recurs, write it down in CLAUDE.md or AGENTS.md so the agent avoids it.",
          snippet=""),
 ]
+
+
+# The error types, each once, in the rules' order.
+TYPES = list({r["id"]: {k: v for k, v in dict(r, noise=r.get("noise", False)).items() if k != "test"} for r in RULES}.values())
 
 
 def text_of(content):

@@ -402,7 +402,7 @@ class ToolTest(CodexCase):
             "SELECT input_summary, error, category, followup FROM tool_calls WHERE tool = 'exec_command'")
         self.assertEqual(summary, "git status --short && git diff --stat && rg --files -g AGENTS.md -g '*SKILL*'")
         self.assertTrue(error.startswith("Exit code 1\n M README.md\n M app.py\n"))
-        self.assertEqual(category, "chained")  # the existing rules read the Exit code prefix
+        self.assertEqual(category, "search_empty")  # the same rules read the Exit code prefix
         self.assertTrue(followup.startswith("I’m using the existing dashboard UX review skill"))
         errors = metrics.errors_payload(self.con.cursor())["errors"]
         self.assertEqual(sorted(e["t"] for e in errors), ["exec_command", "mcp__t3-code__preview_act"])

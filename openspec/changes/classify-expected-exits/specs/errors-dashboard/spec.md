@@ -31,14 +31,18 @@ A shell call SHALL have the type "Search or lookup found nothing" when it exits 
 - **THEN** it has another type
 
 ### Requirement: Recognize a failed check
-A shell call SHALL have the type "Tests / build / lint failed" when its last statement runs a test, build or lint tool, or exits with the saved result of an earlier one.
+A shell call SHALL have the type "Tests / build / lint failed" when its last statement runs a test, build or lint tool, or exits with the saved result of an earlier one. A check that did not run to its end SHALL NOT: exit code 126, 127 or 137, a timeout, or a failed `cd` before it.
 
 #### Scenario: A saved result
 - **WHEN** `cargo test > t.log 2>&1; rc=$?; tail t.log; exit $rc` exits with code 101
 - **THEN** its type is "Tests / build / lint failed"
 
+#### Scenario: A missing tool
+- **WHEN** `pytest` exits with code 127 because it is not installed
+- **THEN** its type is "Command not found"
+
 ### Requirement: Recognize a stopped command and pending checks
-A shell call that ends with exit code 129, 130, 143, 144 or -1 SHALL have the type "Stopped by a signal". `gh pr checks` with exit code 8 SHALL have the type "CI checks still pending". Exit code 137 SHALL NOT count as stopped, because it can mean the machine ran out of memory.
+A shell call that ends with exit code 130, 143, 144 or -1, or whose output ends with `^C`, SHALL have the type "Stopped by a signal". `gh pr checks` with exit code 8 SHALL have the type "CI checks still pending". Exit code 137 SHALL NOT count as stopped, because it can mean the machine ran out of memory. Exit code 129 SHALL NOT either, because git uses it for a wrong option.
 
 #### Scenario: A dev server is stopped
 - **WHEN** `npx vite --port 5382` ends with exit code 143
@@ -62,6 +66,17 @@ A shell call that ends with exit code 129, 130, 143, 144 or -1 SHALL have the ty
 #### Scenario: A view saved before the upgrade
 - **WHEN** the saved view comes from a version where the toggle was off by default
 - **THEN** the page opens with the toggle on
+
+### Requirement: Open a linked noise type
+A URL that names a noise or muted type, or an example of one, and has no `noise` key SHALL open the type with "Hide noise and muted" off. With `noise=0`, the toggle SHALL stay on.
+
+#### Scenario: A link to failed tests
+- **WHEN** the user follows a link to `/errors?cat=tests`
+- **THEN** the type opens, the toggle is off, and the URL holds `noise=1`
+
+#### Scenario: Hide it again
+- **WHEN** the user turns the toggle on while `tests` is open
+- **THEN** the type closes and the toggle stays on
 
 ### Requirement: Say how many errors are hidden
 While "Hide noise and muted" is on and hides errors, the summary SHALL state how many it hides in the view and offer a button that shows them.

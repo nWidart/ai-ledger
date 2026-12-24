@@ -175,7 +175,7 @@ See [Errors](/ai-ledger/pages/errors/). Errors counts automated sessions too.
 | Open fixes | Up to four open types with a ready-made fix, most time lost first. | **Where to start** | [Kill repeated tool failures](/ai-ledger/improve/tool-failures/) |
 | Rising fastest | Up to four types whose rate rose by more than 10% of its earlier value, with at least 5 errors now. | **Where to start** | [Kill repeated tool failures](/ai-ledger/improve/tool-failures/) |
 | Did the fix help? | Compares the type's error rate, counts, call volume, repeated incidents and retry time across equal periods of up to 14 complete days before and after a marker. Skips the marked day and today. **Insufficient data** flags small samples. | Type detail, **Applied fixes** in **Where to start** | [Kill repeated tool failures](/ai-ledger/improve/tool-failures/) |
-| Noise | Harness errors, user rejections and the types you muted. **Hide noise and muted** leaves them out. | Type table toolbar; type detail | [Kill repeated tool failures](/ai-ledger/improve/tool-failures/) |
+| Noise | Expected results (lookups that found nothing, failed checks, stopped commands, pending CI checks), harness errors, user rejections and the types you muted. **Hide noise and muted**, on by default, leaves them out. | Type table toolbar; type detail | [Kill repeated tool failures](/ai-ledger/improve/tool-failures/) |
 
 ## Limits
 

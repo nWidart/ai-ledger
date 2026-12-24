@@ -98,7 +98,7 @@ export const TypeTable = memo(function TypeTable() {
         <div className="row tchecks">
           <label className="chk"><input type="checkbox" id="fSub" checked={v.sub} onChange={e => update({ sub: e.target.checked }, true)} /> <span><span className="long">Include </span>subagents</span></label>
           <span className="row nowrap"><label className="chk"><input type="checkbox" id="fNoise" checked={v.noise} onChange={e => update({ noise: e.target.checked }, true)} /> <span>Hide noise and muted</span></label>
-            <Toggletip term="hiding noise and muted types">Leaves out harness errors, user rejections and the types you muted</Toggletip></span>
+            <Toggletip term="hiding noise and muted types">Leaves out expected results (searches that found nothing, failed checks, stopped commands, pending CI checks), harness errors, user rejections and the types you muted</Toggletip></span>
         </div>
       </div>
       <Table name="Error types" region="tscroll" rows={rows} columns={columns} rowId={r => r.cid + key} sort={typeSort} onSort={setTypeSort}

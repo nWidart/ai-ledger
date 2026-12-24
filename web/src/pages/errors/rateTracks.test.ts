@@ -20,7 +20,7 @@ function payload(rows: Row[], { today = rows.at(-1)![0], labels = {} as Record<s
   const ids = [...new Set([...rows.flatMap(r => Object.keys(r[2])), ...known])];
   return {
     generated: null, today, project_order: [], ambiguous_projects: [], incidents: [], incident_gap_minutes: 10, incident_max_ok: 2, fixes: {}, muted: [], undone: [],
-    categories: ids.map(id => ({ id, label: labels[id] ?? `Type ${id}`, why: "", fix: "", snippet: "" })),
+    categories: ids.map(id => ({ id, label: labels[id] ?? `Type ${id}`, why: "", fix: "", snippet: "", noise: false })),
     calls: rows.filter(r => r[1]).map(([d, c]) => [d, "foo", c, 0, "claude"]),
     error_days: rows.flatMap(([d, , e]) => Object.entries(e).map(([c, n]) => [d, "foo", c, n, 0, "claude"] as ErrorsPayload["error_days"][number])),
     errors: rows.flatMap(([d, , e]) => Object.entries(e).flatMap(([c, n]) => Array.from({ length: n }, (_, k) => ({

@@ -52,8 +52,9 @@ describe("filtering and series", () => {
     expect(filtered(m, v({ project: "bar" })).calls).toHaveLength(0);
     const p: ErrorsPayload = { ...fixture, errors: fixture.errors.map((e, i) => ({ ...e, sub: i < 2 ? 1 : 0, c: i === 5 ? "infra" : e.c })) };
     const mm = makeModel(p);
-    expect(filtered(mm, v({ sub: false })).errs).toHaveLength(4);
-    expect(filtered(mm, v({ noise: true })).errs).toHaveLength(5);
+    expect(filtered(mm, v({ sub: false, noise: false })).errs).toHaveLength(4);
+    expect(filtered(mm, v({ noise: false }))).toMatchObject({ errs: { length: 6 }, hidden: 0 });
+    expect(filtered(mm, v())).toMatchObject({ errs: { length: 5 }, hidden: 1 }); // hidden without a choice
   });
   it("leaves out days after today, as the chart has no bucket for them", () => {
     const late = { ...fixture, errors: fixture.errors.map((e, i) => (i ? e : { ...e, d: "2026-11-06" })),
@@ -367,7 +368,7 @@ describe("uncategorized", () => {
 });
 
 describe("time lost", () => {
-  const mm = makeModel(lostPayload), vv = v({ range: 0 }), min = 60e3;
+  const mm = makeModel(lostPayload), vv = v({ range: 0, noise: false }), min = 60e3;
   it("sums each type's incident spans; no span reads as none", () => {
     expect(timeLost(mm, filtered(mm, vv).errs)).toEqual({ worktree: min, git: 20 * min, sleep_poll: 0, tests: min });
     const rows = Object.fromEntries(typeRows(mm, vv, filtered(mm, vv)).map(r => [r.cid, r.lost]));
@@ -383,7 +384,7 @@ describe("time lost", () => {
     expect(timeLost(mm, f.errs).git).toBe(20 * min);
   });
   it("follows a selected bucket: its errors' incidents, each whole, while Where to start stays range-wide", () => {
-    const lostOf = (at: string) => { const x = v({ range: 0, at }), f = filtered(mm, x); return Object.fromEntries(typeRows(mm, x, f).map(r => [r.cid, r.lost])); };
+    const lostOf = (at: string) => { const x = v({ range: 0, noise: false, at }), f = filtered(mm, x); return Object.fromEntries(typeRows(mm, x, f).map(r => [r.cid, r.lost])); };
     // Oct 30 holds only g3, the end of git's midnight incident: all 10 min of it, not the 20 of the range.
     expect(lostOf("2026-10-30")).toEqual({ git: 10 * min });
     expect(lostOf("2026-10-29")).toEqual({ git: 10 * min });
@@ -487,6 +488,9 @@ describe("hash and storage", () => {
     expect(readView(raw("ex=t07"), {}, m)).toEqual({ linked: true, dead: false, view: { ...DEFAULT_VIEW, range: 0, cat: "x", focus: "t07" } });
     expect(readView(raw("project=foo&range=7&sub=0&noise=0&gran=week&cat=x"), {}, m).view)
       .toEqual({ project: "foo", source: "", range: 7, sub: false, noise: true, gran: "week", cat: "x", focus: null, at: null, tool: null });
+    expect(readView(raw("noise=1"), {}, m).view).toEqual({ ...DEFAULT_VIEW, noise: false });
+    // Without the key, a link to a muted type shows noise, or the type would close.
+    expect(["cat=x", "ex=t07", "cat=x&noise=0", "range=30"].map(s => readView(raw(s), {}, withMuted(m, ["x"])).view.noise)).toEqual([false, false, true, true]);
     expect(readView(raw("source=codex"), {}, m).view).toEqual({ ...DEFAULT_VIEW, source: "codex" });
     expect(readView(raw("source=gemini&range=7"), {}, m).view).toEqual({ ...DEFAULT_VIEW, range: 7 });
     expect(readView(raw("cat=nope&range=5"), {}, m).view).toMatchObject({ cat: null, range: 30 });
@@ -503,15 +507,20 @@ describe("hash and storage", () => {
     expect(readView(raw("ex=t07"), {}, undefined).dead).toBe(false);
   });
   it("fills an empty hash from the saved view, and only an empty one", () => {
-    const saved = { project: "foo", range: 90, source: "codex", gran: "week", sub: false, noise: true, cat: "x" };
-    expect(readView({}, saved, m).view).toEqual({ project: "foo", source: "codex", range: 90, gran: "week", sub: false, noise: true, cat: "x", focus: null, at: null, tool: null });
+    const saved = { project: "foo", range: 90, source: "codex", gran: "week", sub: false, showNoise: true, cat: "x" };
+    const view: View = { project: "foo", source: "codex", range: 90, gran: "week", sub: false, noise: false, cat: "x", focus: null, at: null, tool: null };
+    expect(readView({}, saved, m).view).toEqual(view);
+    expect(savedOf(view)).toEqual(saved);
+    // An older page saved noise: false for everyone who left the toggle alone: that is not a choice to show noise.
+    const { showNoise: _, ...older } = saved;
+    expect(readView({}, { ...older, noise: false } as typeof older, m).view).toEqual({ ...view, noise: true });
     expect(readView(raw("auto=1"), saved, m).view.range).toBe(90);
     expect(readView(raw("range=7"), saved, m).view).toEqual({ ...DEFAULT_VIEW, range: 7 });
   });
   it("writes the hash as the old page did", () => {
-    const vv = v({ project: "foo", range: 0, sub: false, noise: true, gran: "week", cat: "x" });
-    expect(viewLink(vv)).toBe("?project=foo&range=0&sub=0&noise=0&gran=week&cat=x");
-    expect(viewLink(vv, "t01")).toBe("?project=foo&range=0&sub=0&noise=0&gran=week&ex=t01");
+    const vv = v({ project: "foo", range: 0, sub: false, noise: false, gran: "week", cat: "x" });
+    expect(viewLink(vv)).toBe("?project=foo&range=0&sub=0&noise=1&gran=week&cat=x");
+    expect(viewLink(vv, "t01")).toBe("?project=foo&range=0&sub=0&noise=1&gran=week&ex=t01");
     expect(viewPatch(v({ cat: "x", focus: "t01" }))).toMatchObject({ ex: "t01", cat: null, sub: null, range: 30, source: null });
     expect(viewLink(v({ source: "codex" }))).toBe("?range=30&source=codex");
   });
@@ -736,7 +745,7 @@ describe("muted types", () => {
   it("join the fixed noise in the errors the toggle leaves out", () => {
     const mx = withMuted(m, ["x"]);
     expect(filtered(mx, v({ noise: true })).errs).toHaveLength(0);
-    expect(filtered(mx, v()).errs).toHaveLength(6); // the toggle off: a muted type still counts
+    expect(filtered(mx, v({ noise: false })).errs).toHaveLength(6); // the toggle off: a muted type still counts
     expect(filtered(m, v({ noise: true })).errs).toHaveLength(6); // not muted: it stays
     // The fixed noise stays noise beside a muted type.
     const p: ErrorsPayload = { ...fixture, errors: fixture.errors.map((e, i) => ({ ...e, c: i === 5 ? "infra" : e.c })) };
@@ -746,7 +755,7 @@ describe("muted types", () => {
     const days = (mm: typeof m, o: Partial<View>) => errorDays(mm, v(o), "0").map(r => r.c);
     expect(days(m, { noise: true })).toEqual(["x"]);
     expect(days(withMuted(m, ["x"]), { noise: true })).toEqual([]);
-    expect(days(withMuted(m, ["x"]), {})).toEqual(["x"]);
+    expect(days(withMuted(m, ["x"]), { noise: false })).toEqual(["x"]);
     // The summary's rate follows: 6 of 10 calls with the type, none without it.
     expect(summary(m, v({ noise: true }), filtered(m, v({ noise: true })), {}).r).toBe(60);
     const mx = withMuted(m, ["x"]);
@@ -755,17 +764,17 @@ describe("muted types", () => {
   it("close an open muted type under the toggle, and keep a linked example's type open", () => {
     const mx = withMuted(m, ["x"]);
     expect(settle(mx, v({ cat: "x", noise: true })).cat).toBeNull();
-    expect(settle(mx, v({ cat: "x" })).cat).toBe("x");
+    expect(settle(mx, v({ cat: "x", noise: false })).cat).toBe("x");
     expect(settle(mx, v({ cat: "x", focus: "t07", noise: true })).cat).toBe("x");
   });
   describe("in Where to start", () => {
     const mm = makeModel(lostPayload), vv = (o: Partial<View> = {}) => v({ range: 0, ...o });
     const names = (x: typeof mm, o: Partial<View> = {}) => whereToStart(x, vv(o), filtered(x, vv(o)), {}).open.map(r => r.c);
     it("never suggests a muted type as an open fix, with the toggle on or off", () => {
-      expect(names(mm)).toEqual(["git", "worktree", "tests", "sleep_poll"]);
+      expect(names(mm)).toEqual(["git", "worktree", "sleep_poll"]);
       const mg = withMuted(mm, ["git"]);
-      expect(names(mg)).toEqual(["worktree", "tests", "sleep_poll"]);
-      expect(names(mg, { noise: true })).toEqual(["worktree", "tests", "sleep_poll"]);
+      expect(names(mg)).toEqual(["worktree", "sleep_poll"]);
+      expect(names(mg, { noise: false })).toEqual(["worktree", "tests", "sleep_poll"]); // shown, an always-noise type can still have a fix
       expect(whereToStart(mg, vv(), filtered(mg, vv()), {}).open[0]).toEqual({ c: "worktree", n: 4, lost: min });
     });
     it("never suggests a muted type as rising fastest", () => {

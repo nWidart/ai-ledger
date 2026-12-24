@@ -16,15 +16,17 @@
 
 **Split a command into statements with a small scanner.** It respects quotes, heredocs, comments, `$(…)` and subshells, splits statements at `;`, `&` and newlines, and joins `&&`, `||` and `|` into one statement. `SEGMENT_SPLIT` cuts inside quotes, which is harmless for `runs_tests` but would pick the wrong last step here. The standard library's `shlex` was tried: it could not parse 40 of the sampled commands and chose another last statement in 428.
 
-**A lookup is exit code 1 from a last statement made only of read-only commands.** The read-only list is an allowlist (`rg`, `ls`, `cat`, `test`, `git log`, `sed` without `-i` and so on). An unknown command is not a lookup. Commands under `set -e` are left out, because any step can end them. Exit code 2 stays an error: it is a bad pattern or option.
+**A lookup is exit code 1 from a last statement made only of read-only commands.** The read-only list is an allowlist (`rg`, `ls`, `cat`, `test`, `git log`, `sed` without `-i` and so on). An unknown command is not a lookup. Commands under `set -e` are left out, because any step can end them. Exit code 2 stays an error: it is a bad pattern or option. `rg` also exits with 2 for a wrong path, so those calls keep the type "File or directory not found".
 
 **One type for "nothing found" and "wrong path".** Both are cheap and both are noise. Keeping the id `search_empty` keeps its stored marks. The alternative, a separate wrong-path type, adds a noise type that asks for no different action.
 
-**A check verdict needs the check to set the exit code.** The last statement runs a check, or it is `exit $var` and an earlier statement runs one. `TEST_TOOLS` and `TEST_RUNNERS` gain the missing tools (`xcodebuild`, `gradlew`, `swift test`, `openspec validate`, Playwright configs). The current, looser `tests` rule stays in its place as the fallback.
+**A check verdict needs the check to set the exit code.** The last statement runs a check, or it is `exit $var` and an earlier statement runs one. The missing tools (`xcodebuild`, `gradlew`, `swift test`, `openspec validate`, a project's own check scripts) go in a separate list that only types errors, so the test pass rates do not move. A check that did not run to its end gives no verdict: exit code 126, 127 or 137, a timeout, a failed `cd`, or a script the shell gave up on. The current, looser `tests` rule stays in its place as the fallback.
 
-**Leave exit code 137 out of "stopped".** It is a forced kill, which can also mean the machine ran out of memory. Codes 129, 130, 143, 144 and Codex's -1 are stops.
+**Leave exit codes 137 and 129 out of "stopped".** 137 is a forced kill, which can also mean the machine ran out of memory. 129 is git's code for a wrong option: three of the four sampled calls with it were git usage errors. Codes 130, 143, 144 and Codex's -1 are stops, and so is an output that ends with `^C`, because some servers exit with code 1 then.
 
-**Mark noise on the rule.** `noise=True` in `RULES` goes out with each category in the payload. The page, the menu and the briefing read it, and the three hard-coded lists go.
+**Mark noise on the rule.** `noise=True` in `RULES` goes out with each category in the payload. The page and the briefing read it, and the three hard-coded lists go. The menu needs no list: the page lends it no mute for an always-noise type.
+
+**A link to a noise type shows noise.** The tool sheet, the palette, the error type menu and old bookmarks link to a type by its id. With noise hidden, the page would close such a type at once. The page reads this from the URL in one place, so no link needs to know which types are noise.
 
 **Hide noise by default without breaking links.** `noise=0` still hides. An absent key now hides too, and `noise=1`, which the URL parser already accepts, shows everything. The saved view stored `noise: false` for everyone who never touched the toggle, so it cannot be told from a choice. The page reads a new key, `showNoise`, and ignores the old one.
 

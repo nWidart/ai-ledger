@@ -1,6 +1,6 @@
 ## Why
 
-More than half of the failed tool calls on Errors are not failures. A shell call's exit code is the exit code of its last step, so a search that finds nothing, a failing test or a stopped dev server counts like a broken command. In one 30-day sample of 4,862 errors, a prototype of these rules moved 57% into expected results. The error rate fell from 2.61% to 1.13%, and the real failures became visible.
+More than half of the failed tool calls on Errors are not failures. A shell call's exit code is the exit code of its last step, so a search that finds nothing, a failing test or a stopped dev server counts like a broken command. In one 30-day sample of 4,863 errors, these rules moved 53% into expected results. The error rate fell from 2.61% to 1.22%, and the real failures became visible.
 
 ## What Changes
 
@@ -9,7 +9,7 @@ More than half of the failed tool calls on Errors are not failures. A shell call
 - Widen **Tests / build / lint failed** to more check tools, and to scripts that exit with a check's saved result.
 - Add two types: **Stopped by a signal** and **CI checks still pending**.
 - Count these four types as noise, beside harness failures and user rejections.
-- Turn **Hide noise and muted** on by default, and say in the summary how many errors it hides.
+- Turn **Hide noise and muted** on by default, and say in the summary how many errors it hides. A link to a noise type still opens it.
 
 ## Capabilities
 

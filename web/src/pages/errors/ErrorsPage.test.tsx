@@ -128,7 +128,7 @@ const page = async () => {
 describe("ErrorsPage", () => {
   it("states each type's time lost and ranks open fixes by it", async () => {
     vi.stubGlobal("fetch", vi.fn(() => json(lostPayload)));
-    history.replaceState(null, "", "/errors?range=0");
+    history.replaceState(null, "", "/errors?range=0&noise=1");
     await page();
     const table = document.getElementById("catBody")!, lost = (c: string) => table.querySelector(`tr[data-c="${c}"] td.c-lost .l1`)!;
     const lostHead = screen.getByRole("columnheader", { name: /^Time lost/ });
@@ -234,10 +234,10 @@ describe("ErrorsPage", () => {
     expect(prompt).toContain("Claude Code instructions");
     expect(prompt).not.toContain("foo");
     expect(prompt).not.toContain("private");
-    expect(prompt.match(/^- .+$/gm)).toEqual(["git", "worktree", "tests", "no_file", "browser"].map(id => fixture.categories.find(c => c.id === id)!.snippet));
+    expect(prompt.match(/^- .+$/gm)).toEqual(["git", "worktree", "no_file", "browser"].map(id => fixture.categories.find(c => c.id === id)!.snippet));
     const links = prompt.split("\n\n").filter(section => section.includes("\n- ")).map(section =>
       section.split("\n").filter(s => s.startsWith("http")).map(s => new URL(s).searchParams.get("ex")).sort());
-    expect(links).toEqual([["g1", "g2", "g3"], ["w1", "w2", "w3", "w4"], ["t1"], ["no_file"], ["call/+&?#=42"]]);
+    expect(links).toEqual([["g1", "g2", "g3"], ["w1", "w2", "w3", "w4"], ["no_file"], ["call/+&?#=42"]]);
     const preview = screen.getByRole<HTMLTextAreaElement>("textbox", { name: "Agent prompt" });
     expect(preview.readOnly).toBe(true);
     expect(document.activeElement).toBe(preview);
@@ -307,7 +307,7 @@ describe("ErrorsPage", () => {
         await userEvent.click(links.querySelector("a")!);
         await waitFor(() => expect(document.activeElement?.id).toBe("ex-" + id));
         expect(document.querySelector("#exList .inc-h")?.getAttribute("aria-expanded")).toBe("true");
-        expect(location.search).toBe("?range=0&ex=" + id);
+        expect(location.search).toBe("?range=0&noise=1&ex=" + id);
         expect(document.getElementById("outside")).toBeNull();
       }
     });
@@ -366,7 +366,7 @@ describe("ErrorsPage", () => {
       await waitFor(() => expect(api.store).toEqual({}));
       await waitFor(() => expect(live()).toBe("Fix marker removed."));
       expect(api.posts[1]).toEqual({ category: "x", day: null });
-      expect(JSON.parse(localStorage.getItem("claude-errors-view")!)).toEqual({ project: "", range: 7, source: "", gran: "day", sub: true, noise: false, cat: "x" });
+      expect(JSON.parse(localStorage.getItem("claude-errors-view")!)).toEqual({ project: "", range: 7, source: "", gran: "day", sub: true, showNoise: false, cat: "x" });
     });
 
     // Review B: a type marked and then undone stays decided in the store, so an import that arrives later leaves it unmarked.
@@ -803,7 +803,7 @@ describe("ErrorsPage", () => {
     it("mutes at once, posts it, and unmutes the same way; a fix day stays, and the type stays open with the toggle off", async () => {
       const api = serve({ git: "2026-11-04" }), hold = api.hold();
       api.payload = mixed;
-      history.replaceState(null, "", "/errors?range=7&cat=git");
+      history.replaceState(null, "", "/errors?range=7&noise=1&cat=git");
       await page();
       expect(rowOf("git")!.querySelector(".chip.muted-type")).toBeNull();
       await userEvent.click(muteBtn());
@@ -824,7 +824,7 @@ describe("ErrorsPage", () => {
       expect(document.querySelector("#detail .chip.fixed")?.textContent).toBe("✓ Fix applied Nov 4, 2026"); // the fix day stayed
       await waitFor(() => expect(document.getElementById("detailLive")?.textContent).toBe("Type muted."));
       expect(document.getElementById("detailTitle")?.textContent).toBe("git / gh error");
-      expect(location.search).toBe("?range=7&cat=git");
+      expect(location.search).toBe("?range=7&noise=1&cat=git");
       expect(document.querySelector("#detail .chip.muted-type")?.textContent).toBe("Muted");
       await userEvent.click(unmuteBtn());
       expect(muteBtn()).toBeTruthy();
@@ -838,7 +838,7 @@ describe("ErrorsPage", () => {
       const api = serve();
       api.payload = mixed;
       api.refuseMute = () => true;
-      history.replaceState(null, "", "/errors?range=7&cat=git");
+      history.replaceState(null, "", "/errors?range=7&noise=1&cat=git");
       await page();
       await userEvent.click(muteBtn());
       await waitFor(() => expect(document.getElementById("muteErr")).toBeTruthy());
@@ -862,7 +862,7 @@ describe("ErrorsPage", () => {
     it("counts a mute, then an unmute, as saved when its answer is lost but the resync shows the store took it", async () => {
       const api = serve();
       api.payload = mixed;
-      history.replaceState(null, "", "/errors?range=7&cat=git");
+      history.replaceState(null, "", "/errors?range=7&noise=1&cat=git");
       await page();
       api.refuseMute = b => { if (b.muted) api.muted.add(b.category); else api.muted.delete(b.category); return true; }; // taken, but the answer lost
       await userEvent.click(muteBtn());
@@ -895,7 +895,7 @@ describe("ErrorsPage", () => {
       api.payload = mixed;
       api.refuseMute = () => true;
       api.failResync = true;
-      history.replaceState(null, "", "/errors?range=7&cat=git");
+      history.replaceState(null, "", "/errors?range=7&noise=1&cat=git");
       await page();
       await userEvent.click(muteBtn());
       const text = "Could not confirm the change to git / gh error. Reload to see what the store holds.";
@@ -947,7 +947,7 @@ describe("ErrorsPage", () => {
     it("keeps a mute and a fix in one queue, in order", async () => {
       const api = serve(), hold = api.hold();
       api.payload = mixed;
-      history.replaceState(null, "", "/errors?range=7&cat=git");
+      history.replaceState(null, "", "/errors?range=7&noise=1&cat=git");
       await page();
       await userEvent.click(muteBtn());
       await mark();
@@ -972,10 +972,16 @@ describe("ErrorsPage", () => {
       expect(vitals.textContent).not.toContain("Recovered means");
     });
 
-    it("lets the toggle hide a muted type, and the rate follows", async () => {
+    it("hides a muted type until asked, says how many errors that hides, and the rate follows the toggle", async () => {
       stubErrors({ ...mixed, muted: ["git"] });
       history.replaceState(null, "", "/errors?range=30");
       await page();
+      expect(lede()).toContain("4 failed tool calls");
+      expect(document.getElementById("hidden")!.textContent).toBe("2 expected or muted errors hidden. Show them");
+      await userEvent.click(screen.getByRole("button", { name: "Show them" }));
+      expect(document.getElementById("hidden")).toBeNull();
+      expect(document.activeElement?.id).toBe("lede"); // the button is gone
+      expect(location.search).toBe("?range=30&noise=1");
       expect(lede()).toContain("6 failed tool calls");
       expect(rowOf("git")!.querySelector(".chip.muted-type")?.textContent).toBe("Muted");
       expect(rowOf("x")).toBeTruthy();
@@ -993,7 +999,7 @@ describe("ErrorsPage", () => {
     it("dims a muted row and names it, and leaves a fixed noise type as it is", async () => {
       const noisy = withErrors(fixture.errors.map((e, i) => (i < 2 ? { ...e, c: "infra" } : i < 4 ? { ...e, c: "git" } : e)));
       stubErrors({ ...noisy, muted: ["git"] });
-      history.replaceState(null, "", "/errors?range=30");
+      history.replaceState(null, "", "/errors?range=30&noise=1");
       await page();
       expect(rowOf("git")!.className).toContain("is-muted");
       expect(rowOf("git")!.querySelector(".chip.muted-type")?.textContent).toBe("Muted");
@@ -1012,10 +1018,20 @@ describe("ErrorsPage", () => {
       await waitFor(() => expect(document.getElementById("detailTitle")).toBeNull());
       expect(screen.getByRole("heading", { name: "Where to start" })).toBeTruthy();
       expect(rowOf("git")).toBeNull();
-      expect(location.search).toBe("?range=7&noise=0");
+      expect(location.search).toBe("?range=7");
       expect(document.activeElement?.closest("#catBody")).toBeTruthy();
       await waitFor(() => expect(document.getElementById("detailLive")?.textContent).toBe("Type muted. It left the view: Hide noise and muted is on."));
       await waitFor(() => expect([...api.muted]).toEqual(["git"]));
+      // With an example of it linked, the type stays open and noise stays hidden once the mute is saved.
+      cleanup();
+      const linked = serve();
+      linked.payload = mixed;
+      history.replaceState(null, "", "/errors?range=7&ex=t01");
+      await page();
+      await userEvent.click(muteBtn());
+      await waitFor(() => expect(document.getElementById("detailLive")?.textContent).toMatch(/^Type muted\./));
+      expect(location.search).toBe("?range=7&noise=0&ex=t01");
+      expect(document.querySelector("#outside #ex-t01")).toBeTruthy();
     });
 
     it("shows a failed mute in the type table card when the detail has closed, the row comes back, and Dismiss clears it", async () => {
@@ -1052,13 +1068,13 @@ describe("ErrorsPage", () => {
     // tool breakdown's own test).
     it("mutes with a tool filter set, which stays while the type is open, and a fix keeps the mute", async () => {
       const api = serve();
-      history.replaceState(null, "", "/errors?range=30&cat=x&etool=Edit");
+      history.replaceState(null, "", "/errors?range=30&noise=1&cat=x&etool=Edit");
       await page();
       expect(document.getElementById("toolClr")).toBeTruthy();
       await userEvent.click(muteBtn());
       await waitFor(() => expect([...api.muted]).toEqual(["x"]));
       expect(api.mutes).toEqual([{ category: "x", muted: true }]);
-      expect(location.search).toBe("?range=30&etool=Edit&cat=x");
+      expect(location.search).toBe("?range=30&noise=1&etool=Edit&cat=x");
       expect(document.getElementById("toolClr")).toBeTruthy();
       await mark();
       await waitFor(() => expect(api.store).toEqual({ x: "2026-11-05" }));
@@ -1073,7 +1089,7 @@ describe("ErrorsPage", () => {
       expect(document.getElementById("toolClr")).toBeTruthy();
       await userEvent.click(muteBtn());
       await waitFor(() => expect(document.getElementById("detailTitle")).toBeNull());
-      expect(location.search).toBe("?range=30&noise=0&at=2026-11-04");
+      expect(location.search).toBe("?range=30&at=2026-11-04");
       expect(document.getElementById("toolClr")).toBeNull();
       await waitFor(() => expect([...api.muted]).toEqual(["x"]));
     });
@@ -1086,13 +1102,17 @@ describe("ErrorsPage", () => {
       expect(document.getElementById("detail")!.textContent).toContain('Muted types count as noise: "Hide noise and muted" leaves them out of the rate.');
       expect(document.getElementById("alwaysNoise")).toBeNull();
       cleanup();
-      for (const c of ["infra", "user_denied"]) {
+      for (const c of ["infra", "search_empty"]) {
         stubErrors(withErrors(fixture.errors.map((e, i) => (i < 2 ? { ...e, c } : e))));
         history.replaceState(null, "", `/errors?range=7&cat=${c}`);
         await page();
+        expect(location.search).toBe(`?range=7&noise=1&cat=${c}`); // a link to a noise type shows noise
         expect(screen.queryByRole("button", { name: "Mute this type" })).toBeNull();
         expect(screen.queryByRole("button", { name: "Unmute" })).toBeNull();
         expect(document.getElementById("alwaysNoise")?.textContent).toMatch(/always noise/);
+        await userEvent.click(toggle()); // and the toggle still hides it: the type closes
+        expect(location.search).toBe("?range=7");
+        expect(toggle()).toHaveProperty("checked", true);
         cleanup();
       }
     });
@@ -1106,14 +1126,14 @@ describe("ErrorsPage", () => {
       expect(document.getElementById("detailTitle")?.textContent).toBe("x");
       await userEvent.click(within(note).getByRole("button", { name: "Clear filters" }));
       expect(document.getElementById("outside")).toBeNull();
-      expect(location.search).toBe("?range=0&ex=t07");
+      expect(location.search).toBe("?range=0&noise=1&ex=t07");
       expect(document.querySelector("#exList #ex-t07")).toBeTruthy();
     });
 
     it("seeds the muted types from the payload until a write has been answered", async () => {
       const api = serve({}, null, ["git"]);
       api.payload = mixed;
-      history.replaceState(null, "", "/errors?range=7&cat=git");
+      history.replaceState(null, "", "/errors?range=7&noise=1&cat=git");
       await page();
       expect(unmuteBtn()).toBeTruthy();
       api.muted.delete("git"); // another tab unmutes it: this page keeps its copy until it is loaded again
@@ -1127,7 +1147,7 @@ describe("ErrorsPage", () => {
       it("mutes the open type as the detail's button does: same request, Saving… and aria-busy", async () => {
         const api = serve(), hold = api.hold();
         api.payload = mixed;
-        history.replaceState(null, "", "/errors?range=7&cat=git");
+        history.replaceState(null, "", "/errors?range=7&noise=1&cat=git");
         await page();
         const lent = muteFor("git")!;
         expect(lent.muted).toBe(false);
@@ -1162,7 +1182,7 @@ describe("ErrorsPage", () => {
         serve();
         await page();
         expect(muteFor("x")).not.toBeNull();
-        for (const c of ["infra", "user_denied", "nope"]) expect(muteFor(c)).toBeNull();
+        for (const c of ["infra", "tests", "nope"]) expect(muteFor(c)).toBeNull();
         cleanup();
         expect(muteFor("x")).toBeNull();
       });
@@ -1324,15 +1344,15 @@ describe("ErrorsPage", () => {
     stubErrors(withErrors([...fixture.errors, { ...base, id: "s1", c: "other", sub: 1 }, { ...base, id: "s2", c: "mcp", sub: 1 }, { ...base, id: "n1", c: "user_denied" }]));
     await page();
     const uncat = () => document.querySelector("#uncat .uncat-v")?.textContent;
-    expect(uncat()).toBe("Uncategorized: 22% of errors"); // 2 of 9
+    expect(uncat()).toBe("Uncategorized: 25% of errors"); // 2 of 8, noise out of the denominator
 
     const n = history.length;
     await userEvent.click(screen.getByRole("button", { name: "Week" }));
     await userEvent.click(screen.getByRole("checkbox", { name: /Hide noise/ }));
-    expect(uncat()).toBe("Uncategorized: 25% of errors"); // noise out of the denominator: 2 of 8
+    expect(uncat()).toBe("Uncategorized: 22% of errors"); // noise shown: 2 of 9
     await userEvent.click(screen.getByRole("checkbox", { name: /subagents/ }));
-    expect(uncat()).toBe("Uncategorized: 0% of errors"); // subagent catch-alls out of both: 0 of 6
-    expect(location.search).toBe("?range=30&sub=0&noise=0&gran=week");
+    expect(uncat()).toBe("Uncategorized: 0% of errors"); // subagent catch-alls out of both: 0 of 7
+    expect(location.search).toBe("?range=30&sub=0&noise=1&gran=week");
     expect(history.length).toBe(n + 3);
   });
 
@@ -1638,7 +1658,7 @@ describe("ErrorsPage bucket selection", () => {
     expect(note.querySelector("#ex-t07")).toBeTruthy();
     expect(document.getElementById("exCount")!.textContent).toMatch(/^1 in day/);
     await userEvent.click(within(note).getByRole("button", { name: "Clear filters" }));
-    expect(location.search).toBe("?range=0&ex=t07");
+    expect(location.search).toBe("?range=0&noise=1&ex=t07");
     expect(document.getElementById("outside")).toBeNull();
     expect(document.getElementById("exCount")!.textContent).toMatch(/^3 in range/);
   });
@@ -1650,14 +1670,14 @@ describe("ErrorsPage bucket selection", () => {
 
   // Where to start opens a type through the same pick as the legend.
   it("opens a type chosen in the chart legend over the bucket: kept when the type has errors in it, else cleared, and the page says so", async () => {
-    await open("?range=30&at=2026-11-04", split);
+    await open("?range=30&noise=1&at=2026-11-04", split);
     expect(rows()).toEqual([["x", "4"]]);
     await userEvent.click(screen.getByRole("button", { name: "Break down by type" }));
     await userEvent.click(within(document.getElementById("legend")!).getByRole("button", { name: /^x/ }));
-    expect(hashOf()).toEqual({ range: "30", at: "2026-11-04", cat: "x" });
+    expect(hashOf()).toEqual({ range: "30", noise: "1", at: "2026-11-04", cat: "x" });
     expect(live()).toBe("");
     await userEvent.click(within(document.getElementById("legend")!).getByRole("button", { name: /^Tests \/ build/ }));
-    await waitFor(() => expect(hashOf()).toEqual({ range: "30", cat: "tests" }));
+    await waitFor(() => expect(hashOf()).toEqual({ range: "30", noise: "1", cat: "tests" }));
     expect(document.getElementById("detailTitle")?.textContent).toBe("Tests / build / lint failed");
     expect(document.getElementById("atClr")).toBeNull();
     await waitFor(() => expect(live()).toBe("Selection cleared: Tests / build / lint failed has no errors in Nov 4."));
@@ -1671,7 +1691,7 @@ describe("ErrorsPage bucket selection", () => {
     await screen.findByRole("heading", { level: 1, name: /failed tool calls/ });
     act(() => openPalette());
     await userEvent.type(await screen.findByRole("combobox", { name: "Filters, pages, inspectors and commands" }), "tests{Enter}");
-    await waitFor(() => expect(hashOf()).toEqual({ range: "30", cat: "tests" }));
+    await waitFor(() => expect(hashOf()).toEqual({ range: "30", noise: "1", cat: "tests" })); // a noise type opens with noise shown
     expect(document.getElementById("detailTitle")?.textContent).toBe("Tests / build / lint failed");
   });
 
@@ -1683,7 +1703,7 @@ describe("ErrorsPage bucket selection", () => {
     const note = document.getElementById("outside")!;
     expect(note.textContent).toContain("project, agent, range");
     await userEvent.click(within(note).getByRole("button", { name: "Clear filters" }));
-    expect(location.search).toBe("?range=0&ex=t07");
+    expect(location.search).toBe("?range=0&noise=1&ex=t07");
     expect(document.getElementById("outside")).toBeNull();
     expect(document.querySelector("#exList #ex-t07")).toBeTruthy();
   });
@@ -1747,10 +1767,10 @@ describe("ErrorsPage bucket selection", () => {
   });
 
   it("keeps Space working on the current point after Enter closes the open type", async () => {
-    // Nov 3 holds only "tests" errors, Nov 4 only "x": selecting Nov 4 closes the open "tests" type and drops the chart's reading.
-    const mixed: ErrorsPayload = { ...two, errors: two.errors.map(e => (e.id === "t01" || e.id === "t02" ? { ...e, c: "tests" } : e)),
-      error_days: [["2026-11-03", "foo", "tests", 2, 0, "claude"], ["2026-11-04", "foo", "x", 4, 0, "claude"]] };
-    await open("?range=30&cat=tests", mixed);
+    // Nov 3 holds only "git" errors, Nov 4 only "x": selecting Nov 4 closes the open "git" type and drops the chart's reading.
+    const mixed: ErrorsPayload = { ...two, errors: two.errors.map(e => (e.id === "t01" || e.id === "t02" ? { ...e, c: "git" } : e)),
+      error_days: [["2026-11-03", "foo", "git", 2, 0, "claude"], ["2026-11-04", "foo", "x", 4, 0, "claude"]] };
+    await open("?range=30&cat=git", mixed);
     keys();
     await userEvent.keyboard("{Home}{ArrowRight}{Enter}");
     await waitFor(() => expect(location.search).toBe("?range=30&at=2026-11-04"));
@@ -1883,8 +1903,8 @@ describe("ErrorsPage rate chart zoom", () => {
 // Type x: Edit ×4 (t01, t02 on Nov 3; t03, t04 on Nov 4, Claude Code), mcp__srv__q (t08, Codex); type tests: Bash (t07, Codex).
 describe("ErrorsPage tool and agent breakdown", () => {
   const mix: ErrorsPayload = { ...fixture,
-    errors: fixture.errors.map(e => ({ ...e, d: e.id === "t01" || e.id === "t02" ? "2026-11-03" : e.d, c: e.id === "t07" ? "tests" : e.c, src: e.id === "t07" || e.id === "t08" ? "codex" as const : "claude" as const })),
-    error_days: [["2026-11-03", "foo", "x", 2, 0, "claude"], ["2026-11-04", "foo", "x", 2, 0, "claude"], ["2026-11-04", "foo", "x", 1, 0, "codex"], ["2026-11-04", "foo", "tests", 1, 0, "codex"]],
+    errors: fixture.errors.map(e => ({ ...e, d: e.id === "t01" || e.id === "t02" ? "2026-11-03" : e.d, c: e.id === "t07" ? "git" : e.c, src: e.id === "t07" || e.id === "t08" ? "codex" as const : "claude" as const })),
+    error_days: [["2026-11-03", "foo", "x", 2, 0, "claude"], ["2026-11-04", "foo", "x", 2, 0, "claude"], ["2026-11-04", "foo", "x", 1, 0, "codex"], ["2026-11-04", "foo", "git", 1, 0, "codex"]],
     calls: [["2026-11-03", "foo", 10, 0, "claude"], ["2026-11-04", "foo", 10, 0, "claude"], ["2026-11-04", "foo", 5, 0, "codex"]] };
   const open = async (hash: string, payload = mix, fixes: Record<string, string> = {}) => {
     cleanup();
@@ -1952,7 +1972,7 @@ describe("ErrorsPage tool and agent breakdown", () => {
   });
 
   it("hides By tool when the type has one tool, unless a tool is selected", async () => {
-    await open("?range=30&cat=tests");
+    await open("?range=30&cat=git");
     expect(set("tool")).toBeNull();
     await open("?range=30&cat=x&at=2026-11-03"); // Nov 3: Edit only
     expect(set("tool")).toBeNull();
@@ -1964,8 +1984,8 @@ describe("ErrorsPage tool and agent breakdown", () => {
   it("drops the tool when the type closes or another opens", async () => {
     // The other type has Edit errors too, so only opening it can clear the tool.
     await open("?range=30&cat=x&etool=Edit", { ...mix, errors: mix.errors.map(e => (e.id === "t07" ? { ...e, t: "Edit" } : e)) });
-    await userEvent.click(document.querySelector('#catBody button[data-c="tests"]')!);
-    expect(hashOf()).toEqual({ range: "30", cat: "tests" });
+    await userEvent.click(document.querySelector('#catBody button[data-c="git"]')!);
+    expect(hashOf()).toEqual({ range: "30", cat: "git" });
     await userEvent.click(document.querySelector('#catBody button[data-c="x"]')!);
     await userEvent.click(tool("Edit"));
     expect(hashOf().etool).toBe("Edit");
@@ -1979,7 +1999,7 @@ describe("ErrorsPage tool and agent breakdown", () => {
     expect(note.querySelector("#ex-t08")).toBeTruthy();
     expect(document.querySelector("#detail .istat b")!.textContent).toBe("4");
     await userEvent.click(within(note).getByRole("button", { name: "Clear filters" }));
-    expect(hashOf()).toEqual({ range: "0", ex: "t08" });
+    expect(hashOf()).toEqual({ range: "0", noise: "1", ex: "t08" });
     expect(document.getElementById("outside")).toBeNull();
     await open("?ex=t01&range=30&etool=Edit");
     expect(document.getElementById("outside")).toBeNull();
@@ -1991,10 +2011,10 @@ describe("ErrorsPage tool and agent breakdown", () => {
     await userEvent.click(set("agent")!.querySelector('button[data-k="codex"]')!);
     expect(hashOf()).toMatchObject({ source: "codex", cat: "x" });
     expect(set("agent")).toBeNull();
-    expect(types().sort()).toEqual([["tests", "1"], ["x", "1"]]);
+    expect(types().sort()).toEqual([["git", "1"], ["x", "1"]]);
     await open("?range=30&cat=x&source=claude");
     expect(set("agent")).toBeNull();
-    await open("?range=30&cat=tests"); // codex only
+    await open("?range=30&cat=git"); // codex only
     expect(set("agent")).toBeNull();
   });
   it("leaves the summary, chart, type table and the chart's point reading as they are under a tool filter", async () => {
@@ -2075,7 +2095,7 @@ describe("type table: sort and filter", () => {
     for (const [c, n] of [["tests", 6], ["git", 18], ["worktree", 6], ["build", 1], ["lint", 3]] as const) plain(c, PREV, n);
     const base = withErrors(errors);
     return { ...base, incidents, calls: [[PREV, "foo", 1000, 0, "claude"], [NOW, "foo", 1000, 0, "claude"]],
-      categories: [...base.categories, ...["tests", "git", "worktree", "build", "lint"].map(id => ({ id, label: id === "worktree" ? "Git worktree" : id, why: "", fix: "", snippet: "" }))] };
+      categories: [...base.categories, ...["tests", "git", "worktree", "build", "lint"].map(id => ({ id, label: id === "worktree" ? "Git worktree" : id, why: "", fix: "", snippet: "", noise: false }))] };
   };
   const open = async (hash = "?range=30", payload = sortData()) => {
     vi.stubGlobal("fetch", vi.fn((url: string) => json(url.startsWith("/api/errors") ? payload : {})));
@@ -2482,12 +2502,12 @@ describe("ErrorsPage by message", () => {
   });
 
   it("keeps a group open per type: (no error text) open in one type is closed in another", async () => {
-    await open("?range=30&cat=x", { ...withErrors([...base, E("e1", "2026-11-04T12:30:00.000Z", "", { c: "tests" })]), calls });
+    await open("?range=30&cat=x", { ...withErrors([...base, E("e1", "2026-11-04T12:30:00.000Z", "", { c: "git" })]), calls });
     const none = () => heads().find(h => h.querySelector(".lbl")!.textContent === "(no error text)")!;
     await userEvent.click(none());
     expect(none().getAttribute("aria-expanded")).toBe("true");
-    await userEvent.click(document.querySelector('#catBody button[data-c="tests"]')!);
-    expect(document.getElementById("detailTitle")!.textContent).toBe("Tests / build / lint failed");
+    await userEvent.click(document.querySelector('#catBody button[data-c="git"]')!);
+    expect(document.getElementById("detailTitle")!.textContent).toBe("git / gh error");
     expect(none().getAttribute("aria-expanded")).toBe("false");
     expect(examples()).toEqual([]);
     await userEvent.click(document.querySelector('#catBody button[data-c="x"]')!);
@@ -2625,7 +2645,7 @@ describe("ErrorsPage by message", () => {
   });
 
   it("lists a muted type's errors like the other modes while noise shows, and mute leaves the list and its open group alone", async () => {
-    await open("?range=30&cat=x", msgs, "msg", ["x"]);
+    await open("?range=30&noise=1&cat=x", msgs, "msg", ["x"]);
     expect(document.getElementById("mute")!.textContent).toBe("Unmute");
     expect(list()).toEqual([["35×", TIMEOUT], ["4×", ENOENT], ["2×", "Exit code <n> zsh: command not found: pnpm"], ["1×", "(no error text)"], ["1×", "Permission denied"]]);
     expect(exCount()).toBe("5 messages in range, most errors first");
@@ -2792,11 +2812,11 @@ describe("controls where they act", () => {
     await page();
     const tools = document.querySelector(".types .ttools")!;
     const sub = tools.querySelector<HTMLInputElement>("#fSub")!, noise = tools.querySelector<HTMLInputElement>("#fNoise")!;
-    expect([sub.checked, noise.checked]).toEqual([true, false]);
+    expect([sub.checked, noise.checked]).toEqual([true, true]);
     expect(within(tools as HTMLElement).getByRole("checkbox", { name: /^Include ?subagents$/ })).toBe(sub);
     expect(within(tools as HTMLElement).getByRole("checkbox", { name: "Hide noise and muted" })).toBe(noise);
     await userEvent.click(within(tools as HTMLElement).getByRole("button", { name: "About hiding noise and muted types" }));
-    expect(screen.getByText("Leaves out harness errors, user rejections and the types you muted", { selector: "[role=tooltip]" })).toBeTruthy();
+    expect(screen.getByText(/^Leaves out expected results .*, harness errors, user rejections and the types you muted$/, { selector: "[role=tooltip]" })).toBeTruthy();
     await userEvent.click(screen.getByRole("button", { name: "Break down by type" }));
     // What the toggle filters: the type's count and rate in the table, its legend count, and the chart's day.
     const counts = () => [document.querySelector('#catBody tr[data-c="x"] .c-count')!.textContent, document.querySelector('#catBody tr[data-c="x"] .c-rate')!.textContent,
@@ -2813,8 +2833,8 @@ describe("controls where they act", () => {
     expect(counts()).toEqual(["4", "66.67%", "4"]);
     expect(await nov4()).toEqual(["6", "4", "66.67%"]);
     await userEvent.click(noise);
-    expect(location.search).toContain("noise=0");
-    // A link with the keys sets them.
+    expect(location.search).toContain("noise=1");
+    // A link with the keys sets them, noise=0 from an older version too.
     cleanup();
     history.replaceState(null, "", "/errors?range=30&sub=0&noise=0&gran=week");
     await page();

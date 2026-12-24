@@ -145,7 +145,7 @@ class DeriveTest(StoreCase):
         self.ingest()
         row = self.q("SELECT tool, input_summary, is_error, category, followup, "
                      "date_diff('millisecond', start_ts, end_ts), error FROM tool_calls")
-        self.assertEqual(row[0][:6], ("Bash", "ls nope", True, "no_file", "The path is wrong.", 3500))
+        self.assertEqual(row[0][:6], ("Bash", "ls nope", True, "search_empty", "The path is wrong.", 3500))
         self.assertIn("No such file", row[0][6])
 
     def test_followup_across_ingests(self):

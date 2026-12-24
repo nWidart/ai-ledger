@@ -31,7 +31,9 @@ The [scope bar](/ai-ledger/everywhere/filters/#scope-bar) under the navigation c
 | Source | Scope bar | All, Claude Code, Codex, Grok. |
 | Day / Week | Chart header | The size of a chart bucket. The default is Day. |
 | Include subagents | Type table toolbar | On by default. Off leaves out failures of subagents and the calls they made. |
-| Hide noise and muted | Type table toolbar | Off by default. On leaves out harness errors, user rejections and the types you muted. |
+| Hide noise and muted | Type table toolbar | On by default. On leaves out [noise](#muting-and-noise): expected results, harness errors, user rejections and the types you muted. |
+
+A link to a noise type, such as one from a tool sheet, opens with **Hide noise and muted** off. In the URL, `noise=1` shows noise.
 
 The two toggles filter the whole page, the summary and the chart included, not only the table. There is no Include automated sessions control on this page. See [Filters](/ai-ledger/everywhere/filters/) for the shared filters.
 
@@ -44,6 +46,8 @@ The two toggles filter the whole page, the summary and the chart included, not o
 **Shows** the view's answer in the heading, two figures: "N failed tool calls (X%)." X is the error rate. With no failure it reads "No failed tool calls … out of N". With no call it reads "No tool calls in this period". Under it, a line gives the date span. The navigation shows when the store was last ingested.
 
 **Figures**
+
+A line "N expected or muted errors hidden." counts what **Hide noise and muted** leaves out of the view. **Show them** turns it off.
 
 **Where to start** by the headline highlights the open type with a ready-made fix that cost the most retry time. **View incidents** takes you to its incidents for the full selected range, clearing the bucket, tool and list search. The recommendation disappears when no type qualifies.
 
@@ -147,7 +151,7 @@ If two repositories share a name, copy one fix at a time. AI Ledger groups multi
 2. **Incident line**: "N errors in M incidents, X% did not recover", the time lost in retry loops and the largest incident ("Largest: N attempts over 3m"). Its **How measured** toggletip says what an incident is and what recovered means. Durations read in one unit, as on every page: "42s", "7m", "1.5h".
 3. **Potential fix** shows the suggested fix. When it includes a rule, **Copy instruction line** copies just the line. **Copy agent prompt** links each matching failure and asks the agent to check the rule against it before editing. Narrow the links with the chart, tool or example search. The project name stays on the page. Both actions stay available for muted and fixed types. [Review and apply the prompt](/ai-ledger/improve/tool-failures/#ask-an-agent-to-apply-the-fix) before marking the fix.
 4. **Fix marker**: a date field **Applied on** (today by default, no earlier than the first day of the store) and **Mark fix applied**; once marked, **✓ Fix applied** with the date and **Undo**. A marker applies to all projects. While a write waits the page shows "Saving…"; a failed write shows a message beside the marker.
-5. **Mute**: **Mute this type** or **Unmute**. A muted type counts as noise. **Harness / connection failure** and **User rejected the action** are always noise and cannot be muted; the detail says so instead.
+5. **Mute**: **Mute this type** or **Unmute**. A muted type counts as noise. An [always-noise type](#muting-and-noise) cannot be muted; the detail says so instead.
 6. [**Did the fix help?**](#did-the-fix-help) appears after you mark a fix.
 7. **Error rate** sparkline of the type with its fix marker, when the main chart is out of view.
 8. **By project**, **By tool**, **By agent**: the top five of each with its count and share, and "N more: M errors" for the rest. A By project row sets the project filter. A By agent row sets the source filter and is hidden under a source filter or when one agent has all the errors. A By tool row narrows this type's detail only (not the page); selecting it again, or its chip by the list heading, clears it. By tool is hidden when the type has one tool.
@@ -193,11 +197,24 @@ An example shows its time, project, tool, **subagent** when it is one, session, 
 
 The app sorts each failed call into the first rule that matches. The page shows the label; the id appears in URLs and matches the type filter.
 
+A shell call's exit code comes from its last step, so the app looks at that step before it searches the output for words:
+
+- **Search or lookup found nothing**: the last step only reads, such as `rg`, `ls`, `test` or `git log`, and the exit code is 1. A wrong path counts too. A script under `set -e` does not.
+- **Tests / build / lint failed**: the last step runs a check, or exits with the saved result of an earlier one.
+- **Stopped by a signal**: exit code 130, 143, 144 or -1, or an output that ends with `^C`. Exit code 137 does not count, because it can mean the machine ran out of memory.
+- **CI checks still pending**: `gh pr checks` with exit code 8.
+
+For example, `cat missing.md; npm test` is a failed check, not a missing file.
+
 | Label | Id | Ready-made fix |
 | --- | --- | --- |
 | Path outside isolated worktree | `worktree` | Yes |
 | Command too complex for worktree check | `worktree_verify` | Yes |
 | Sleep-then-poll blocked | `sleep_poll` | Yes |
+| Stopped by a signal | `stopped` | No; always noise |
+| CI checks still pending | `checks_pending` | No; always noise |
+| Search or lookup found nothing | `search_empty` | Yes; always noise |
+| Tests / build / lint failed | `tests` | Yes; always noise |
 | ls aliased to eza | `ls_alias` | Yes |
 | Wrong CLI flags (BSD vs GNU, gh) | `cli_flags` | Yes |
 | zsh glob had no matches | `zsh_glob` | Yes |
@@ -214,9 +231,7 @@ The app sorts each failed call into the first rule that matches. The page shows 
 | Network / DNS unreachable | `network` | Yes |
 | Browser automation failed | `browser` | Yes |
 | Command timed out | `timeout` | Yes |
-| grep/rg found nothing (exit 1) | `search_empty` | Yes |
 | Chained command: one step failed | `chained` | Yes |
-| Tests / build / lint failed | `tests` | Yes |
 | git / gh error | `git` | Yes |
 | Script error (Python/Node) | `python` | No |
 | OS permission / sandbox | `os_perm` | No |
@@ -226,7 +241,15 @@ The app sorts each failed call into the first rule that matches. The page shows 
 
 ## Muting and noise
 
-A type you expect, such as `grep/rg found nothing (exit 1)`, can be muted from its detail. A muted type counts as noise: with **Hide noise and muted** on, it is out of the error rate, the chart, the type table, the comparison with the period before and the Uncategorized share. It stays out of the suggestions but remains in Applied fixes if marked, and the Fixes applied vital leaves it out of the open count.
+Noise is a failed call that asks for no fix. Six types are always noise:
+
+- Expected results: **Search or lookup found nothing**, **Tests / build / lint failed**, **Stopped by a signal** and **CI checks still pending**.
+- Outside the agent's reach: **Harness / connection failure** and **User rejected the action**.
+
+With **Hide noise and muted** on, noise is out of the error rate, the chart, the type table, the comparison with the period before and the Uncategorized share. This page, a project's **Errors** block and **Since your last visit** leave it out. Other figures, such as **Errors per 100 calls** on Activity, count every failed call.
+
+
+Another type you expect, such as **Chained command: one step failed**, can be muted from its detail. A muted type counts as noise. It stays out of the suggestions but remains in Applied fixes if marked, and the Fixes applied vital leaves it out of the open count.
 
 The fix markers and the muted types live in the store, so they follow you to another port, browser or profile. A change made in another tab shows on the next load.
 

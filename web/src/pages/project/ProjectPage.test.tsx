@@ -249,34 +249,36 @@ describe("ProjectPage", () => {
       expect(within(block("Errors")).queryByRole("button", { name: "Copy project prompt" })).toBeNull();
     });
 
-    it("includes open fixes below the top five in the project's prompt", async () => {
+    it("includes open fixes below the top five in the project's prompt, and says how many expected or muted errors it leaves out", async () => {
       localStorage.setItem("claude-errors-fixes", JSON.stringify({ no_file: "2026-10-25", worktree: "2026-10-20" }));
-      const failures = ["git", "tests", "no_file", "infra", "mcp", "worktree"].flatMap((c, i) =>
-        Array.from({ length: 6 - i }, (_, j) => ({ ...base.errors.errors[0]!, id: c + j, c, n: null })));
-      const { client, unmount } = open({ errors: { ...base.errors, errors: failures, muted: ["git"], fixes: { tests: "2026-11-01" }, undone: ["worktree"] } }, "?project=foo&range=0");
+      const failures = ["git", "sleep_poll", "no_file", "infra", "other", "exit_other", "mcp", "worktree"].flatMap((c, i) =>
+        Array.from({ length: 8 - i }, (_, j) => ({ ...base.errors.errors[0]!, id: c + j, c, n: null })));
+      const { client, unmount } = open({ errors: { ...base.errors, errors: failures, muted: ["git"], fixes: { sleep_poll: "2026-11-01" }, undone: ["worktree"] } }, "?project=foo&range=0");
       const panel = within(block("Errors"));
       await userEvent.click(await panel.findByRole("button", { name: "Preview prompt" }));
       expect(panel.getByText("1 open fix")).toBeTruthy();
+      expect(panel.getByText(/13 expected or muted errors left out, as on Errors\./)).toBeTruthy(); // 8 git, 5 infra
+      expect(panel.queryByRole("link", { name: /git \/ gh|Harness/ })).toBeNull();
       const prompt = panel.getByRole<HTMLTextAreaElement>("textbox", { name: "Agent prompt" }).value;
       expect(prompt).toContain("Path outside isolated worktree");
       expect(prompt.match(/^https?:\/\/.+$/gm)).toEqual([location.origin + "/errors?ex=worktree0"]);
       expect(panel.getByRole("button", { name: "Copy project prompt" })).toBeTruthy();
       unmount();
-      // Another browser unmutes git and undoes the tests marker. The cached errors still have the old decisions.
-      const f = serve({ errors: { ...base.errors, fixes: {}, muted: [], undone: ["tests", "worktree"] } });
+      // Another browser unmutes git and undoes the sleep_poll marker. The cached errors still have the old decisions.
+      const f = serve({ errors: { ...base.errors, fixes: {}, muted: [], undone: ["sleep_poll", "worktree"] } });
       renderPage(<ProjectPage />, client);
       expect(await within(block("Errors")).findByText("3 open fixes")).toBeTruthy();
       expect(f.mock.calls.map(c => c[0])).not.toContain("/api/errors");
     });
 
     it("ignores a browser marker later than the store's day", async () => {
-      localStorage.setItem("claude-errors-fixes", JSON.stringify({ tests: "2026-11-06", git: "2026-11-05" }));
-      const failures = ["tests", "git"].map(c => ({ ...base.errors.errors[0]!, id: c, c, n: null }));
+      localStorage.setItem("claude-errors-fixes", JSON.stringify({ no_file: "2026-11-06", git: "2026-11-05" }));
+      const failures = ["no_file", "git"].map(c => ({ ...base.errors.errors[0]!, id: c, c, n: null }));
       open({ errors: { ...base.errors, errors: failures } }, "?project=foo&range=0");
       const panel = within(block("Errors"));
       await userEvent.click(await panel.findByRole("button", { name: "Preview prompt" }));
       expect(panel.getByText("1 open fix")).toBeTruthy();
-      expect(panel.getByRole<HTMLTextAreaElement>("textbox", { name: "Agent prompt" }).value).toContain(base.errors.categories.find(c => c.id === "tests")!.snippet);
+      expect(panel.getByRole<HTMLTextAreaElement>("textbox", { name: "Agent prompt" }).value).toContain(base.errors.categories.find(c => c.id === "no_file")!.snippet);
     });
 
     it("explains a type's change in a toggletip, as Errors does, with no hover title", async () => {
