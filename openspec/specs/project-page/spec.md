@@ -656,3 +656,10 @@ The Project page SHALL include the same per-rule links to the Errors dashboard a
 #### Scenario: A rule below the visible list
 - **WHEN** the user copies a project prompt containing a type outside the top five
 - **THEN** its links open the matching failures on Errors, even when copied from Project
+
+### Requirement: Leave expected results out of the project's errors
+The project's errors block SHALL leave noise and muted types out, as Errors does by default, and SHALL say so.
+
+#### Scenario: Failing tests
+- **WHEN** `foo` has 40 failed calls in the view, 25 of them of the type "Tests / build / lint failed"
+- **THEN** the block counts 15 failed calls, does not list that type and says that expected results are left out
